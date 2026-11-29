@@ -11,6 +11,19 @@ async function mentah(path, { method = 'GET', body } = {}) {
   })
 }
 
+// Keluar saat web ditutup (29 Nov 2026, permintaan Kepala Circle): sesi hanya dipulihkan di tab yang sama.
+// Tanda di sessionStorage hilang saat tab/aplikasi ditutup, jadi membuka web lagi → halaman masuk.
+const TANDA_SESI = 'karsa-sesi-tab'
+const adaSesiTab = () => { try { return sessionStorage.getItem(TANDA_SESI) === '1' } catch { return true } }
+const tandaiSesiTab = () => { try { sessionStorage.setItem(TANDA_SESI, '1') } catch {} }
+const hapusSesiTab = () => { try { sessionStorage.removeItem(TANDA_SESI) } catch {} }
+
+/** Dipanggil sekali saat web dibuka. */
+export async function pulihkanSesiAwal() {
+  if (!adaSesiTab()) { token = null; return false }
+  return pulihkanSesi()
+}
+
 export async function pulihkanSesi() {
   refreshing ??= fetch('/api/auth/refresh', { method: 'POST', credentials: 'include' })
     .then(async r => (r.ok ? (await r.json()).data.accessToken : null))
@@ -39,11 +52,13 @@ export async function masuk(email, password) {
   const j = await r.json().catch(() => ({}))
   if (!r.ok || j.success === false) throw new Error(j.message || 'Email atau password salah')
   token = j.data.accessToken
+  tandaiSesiTab()
   return j.data.user
 }
 
 export async function keluar() {
   await mentah('/api/auth/logout', { method: 'POST' }).catch(() => {})
+  hapusSesiTab()
   token = null
 }
 

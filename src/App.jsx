@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { api, pulihkanSesi, keluar, ambilIdentitas, sedangMenyamar, mulaiMenyamar, akhiriMenyamar } from './api'
+import { api, pulihkanSesiAwal, keluar, ambilIdentitas, sedangMenyamar, mulaiMenyamar, akhiriMenyamar } from './api'
 import { mulaiRealtime, hentikanRealtime, useSegarkan } from './realtime'
 import Login from './Login'
 import Papan from './Papan'
@@ -67,7 +67,7 @@ export default function App() {
 
   useEffect(() => {
     ambilIdentitas().then(setIdentitas).catch(e => setGalat(e.message))
-    pulihkanSesi().then(async ok => { if (ok) await muatSaya(); setSiap(true) })
+    pulihkanSesiAwal().then(async ok => { if (ok) await muatSaya(); setSiap(true) })
   }, [])
   // Etalase tiap circle: judul tab + warna aksen mengikuti circle di alamat ini (dari data Ekosistem, bukan kode).
   useEffect(() => {
