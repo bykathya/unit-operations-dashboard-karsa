@@ -9,7 +9,7 @@ import { api } from './api'
 const TAHAP = [
   { judul: 'Siap bekerja', ket: 'Sekali di awal, supaya pemasukan bisa dicatat.', kunci: ['akun'] },
   // Bio studio dulu (12 Nov 2026): saldo awal per rekening & gaji di Tutup bulan dibaca dari Bio
-  { judul: 'Uang & gaji', ket: 'Bio studio sebagai sumber, lalu saldo awal kas dan gaji.', kunci: ['bio', 'buku', 'gaji'] },
+  { judul: 'Uang & gaji', ket: 'THP dan rekening dari web pusat, lalu saldo awal kas dan gaji.', kunci: ['bio', 'buku', 'gaji'] },
   { judul: 'Biar makin rapi', ket: 'Target omset dan profil anggota.', kunci: ['target', 'profil'] },
 ]
 
