@@ -8,8 +8,8 @@ import { api } from './api'
 // Karsa Circle (27 Nov 2026): langkah mengikuti menu Karsa (Pemasukan, Arus Kas, Tutup bulan, Penggajian, Progres Omset, Tim)
 const TAHAP = [
   { judul: 'Siap bekerja', ket: 'Sekali di awal, supaya pemasukan bisa dicatat.', kunci: ['akun'] },
-  // Bio studio dulu (12 Nov 2026): saldo awal per rekening & gaji di Tutup bulan dibaca dari Bio
-  { judul: 'Uang & gaji', ket: 'THP dan rekening dari web pusat, lalu saldo awal kas dan gaji.', kunci: ['bio', 'buku', 'gaji'] },
+  // Karsa (30 Nov 2026): THP (Financial Forecasting) dan rekening (Detail Kas + Ekuitas) jadi dua langkah terpisah
+  { judul: 'Uang & gaji', ket: 'THP dan rekening dari web pusat, lalu saldo awal kas dan gaji.', kunci: ['thp', 'rekening', 'buku', 'gaji'] },
   { judul: 'Biar makin rapi', ket: 'Target omset dan profil anggota.', kunci: ['target', 'profil'] },
 ]
 
