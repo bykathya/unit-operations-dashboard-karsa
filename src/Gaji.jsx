@@ -95,7 +95,7 @@ export default function Gaji({ studioId }) {
       {p?.tanpaThp.length > 0 && <div className="nada-warn kecil">THP belum diisi di Financial Forecasting: {p.tanpaThp.join(', ')}. <a href={webPusat('financial-forecasting')} target="_blank" rel="noreferrer">Isi di web pusat ↗</a></div>}
       {p?.rincianMelebihi.length > 0 && <div className="nada-warn kecil">Rincian melebihi THP: {p.rincianMelebihi.join(', ')} — perbaiki rincian.</div>}
       {p?.perluSegarkan.length > 0 && <div className="nada-warn kecil">Slip draft berbeda dari Bio/rincian terbaru ({p.perluSegarkan.join(', ')}) — klik "Siapkan slip" untuk menyegarkan.</div>}
-      {p?.lemburMenunggu > 0 && <div className="nada-warn kecil">{p.lemburMenunggu} lembur sampai bulan ini masih menunggu persetujuan (Tugas saya › Lembur). Setujui sebelum Final supaya ikut slip ini — yang disetujui sesudah Final masuk slip bulan berikutnya sebagai susulan.</div>}
+      {p?.lemburMenunggu > 0 && <div className="nada-warn kecil">{p.lemburMenunggu} lembur sampai bulan ini masih menunggu persetujuan (Daily Sheet › Performa, Bonus & Lembur). Setujui sebelum Final supaya ikut slip ini — yang disetujui sesudah Final masuk slip bulan berikutnya sebagai susulan.</div>}
       {p?.lemburSusulan > 0 && <div className="redup kecil">{p.lemburSusulan} lembur bulan sebelumnya yang belum terbayar akan ikut slip ini sebagai <b>lembur susulan</b> saat "Siapkan slip".</div>}
       {r && <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', margin: '8px 0' }}>
         <div className="stat"><span className="redup kecil">Total THP bulan ini</span><b>{rp(r.totalThp)}</b></div>

@@ -160,7 +160,7 @@ function Peringatan({ studioId }) {
       <div className="toolbar"><button className="btn utama" onClick={async () => { setGalat(''); try { const h = await api('/api/circle/otomasi/eskalasi', { method: 'POST', body: { studioId } }); setInfo(h.dibuat ? `${h.dibuat} diskusi otomatis dibuat (lihat menu Diskusi).` : 'Tidak ada yang perlu dieskalasi sekarang.'); muat() } catch (e) { setGalat(e.message) } }}>Eskalasi sekarang</button><span className="redup kecil">Membuat diskusi otomatis ke koordinator + penanggung jawab. Sekali per order; ulang setelah 7 hari.</span></div>
       {d.qcMacet.length === 0 ? <div className="kosong">Tidak ada order yang macet di QC.</div> : <table><thead><tr><th>Order</th><th>Tahap</th><th className="kanan">Lama</th><th>Status</th></tr></thead>
         <tbody>{d.qcMacet.map(o => <tr key={o.orderId}><td><b>{o.judul}</b><div className="redup kecil">{o.klien}</div></td><td>{o.tahap}</td><td className="kanan nada-bad">{o.umurHari} hari</td><td>{o.sudahDiskusi ? 'Diskusi terbuka' : o.perluEskalasi ? 'Perlu eskalasi' : 'Menunggu masa tunggu'}</td></tr>)}</tbody></table>}
-      <p className="redup kecil" style={{ marginTop: 10 }}>Pemeriksaan yang sama dapat dijalankan otomatis tiap pagi (08.30 WIB) oleh bot Telegram bila diaktifkan admin server (OTOMASI_AKTIF=1).</p>
+      <p className="redup kecil" style={{ marginTop: 10 }}></p>
     </div>
   )
 }

@@ -98,7 +98,7 @@ export default function Penjualan({ studioId, atasan }) {
         <div className="stat"><span className="redup kecil">Target</span><b>{usd(d.total.targetUsd)}</b></div>
         <div className="stat progres"><span className="redup kecil">Pencapaian</span><b>{d.total.persen != null ? d.total.persen + '%' : '—'}</b><Bar persen={d.total.persen} /></div>
         <div className="stat"><span className="redup kecil">Order masuk</span><b>{d.total.order}</b></div>
-        <div className="stat"><span className="redup kecil">Kurs bawaan (order Rp)</span><b>Rp {Math.round(d.kursBawaan).toLocaleString('id-ID')}</b><span className="redup kecil" title="Satu sumber kurs: Laporan Mingguan. Form order USD memakai kurs laporan terbaru.">rata-rata Laporan Mingguan · ubah di menu Keuangan</span></div>
+        <div className="stat"><span className="redup kecil">Kurs bawaan (order Rp)</span><b>Rp {Math.round(d.kursBawaan).toLocaleString('id-ID')}</b><span className="redup kecil" title="Satu sumber kurs: Laporan Mingguan. Form order USD memakai kurs laporan terbaru.">dipakai bila order Rupiah tidak menyimpan kurs</span></div>
       </div>
       <OmsetMingguan d={d} minggu={minggu} setMinggu={setMinggu} />
       <div className="panel" style={{ overflowX: 'auto' }}><h3 className="judul-bagian">Target per minggu (tutup buku Jumat & akhir bulan)</h3>
