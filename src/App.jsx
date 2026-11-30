@@ -41,6 +41,7 @@ import Laporan from './Laporan'
 import { Setoran, Pembayaran } from './Tambahan'
 import Tagihan from './Tagihan'
 import MenuSisi, { pisahLabel } from './MenuSisi'
+import OrderSaya from './OrderSaya'
 import { Sun, Moon, LogOut, UserRound, Menu as IkonMenu } from 'lucide-react'
 
 function useTema() {
@@ -139,8 +140,9 @@ export default function App() {
   // Tahap 2: alur tahapan order (Produksi, Tugas, Laporan tim, Alur, Setoran, Belum dibayar) diganti menu Pemasukan.
   // Tahap 6: layar Tim lama (atur fungsi artist/marketer/PM) diganti kartu Tim + Profil saya untuk semua anggota.
   // Tahap 5: Keuangan dan Biaya & Kas diganti Arus Kas (Tutup bulan tetap ada untuk saldo awal rekening & tutup buku).
-  const TAB_DISEMBUNYIKAN = ['penugasan', 'klien', 'updateklien', 'diskusi', 'marketing', 'tagihan', 'hadir', 'papan', 'tugas', 'laporan', 'alur', 'setoran', 'pembayaran', 'keuangan', 'kas', 'tim']
-  const daftarTab = [...daftarTab1.filter(([k]) => lihatSaja || k !== 'updateklien'), ...(saya?.atasan ? [['manajemen', 'Manajemen']] : []), ['slip', 'Slip saya'], ['kru', 'Tim'], ['manifest', 'Manifest'], ['sop', 'SOP & Aturan'], ['profil', 'Profil saya'], tabDiskusi]
+  // Tahap 7 (30 Nov 2026): Analitik/Kinerja saya membaca alur tugas lama (selalu kosong) → diganti Order saya.
+  const TAB_DISEMBUNYIKAN = ['analitik', 'penugasan', 'klien', 'updateklien', 'diskusi', 'marketing', 'tagihan', 'hadir', 'papan', 'tugas', 'laporan', 'alur', 'setoran', 'pembayaran', 'keuangan', 'kas', 'tim']
+  const daftarTab = [...daftarTab1.filter(([k]) => lihatSaja || k !== 'updateklien'), ...(saya?.atasan ? [['manajemen', 'Manajemen']] : []), ['slip', 'Slip saya'], ['ordersaya', 'Order saya'], ['kru', 'Tim'], ['manifest', 'Manifest'], ['sop', 'SOP & Aturan'], ['profil', 'Profil saya'], tabDiskusi]
     .filter(([k]) => !TAB_DISEMBUNYIKAN.includes(k))
   const tabAktif = daftarTab.some(([k]) => k === tab) ? tab : daftarTab[0][0]
   const perCircle = Object.entries((saya?.studios ?? []).reduce((a, s) => { const k = s.circle?.nama ?? s.rumahUsaha?.nama ?? s.induk?.nama ?? 'Lainnya'; (a[k] ??= []).push(s); return a }, {}))
@@ -203,6 +205,7 @@ export default function App() {
         {studioId && tabAktif === 'kaizen' && <Kaizen key={studioId} />}
         {studioId && tabAktif === 'diskusi' && <Diskusi key={studioId} studioId={studioId} onBaca={muatBelumDibaca} />}
         {studioId && tabAktif === 'analitik' && <Analitik key={studioId} studioId={studioId} manajer={kelola} />}
+        {studioId && tabAktif === 'ordersaya' && <OrderSaya key={studioId} studioId={studioId} />}
         {studioId && tabAktif === 'akun' && <Akun key={studioId} studioId={studioId} />}
         {studioId && tabAktif === 'tugas' && <TugasSaya key={studioId} studioId={studioId} nama={user.nama} updateKlien={(kelola || marketer) && !lihatSaja} admin={kelola && !lihatSaja} koordinator={kelola && !lihatSaja && !adminMarket} kurasiQc={!!studio?.pmqc} />}
         {studioId && tabAktif === 'papan' && <Papan key={studioId} studioId={studioId} />}
