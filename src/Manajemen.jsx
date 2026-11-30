@@ -27,7 +27,7 @@ function Papan() {
       </div>
       <div className="panel" style={{ overflowX: 'auto' }}><h3 className="judul-bagian">Piutang seluruh unit · {rp(d.piutang.total)}</h3>
         {/* Satu arti piutang (14 Nov 2026) = Belum dibayar klien: project sudah Delivery/Done & belum lunas */}
-        <div className="redup kecil" style={{ marginBottom: 6 }}>Project yang sudah Delivery atau Done tetapi belum lunas (sama dengan menu Belum dibayar klien).{d.piutang.masihDikerjakan?.jumlah > 0 ? ` Di luar itu ada ${d.piutang.masihDikerjakan.jumlah} order belum lunas yang masih dikerjakan (${rp(d.piutang.masihDikerjakan.total)}).` : ''}</div>
+        <div className="redup kecil" style={{ marginBottom: 6 }}>Project yang sudah Delivery atau Done tetapi belum lunas (order Daily Sheet yang belum Lunas).{d.piutang.masihDikerjakan?.jumlah > 0 ? ` Di luar itu ada ${d.piutang.masihDikerjakan.jumlah} order belum lunas yang masih dikerjakan (${rp(d.piutang.masihDikerjakan.total)}).` : ''}</div>
         <div className="chips" style={{ marginBottom: 8 }}>{Object.entries(d.piutang.aging).sort().map(([k, v]) => <span key={k} className={'lencana' + (k === '>90' ? ' revisi' : '')}>{k} hari: {rp(v.total)} ({v.jumlah})</span>)}
           <TombolUnduh nama="piutang-outstanding" baris={[['Unit', 'Order', 'Klien', 'Nilai bersih', 'Dibayar', 'Sisa', 'Umur (hari)', 'Kelompok'], ...d.piutang.baris.map(b => [b.unit, b.judul, b.klien, b.nilaiBersih, b.dibayar, b.sisa, b.umurHari, b.kelompok])]} cetak /></div>
         {d.piutang.baris.length === 0 ? <div className="redup kecil">Tidak ada piutang.</div> : <table><thead><tr><th>Unit</th><th>Order</th><th style={{ textAlign: 'right' }}>Sisa</th><th>Umur</th><th>Tagihan</th></tr></thead><tbody>

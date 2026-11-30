@@ -208,7 +208,7 @@ function UangMasuk({ d }) {
   const maks = Math.max(1, ...minggu.map(m => m.aktual))
   return (
     <div>
-      {baris.length === 0 ? <div className="kosong">Belum ada pemasukan di bulan ini. Catat di menu Pemasukan.</div> : (
+      {baris.length === 0 ? <div className="kosong">Belum ada pemasukan di bulan ini. Catat di Daily Sheet.</div> : (
         <table>
           <thead><tr><th>Dari mana</th><th>Keadaan</th><th className="kanan">Dolar</th><th className="kanan">Rupiah</th></tr></thead>
           <tbody>
@@ -229,7 +229,7 @@ function UangMasuk({ d }) {
           ))}
         </div>
       )}
-      <p className="redup kecil" style={{ marginTop: 8 }}>Diambil dari menu Pemasukan. Rupiah dihitung dari kurs yang diisi saat mencatat.</p>
+      <p className="redup kecil" style={{ marginTop: 8 }}>Diambil dari Daily Sheet. Rupiah dihitung dari kurs yang diisi saat mencatat.</p>
     </div>
   )
 }
@@ -258,7 +258,7 @@ function Simpanan({ d, studioId, bulan, jalankan }) {
         <div className="panel">
           <h3 className="judul-bagian">Di rekening</h3>
           <p className="redup kecil" style={{ marginTop: 0 }}>Saldo akhir tiap rekening studio (saldo awal bulan + uang masuk − uang keluar).</p>
-          {h.rekening.length ? h.rekening.map(r => <Baris key={r.id} label={r.nama} nilai={rp(r.akhir)} />) : <div className="redup kecil">Studio ini belum punya rekening di Bio studio. Koordinator menambahkannya di web pusat.</div>}
+          {h.rekening.length ? h.rekening.map(r => <Baris key={r.id} label={r.nama} nilai={rp(r.akhir)} />) : <div className="redup kecil">Studio ini belum punya rekening. Koordinator menambahkannya di web pusat, menu Detail Kas + Ekuitas (jenis Rekening bank).</div>}
         </div>
       </div>
       <div className="stat" style={{ marginTop: 14, background: 'var(--accent)', color: '#111' }}><span className="kecil">Total simpanan studio</span><b>{rp(h.totalKas + h.totalPlatform)}</b></div>

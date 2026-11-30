@@ -44,7 +44,7 @@ function Ringkasan({ studioId, p, ke }) {
       {/* Pemasukan belum dicatat (12 Nov 2026): beban dari Bio (gaji, SHU, langganan) otomatis terhitung, jadi tanpa catatan penarikan Hasil tampak minus besar */}
       {d.status !== 'DITUTUP' && d.masuk === 0 && d.keluar > 0 && (
         <div className="panel" style={{ marginBottom: 12, borderColor: 'var(--amber)', background: 'var(--amber-subtle)' }}>
-          <b>⚠️ Pemasukan bulan ini belum dicatat.</b> Gaji, SHU, dan biaya rutin dari Bio studio sudah otomatis terhitung, jadi Hasil terlihat minus. Catat uang masuk di <b>Biaya &amp; Kas → Pendapatan → + Penarikan</b> (atau entri manual di Rincian untuk uang yang tidak lewat platform) supaya laba rugi bulan ini bermakna.
+          <b>⚠️ Pemasukan bulan ini belum dicatat.</b> Gaji dan biaya rutin sudah otomatis terhitung, jadi Hasil terlihat minus. Catat uang yang masuk ke rekening (penarikan dari platform atau transfer klien) di tab <b>Rincian → + Entri</b> dengan kategori pemasukan, supaya laba rugi bulan ini bermakna.
         </div>
       )}
       {/* Sebelum tutup bulan (18 Nov 2026): saldo platform ≤ 7 hari & pemasukan dari cicilan sudah berekening */}
@@ -75,7 +75,7 @@ function KasRekening({ studioId, bulan, r, bisa, ditutup, muat }) {
   const [pd, setPd] = useState(null)
   const [info, setInfo] = useState('')
   if (!r) return null
-  if (!r.daftar.length) return <div className="panel" style={{ marginBottom: 14 }}><h3 className="judul-bagian">Kas per rekening</h3><div className="redup">Unit ini belum punya rekening di <b>Bio studio Ekosistem → Rekening Bank</b>. Tambahkan di sana (Koordinator), nanti otomatis muncul di sini dan bisa dipilih saat mencatat biaya, penarikan, dan entri.</div></div>
+  if (!r.daftar.length) return <div className="panel" style={{ marginBottom: 14 }}><h3 className="judul-bagian">Kas per rekening</h3><div className="redup">Unit ini belum punya rekening. Tambahkan di web pusat, menu <b>Detail Kas + Ekuitas</b> (jenis Rekening bank). Nanti otomatis muncul di sini dan bisa dipilih saat mencatat biaya dan entri.</div></div>
   const bulanIni = new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 7) === bulan
   const lain = r.belumDipilih, adaLain = [lain.awal, lain.masuk, lain.keluar, lain.akhir, lain.kini ?? 0].some(v => Math.round(v) !== 0)
   const total = (f) => r.daftar.reduce((a, x) => a + x[f], 0) + (adaLain ? lain[f] : 0)
@@ -87,7 +87,7 @@ function KasRekening({ studioId, bulan, r, bisa, ditutup, muat }) {
     <div className="panel" style={{ marginBottom: 14 }}>
       <div className="baris-atas"><h3 className="judul-bagian" style={{ margin: 0 }}>Kas per rekening</h3>
         {!ditutup && bisa && <span className="toolbar" style={{ margin: 0 }}>{r.bisaIsiAwal && <button className="btn kecil" onClick={() => setAwal(awal ? null : Object.fromEntries(r.daftar.map(x => [x.id, String(x.awal || '')])))}>Atur saldo awal</button>}{r.daftar.length > 1 && <button className="btn kecil" onClick={() => setPd(pd ? null : { tanggal: hariIniLokal(), dariId: r.daftar[0].id, keId: r.daftar[1].id, jumlah: '', catatan: '' })}>⇄ Pindah dana</button>}</span>}</div>
-      <div className="redup kecil" style={{ margin: '4px 0 10px' }}>Rekening diambil dari Bio studio Ekosistem. Saldo dihitung dari catatan di web circle (saldo awal {r.awalDari}). Pilih rekening saat mencatat biaya, penarikan, dan entri manual supaya terlihat rekening mana yang bertambah/berkurang.</div>
+      <div className="redup kecil" style={{ margin: '4px 0 10px' }}>Rekening diambil dari Detail Kas + Ekuitas di web pusat. Saldo dihitung dari catatan di web circle (saldo awal {r.awalDari}). Pilih rekening saat mencatat biaya, penarikan, dan entri manual supaya terlihat rekening mana yang bertambah/berkurang.</div>
       {galat && <div className="galat">{galat}</div>}
       {awal && <form className="panel" style={{ marginBottom: 10 }} onSubmit={e => { e.preventDefault(); jalankan(async () => { await api('/api/circle/buku/saldo-awal-rekening', { method: 'PUT', body: { studioId, bulan, saldo: Object.fromEntries(Object.entries(awal).map(([k, v]) => [k, Number(v || 0)])) } }); setAwal(null) }, setGalat, muat) }}>
         <b>Saldo awal per rekening</b> <span className="redup kecil">— saldo di awal bulan ini. Bulan berikutnya otomatis dari tutup bulan.</span>
@@ -150,7 +150,7 @@ function Rincian({ studioId, p }) {
       {!d.ditutup && (
         <form className="panel" style={{ marginBottom: 12 }} onSubmit={e => { e.preventDefault(); jalankan(async () => { await api('/api/circle/buku/entri', { method: 'POST', body: { studioId, ...f, jumlah: Number(f.jumlah) } }); setF({ ...f, deskripsi: '', jumlah: '' }) }, setGalat, muat) }}>
           <b>Tambah entri manual</b>
-          {kat.find(k => k.id === f.kategoriId)?.arus === 'INCOME' && <div className="nada-warn kecil" style={{ marginTop: 4 }}>Uang dari klien/platform (termasuk komunitas/WhatsApp) sebaiknya dicatat di <b>Biaya & Kas → Pendapatan → + Penarikan</b> (isi "Dari klien / keterangan") — otomatis masuk ke Rincian ini. Entri manual di sini tetap tampil di halaman Pendapatan.</div>}
+          {kat.find(k => k.id === f.kategoriId)?.arus === 'INCOME' && <div className="nada-warn kecil" style={{ marginTop: 4 }}>Catat uang yang benar-benar masuk ke rekening (penarikan dari platform atau transfer klien). Order dan pembayaran klien tetap dicatat di Daily Sheet.</div>}
           <div className="dua" style={{ marginTop: 8 }}>
             <label>Kategori<select value={f.kategoriId} onChange={e => setF({ ...f, kategoriId: e.target.value })}>{kat.map(k => <option key={k.id} value={k.id}>{k.arus === 'INCOME' ? '＋ ' : '－ '}{k.nama}</option>)}</select></label>
             <label>Tanggal<input type="date" value={f.tanggal} onChange={e => setF({ ...f, tanggal: e.target.value })} required /></label>
@@ -357,7 +357,7 @@ function Rencana({ studioId }) {
 }
 
 // Tempat mengubah/menghapus baris Rincian yang dibuat otomatis (Rincian hanya menghapus entri MANUAL)
-const SUMBER_UBAH = { FREELANCE: 'batalkan di Bayar freelance', BIAYA: 'ubah/hapus di Biaya & Kas', WD: 'ubah di Biaya & Kas › Pendapatan', ITEM_TETAP: 'ubah di tab Biaya rutin' }
+const SUMBER_UBAH = { FREELANCE: 'batalkan di Bayar freelance', BIAYA: 'dicatat lewat menu lama Biaya & Kas', WD: 'dicatat lewat menu lama Pendapatan', ITEM_TETAP: 'ubah di tab Biaya rutin' }
 
 export default function BukuBesar({ unit, superAdmin, unitAwal }) {
   const [sub, setSub] = useState('ringkasan')
