@@ -50,13 +50,13 @@ function Ringkasan({ studioId, p, ke }) {
       {/* Sebelum tutup bulan (18 Nov 2026): saldo platform ≤ 7 hari & pemasukan dari cicilan sudah berekening */}
       {d.status !== 'DITUTUP' && ((d.pendapatanTanpaRekening ?? 0) > 0 || !d.saldoPlatformDiperbarui || Date.now() - new Date(d.saldoPlatformDiperbarui) > 7 * 86400000) && (
         <div className="panel" style={{ marginBottom: 12, borderColor: 'var(--amber)' }}>
-          {(d.pendapatanTanpaRekening ?? 0) > 0 && <div>⚠️ <b>{d.pendapatanTanpaRekening} pemasukan</b> bulan ini belum dipilih rekeningnya — masuk baris "Belum dipilih" di Kas per rekening. Pilih di <b>Biaya &amp; Kas → Pendapatan</b>.</div>}
-          {(!d.saldoPlatformDiperbarui || Date.now() - new Date(d.saldoPlatformDiperbarui) > 7 * 86400000) && <div className="redup">ℹ️ Saldo platform (Fiverr/Etsy/Vgen/Upwork) bulan ini {d.saldoPlatformDiperbarui ? 'terakhir diperbarui lebih dari 7 hari lalu' : 'belum diisi'} — perbarui di <b>Biaya &amp; Kas → Saldo platform</b> supaya Pendapatan bisa menjelaskan omset yang belum ditarik.</div>}
+          {(d.pendapatanTanpaRekening ?? 0) > 0 && <div>⚠️ <b>{d.pendapatanTanpaRekening} pemasukan</b> bulan ini belum dipilih rekeningnya — masuk baris "Belum dipilih" di Kas per rekening. Penarikan ini dari menu lama yang sudah disembunyikan, hubungi Kepala Circle.</div>}
+          {(!d.saldoPlatformDiperbarui || Date.now() - new Date(d.saldoPlatformDiperbarui) > 7 * 86400000) && <div className="redup">ℹ️ Saldo platform (Fiverr/Etsy/Vgen/Upwork) bulan ini {d.saldoPlatformDiperbarui ? 'terakhir diperbarui lebih dari 7 hari lalu' : 'belum diisi'} — perbarui di <b>Arus Kas → Simpanan</b> supaya terlihat uang yang masih tertahan di platform.</div>}
         </div>
       )}
       {d.status !== 'DITUTUP' && (d.menungguPersetujuan.jumlahItem > 0 || d.takTerpetakan.jumlahItem > 0) && (
         <div className="panel" style={{ marginBottom: 12, borderColor: 'var(--amber)' }}>
-          {d.menungguPersetujuan.jumlahItem > 0 && <div>⚠️ <b>{d.menungguPersetujuan.jumlahItem} biaya</b> ({rp(d.menungguPersetujuan.jumlah)}) masih menunggu persetujuan — belum dihitung. Setujui di <b>Biaya &amp; Kas → Biaya</b>.</div>}
+          {d.menungguPersetujuan.jumlahItem > 0 && <div>⚠️ <b>{d.menungguPersetujuan.jumlahItem} biaya</b> ({rp(d.menungguPersetujuan.jumlah)}) masih menunggu persetujuan — belum dihitung. Biaya ini dari menu lama yang sudah disembunyikan, hubungi Kepala Circle.</div>}
           {d.takTerpetakan.jumlahItem > 0 && <div>⚠️ <b>{d.takTerpetakan.jumlahItem} biaya disetujui</b> ({rp(d.takTerpetakan.jumlah)}) belum dipasangkan ke kategori laporan keuangan — belum dihitung. Pasangkan di tab <b>Atur kategori</b>.</div>}
         </div>
       )}
