@@ -72,7 +72,7 @@ function FormLaporan({ unit, awalDefault, laporan, onSelesai, onBatal }) {
 
   async function simpan(e) {
     e.preventDefault(); setSibuk(true); setGalat('')
-    const body = { ...Object.fromEntries(PLATFORM.map(([k]) => [k, Number(f[k]) || 0])), kurs: Number(f.kurs) || 16000, kendala: f.kendala || undefined, skorSemangat: f.skorSemangat ? Number(f.skorSemangat) : undefined }
+    const body = { ...Object.fromEntries(PLATFORM.map(([k]) => [k, Number(f[k]) || 0])), kurs: Number(f.kurs) || 17000, kendala: f.kendala || undefined, skorSemangat: f.skorSemangat ? Number(f.skorSemangat) : undefined }
     try {
       const hasil = ubah || tersimpan
         ? await api('/api/circle/keuangan/laporan/' + (tersimpan?.id ?? laporan.id), { method: 'PUT', body })
