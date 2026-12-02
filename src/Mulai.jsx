@@ -76,17 +76,17 @@ function Kelompok({ no, judul, ket, langkah, terbuka, children }) {
 
 // Marketer & talent (11 Nov 2026): kebiasaan harian yang dicentang dari datanya sendiri + petunjuk menu yang dipakai
 function MulaiPribadi({ d, pindah }) {
-  const semua = d.disarankanSelesai === d.disarankanTotal
+  const semua = d.disarankanSelesai === d.disarankanTotal, keu = d.peran === 'keuangan' // admin keuangan circle (2 Des 2026)
   return (
     <div className="mulai">
       <div className="mulai-pahlawan">
         <Cincin n={d.disarankanSelesai} total={d.disarankanTotal} />
         <div>
-          <h2>{semua ? 'Hari ini beres semua 👍' : `Hari ini: ${d.disarankanSelesai} dari ${d.disarankanTotal} beres`}</h2>
-          <p className="redup">Lengkapi profilmu, lalu cek slip gajimu di Slip saya.</p>
+          <h2>{semua ? (keu ? 'Tugas bulan ini beres 👍' : 'Hari ini beres semua 👍') : `${keu ? 'Bulan ini' : 'Hari ini'}: ${d.disarankanSelesai} dari ${d.disarankanTotal} beres`}</h2>
+          <p className="redup">{keu ? 'Transfer dulu, lalu tandai di web supaya Arus Kas dan Tutup bulan ikut benar.' : 'Lengkapi profilmu, lalu cek slip gajimu di Slip saya.'}</p>
         </div>
       </div>
-      <h3 className="judul-bagian">Hari ini</h3>
+      <h3 className="judul-bagian">{keu ? 'Tugas bulan ini' : 'Hari ini'}</h3>
       <div className="daftar-langkah">{d.disarankan.map((l, i) => <Baris key={l.kunci} l={l} i={i + 1} pindah={pindah} />)}</div>
       <h3 className="judul-bagian" style={{ marginTop: 24 }}>Menu yang kamu pakai</h3>
       <div className="kisi-panduan">

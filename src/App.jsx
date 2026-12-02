@@ -122,7 +122,11 @@ export default function App() {
   // Tab sesuai peran: koordinator (kelola) = semuanya; marketer = Marketing + Tugas saya; selain itu = Tugas saya saja
   const tabDiskusi = ['diskusi', belumDibaca > 0 ? `Diskusi (${belumDibaca})` : 'Diskusi']
   const tabPanduan = ['mulai', mulai?.peran && mulai.disarankanSelesai < mulai.disarankanTotal ? 'Mulai di sini ●' : 'Mulai di sini']
-  const daftarTab0 = kelola
+  // ADMIN KEUANGAN circle (2 Des 2026): transfer & tandai dibayar (gaji, biaya rutin, freelance, mentor) + lihat semua keuangan unit.
+  const keuangan = !!studio?.keuangan
+  const daftarTab0 = keuangan
+    ? [['beranda', 'Beranda'], ['info', 'Info & Kalender'], tabPanduan, ['gaji', 'Penggajian'], ['arus', 'Arus Kas'], ['bayarfreelance', 'Bayar freelance'], ['buku', 'Tutup bulan'], ['pemasukan', 'Daily Sheet'], ['penjualan', 'Progres Omset'], ['freelancer', 'Freelancer']]
+    : kelola
     ? [['beranda', 'Beranda'], ['info', 'Info & Kalender'], ['mulai', mulai?.wajibSelesai ? (mulai.disarankanSelesai < mulai.disarankanTotal || (mulai.atasan && mulai.unitSiap?.some(u => !u.siap)) ? 'Mulai di sini ●' : 'Mulai di sini ✓') : 'Mulai di sini'], ['pemasukan', 'Daily Sheet'], ['papan', 'Produksi'], ['marketing', 'Marketing'], ['tagihan', 'Tagihan'], ['setoran', 'Setoran marketer'], ['pembayaran', 'Belum dibayar klien'], ['bayarfreelance', 'Bayar freelance'], ['penjualan', 'Progres Omset'], ['arus', 'Arus Kas'], ['keuangan', 'Keuangan'], ['kas', 'Biaya & Kas'], ['buku', 'Tutup bulan'], ['analitik', 'Analitik'], ['kaizen', 'Evaluasi & Perbaikan'], ['tugas', 'Tugas saya'], ['laporan', 'Laporan tim'], ['hadir', 'Kehadiran'], ['penugasan', 'Penugasan'], ['akun', 'Akun jualan'], ['tim', 'Tim'], ['gaji', 'Penggajian'], ['alur', 'Alur'], ['updateklien', 'Update klien'], ['klien', 'Klien'], ['freelancer', 'Freelancer']]
     // Marketer (bukan Koordinator): hanya uang order/prospek miliknya sendiri — Tagihan & Penjualan (gabungan order semua orang) disembunyikan; server juga menolaknya
     // Marketer juga mendapat Produksi mode PANTAU (27 Okt 2026): papan lihat saja, nilai uang hanya order miliknya (server yang menyaring)
@@ -133,7 +137,7 @@ export default function App() {
   // ADMIN MARKET (akses kelola order tanpa menjadi Koordinator): menu khusus Koordinator (CEO unit) disembunyikan — server juga menolaknya
   const adminMarket = !!studio?.adminMarket
   const TAB_KOORDINATOR = ['mulai', 'gaji', 'arus', 'keuangan', 'kas', 'buku', 'kaizen']
-  const daftarTab1 = lihatSaja ? daftarTab0.filter(([k]) => !TAB_PENGATURAN.includes(k)) : adminMarket ? daftarTab0.filter(([k]) => !TAB_KOORDINATOR.includes(k)) : daftarTab0
+  const daftarTab1 = keuangan ? daftarTab0 : lihatSaja ? daftarTab0.filter(([k]) => !TAB_PENGATURAN.includes(k)) : adminMarket ? daftarTab0.filter(([k]) => !TAB_KOORDINATOR.includes(k)) : daftarTab0
   // Update klien pindah ke dalam Tugas saya (12 Nov 2026, masukan tim); pemilik unit (lihat saja, tanpa Tugas saya) tetap punya menunya
   // Karsa Circle (26 Nov 2026): menu yang tidak dipakai disembunyikan (kode & data tetap utuh).
   // Kembalikan dengan menghapus id-nya dari daftar ini.
@@ -181,7 +185,8 @@ export default function App() {
       <div className="isi">
       <main>
         {studio && tabAktif !== 'beranda' && <header className="kepala-halaman"><h1>{pisahLabel(daftarTab.find(([k]) => k === tabAktif)?.[1] ?? '').teks}</h1><span className="redup">{studio.nama.trim()} · {lingkup}</span></header>}
-        {lihatSaja && <div className="panel" style={{ borderLeft: '4px solid var(--accent)', marginBottom: 12 }}><b>Mode lihat — pemilik unit.</b> <span className="redup">Kamu bisa melihat proses & keuangan {studio?.nama?.trim()}, tetapi tidak bisa mengisi atau mengubah apa pun. Perubahan dilakukan koordinator unit.</span></div>}
+        {keuangan && tabAktif === 'beranda' && <div className="panel" style={{ borderLeft: '4px solid var(--accent)', marginBottom: 12 }}><b>Admin keuangan.</b> <span className="redup">Kamu bisa melihat semua keuangan {studio?.nama?.trim()}, lalu mengisi Penggajian, menandai biaya di Arus Kas, dan membayar freelance.</span></div>}
+        {lihatSaja && !keuangan && <div className="panel" style={{ borderLeft: '4px solid var(--accent)', marginBottom: 12 }}><b>Mode lihat — pemilik unit.</b> <span className="redup">Kamu bisa melihat proses & keuangan {studio?.nama?.trim()}, tetapi tidak bisa mengisi atau mengubah apa pun. Perubahan dilakukan koordinator unit.</span></div>}
         {galat && <div className="galat blok">{galat}</div>}
         {saya && saya.studios.length === 0 && <div className="kosong">Akunmu belum terhubung ke studio mana pun. Hubungi koordinator unitmu.</div>}
         {studioId && tabAktif === 'mulai' && (mulai ? <Mulai status={mulai} studioId={studioId} muat={muatMulai} pindah={setTab} bukaUnit={(id, tab) => { setStudioId(id); setTab(tab) }} daftar={daftarTab} /> : <div className="redup">Memuat…</div>)}
