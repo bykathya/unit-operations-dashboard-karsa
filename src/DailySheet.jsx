@@ -350,7 +350,7 @@ function TabPerforma({ studioId, bulanKunci }) {
       <div className="panel" style={{ marginBottom: 14 }}>
         <h3 className="judul-bagian">Cara hitung</h3>
         <div className="ds-rumus">
-          <div><Pil isi="BONUS" jenis="bayar-lunas" /> Kalau pendapatan belum sampai target → "SEMANGAT". Kalau sudah sampai → dana bonus × persentase orang itu.</div>
+          <div><Pil isi="BONUS" jenis="bayar-lunas" /> Kalau pendapatan belum sampai target → "SEMANGAT". Kalau sudah sampai → dana bonus × persentase orang itu. Persentase dihitung otomatis dari target: target orang itu ÷ total target semua admin (atau semua artist).</div>
           <div><Pil isi="KOMISI" jenis="revisi" /> (Pendapatan − target) × {d.setelan.komisiPersen}% × kurs. Kalau belum lewat target → "KEJAR BONUS DULU YA!".</div>
           <div className="redup kecil">Pendapatan = uang masuk order bulan ini (lunas, DP, dan tip). Target 0 artinya belum diisi, jadi belum ada bonus.</div>
         </div>
@@ -361,7 +361,7 @@ function TabPerforma({ studioId, bulanKunci }) {
       </div>
 
       <div className="panel" style={{ marginBottom: 14 }}>
-        <div className="toolbar"><h3 className="judul-bagian" style={{ margin: 0 }}>Performa admin marketing <span className="ds-arti">pendapatan dari akun yang dipegang · total persentase {sum(d.admin)}%</span></h3>
+        <div className="toolbar"><h3 className="judul-bagian" style={{ margin: 0 }}>Performa admin marketing <span className="ds-arti">pendapatan dari akun yang dipegang · total persentase {Math.round(sum(d.admin))}% (otomatis dari target)</span></h3>
           <label className="kecil" style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 6 }}>Dana bonus admin (Rp)<input type="number" min="0" step="1000" defaultValue={d.setelan.poolAdmin || ''} placeholder="0" disabled={dis} onBlur={simpanSetelan('poolAdmin')} style={{ width: 130 }} /></label></div>
         <Tabel kolom={[['Nama admin'], ['Akun'], ['Pendapatan', 1], ['Target ($)', 1], ['Persentase (%)', 1], ['Bonus'], [`Komisi (${d.setelan.komisiPersen}%)`]]} jumlah={d.admin.length} kosong="Belum ada admin. Tambahkan di bawah.">
           {d.admin.map(o => (
@@ -370,7 +370,7 @@ function TabPerforma({ studioId, bulanKunci }) {
               <Sel l="Akun">{dis ? (d.akun.find(a => a.id === o.akunId)?.nama ?? '—') : <select defaultValue={o.akunId ?? ''} onChange={simpanOrang(o, 'ADMIN', 'akunId')}><option value="">— pilih akun —</option>{d.akun.map(a => <option key={a.id} value={a.id}>{a.nama}</option>)}</select>}</Sel>
               <Sel l="Pendapatan" kanan>{usd(o.pendapatanUsd)}<div className="redup kecil">{formatRp(o.pendapatanUsd * kursRp)}</div></Sel>
               <Sel l="Target ($)" kanan>{inAngka(o, 'ADMIN', 'targetUsd')}</Sel>
-              <Sel l="Persentase (%)" kanan>{inAngka(o, 'ADMIN', 'persen', 70)}</Sel>
+              <Sel l="Persentase (%)" kanan><b title="Otomatis: target orang ini ÷ total target semua admin">{Number(o.persen || 0).toLocaleString('id-ID', { maximumFractionDigits: 1 })}%</b></Sel>
               <Sel l="Bonus"><Bonus v={o.bonus} /></Sel>
               <Sel l="Komisi"><Komisi v={o.komisi} /></Sel>
             </tr>
@@ -380,7 +380,7 @@ function TabPerforma({ studioId, bulanKunci }) {
       </div>
 
       <div className="panel" style={{ marginBottom: 14 }}>
-        <div className="toolbar"><h3 className="judul-bagian" style={{ margin: 0 }}>Performa artist produksi <span className="ds-arti">pendapatan dari order yang dikerjakan (dibagi rata kalau berdua) · total persentase {sum(d.artis)}%</span></h3>
+        <div className="toolbar"><h3 className="judul-bagian" style={{ margin: 0 }}>Performa artist produksi <span className="ds-arti">pendapatan dari order yang dikerjakan (dibagi rata kalau berdua) · total persentase {Math.round(sum(d.artis))}% (otomatis dari target)</span></h3>
           <label className="kecil" style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 6 }}>Dana bonus artist (Rp)<input type="number" min="0" step="1000" defaultValue={d.setelan.poolArtis || ''} placeholder="0" disabled={dis} onBlur={simpanSetelan('poolArtis')} style={{ width: 130 }} /></label></div>
         <Tabel kolom={[['Nama artist'], ['Peran'], ['Order', 1], ['Pendapatan', 1], ['Target ($)', 1], ['Persentase (%)', 1], ['Bonus'], [`Komisi (${d.setelan.komisiPersen}%)`]]} jumlah={d.artis.length} kosong="Belum ada yang mengerjakan order bulan ini.">
           {d.artis.map(o => (
@@ -388,7 +388,7 @@ function TabPerforma({ studioId, bulanKunci }) {
               <Sel l="Nama artist"><b>{o.nama}</b></Sel><Sel l="Peran">{o.peran ?? '—'}</Sel><Sel l="Order" kanan>{o.jumlahOrder}</Sel>
               <Sel l="Pendapatan" kanan>{usd(o.pendapatanUsd)}<div className="redup kecil">{formatRp(o.pendapatanUsd * kursRp)}</div></Sel>
               <Sel l="Target ($)" kanan>{inAngka(o, 'ARTIS', 'targetUsd')}</Sel>
-              <Sel l="Persentase (%)" kanan>{inAngka(o, 'ARTIS', 'persen', 70)}</Sel>
+              <Sel l="Persentase (%)" kanan><b title="Otomatis: target orang ini ÷ total target semua artist">{Number(o.persen || 0).toLocaleString('id-ID', { maximumFractionDigits: 1 })}%</b></Sel>
               <Sel l="Bonus"><Bonus v={o.bonus} /></Sel>
               <Sel l="Komisi"><Komisi v={o.komisi} /></Sel>
             </tr>
