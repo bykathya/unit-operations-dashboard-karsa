@@ -73,7 +73,9 @@ export default function ArusKas({ studioId }) {
 // ── angka bersama ──
 function hitung(d) {
   // Honor mentor (tahap 6): mentor tanpa akun, dicatat di Penggajian → ikut uang keluar sebagai baris rutin
-  const mentor = (d.mentor?.mentor ?? []).filter(m => m.honor > 0 || m.dibayar).map(m => ({ sumber: 'MENTOR', sumberId: m.id, kategori: 'Honor mentor', arus: 'EXPENSE', deskripsi: `Honor ${m.nama}`, jumlah: m.dibayar ? m.jumlahDibayar : m.honor, dibayar: m.dibayar }))
+  // 2 Des 2026: unit yang memakai Financial Forecasting sudah membawa Gaji Mentor dari FF di baris Tutup bulan → honor mentor tidak ditambah lagi
+  const pakaiFf = d.rinci.baris.some(b => b.sumber === 'FF')
+  const mentor = pakaiFf ? [] : (d.mentor?.mentor ?? []).filter(m => m.honor > 0 || m.dibayar).map(m => ({ sumber: 'MENTOR', sumberId: m.id, kategori: 'Honor mentor', arus: 'EXPENSE', deskripsi: `Honor ${m.nama}`, jumlah: m.dibayar ? m.jumlahDibayar : m.honor, dibayar: m.dibayar }))
   const keluarBaris = [...d.rinci.baris.filter(b => b.arus === 'EXPENSE'), ...mentor]
   const keluar = keluarBaris.reduce((s, b) => s + b.jumlah, 0)
   const belumBayar = keluarBaris.filter(b => RUTIN(b) && !b.dibayar)
@@ -191,7 +193,7 @@ function UangKeluar({ d, studioId, bulan, p, jalankan }) {
           </tbody>
         </table>
       )}
-      <p className="redup kecil" style={{ marginTop: 8 }}>Gaji dan honor mentor diambil dari Penggajian. Biaya rutin (langganan, sewa, dll.) diatur lewat tombol "Atur biaya rutin" dan otomatis muncul tiap bulan.</p>
+      <p className="redup kecil" style={{ marginTop: 8 }}>Gaji, Gaji Mentor, dan biaya rutin (langganan, sewa, dll.) diambil dari Financial Forecasting di web pusat dan otomatis muncul tiap bulan.</p>
     </div>
   )
 }
