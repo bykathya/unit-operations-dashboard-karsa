@@ -21,7 +21,7 @@ export default function Manifest({ studioId, namaStudio, namaSaya }) {
   return (
     <div className="kd">
       <div className="baris" style={{ marginBottom: 8 }}><span className="chip">{namaStudio} · {NAMA_BULAN[d.bulan - 1]} {d.tahun}</span><span className={`pill ${punya ? 'aman' : 'bahaya'}`}>{punya ? 'Terkirim ✓' : 'Belum menulis'}</span></div>
-      <p className="sub" style={{ marginTop: 0 }}>Tuliskan doa baik, rasa syukur, dan harapanmu bulan ini. Bisa diubah sampai <b>{tglPanjang(d.batas)}</b>, setelah itu terkunci.</p>
+      <p className="sub" style={{ marginTop: 0 }}>Tulis doa baik, syukur, dan harapanmu bulan ini. Bisa diubah sampai <b>{tglPanjang(d.batas)}</b>.</p>
       {galat && <div className="galat">{galat}</div>}
       <div className="kartu" style={{ padding: 22 }}>
         <div className="orang"><Stiker nama={namaSaya} ukuran={40} foto={d.saya.foto} /><b>Manifestasiku{namaSaya ? ` · ${namaSaya}` : ''}</b>{punya && !ubah && <button type="button" className="tombol k" style={{ marginLeft: 'auto' }} onClick={() => setUbah(true)}>Ubah</button>}</div>

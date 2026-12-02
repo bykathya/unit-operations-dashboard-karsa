@@ -108,14 +108,14 @@ export default function Tim({ studioId }) {
   return (
     <div className="panel">
       <h3 className="judul-bagian">Tim studio · fungsi kerja</h3>
-      <p className="redup kecil">Tandai fungsi tiap anggota: <b>Artist</b> (pembuat karya), <b>Marketer</b> (klien, chat, preview &amp; pengiriman), <b>PM/QC</b> (koordinasi &amp; cek), <b>Admin</b> (administrasi bukan pemasaran). Satu orang boleh lebih dari satu. Tebakan diambil dari kolom posisi — <b>periksa, terutama yang tertulis "Admin"</b> (bisa pemasaran, bisa administrasi).</p>
+      <p className="redup kecil">Tandai fungsi tiap anggota: <b>Artist</b> (pembuat karya), <b>Marketer</b> (klien dan chat), <b>PM/QC</b> (koordinasi dan cek), <b>Admin</b> (administrasi). Boleh lebih dari satu. Cek lagi yang tertulis "Admin".</p>
       <div className="tim-ringkas">
         <span><b>{r.terkonfirmasi}</b> dari {r.total} terkonfirmasi</span>
         {r.tanpaDasar > 0 && <span className="redup">· {r.tanpaDasar} belum bisa ditebak (isi manual)</span>}
         <span className="spasi" />
         {d.bisaUbah && r.adaSaran > 0 && <button className="btn" disabled={sibuk} onClick={terimaSemua}>Terima semua tebakan ({r.adaSaran})</button>}
       </div>
-      {!d.bisaUbah && d.anggota.some(a => a.bisaUbah) && <p className="redup kecil">Kamu bisa mengatur fungsi Artist (dan bidangnya) serta PM/QC untuk tim produksi (Kader, Karyawan, Magang). Fungsi Marketer dan Admin, baris tim admin/marketing, dan barismu sendiri diatur koordinator (hanya bisa dilihat).</p>}
+      {!d.bisaUbah && d.anggota.some(a => a.bisaUbah) && <p className="redup kecil">Kamu bisa mengatur Artist dan PM/QC untuk tim produksi. Marketer, Admin, dan barismu sendiri diatur koordinator.</p>}
       {galat && <div className="galat" style={{ marginBottom: 10 }}>{galat}</div>}
       <div className="tim-daftar">
         {d.anggota.length === 0 && <div className="kosong">Belum ada anggota di studio ini.</div>}

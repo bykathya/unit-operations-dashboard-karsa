@@ -53,7 +53,7 @@ function Keahlian({ studioId }) {
   return (
     <div>
       {galat && <div className="galat blok">{galat}</div>}
-      <p className="redup">Keahlian dipakai untuk penugasan otomatis dan saran penugasan: anggota dianggap cocok bila <b>kesulitan maksimal</b>-nya ≥ kesulitan order. Keahlian <b>tahap</b> diprioritaskan; bila tahap itu belum punya keahlian terdaftar, dipakai keahlian <b>genre</b>.</p>
+      <p className="redup">Anggota cocok untuk order bila <b>kesulitan maksimal</b>-nya ≥ kesulitan order. Keahlian <b>tahap</b> didahulukan, lalu <b>genre</b>.</p>
       <div className="toolbar"><button className="btn" onClick={() => aksi(async () => { const h = await api('/api/circle/keahlian/dari-riwayat', { method: 'POST', body: { studioId } }); alert(`${h.ditambah} keahlian ditambahkan (ambang ${h.ambang}× tuntas; ${h.dilewati} dilewati).`) }, setGalat, muat)}>Isi keahlian dari riwayat</button><span className="redup kecil">Orang yang sudah ≥ 2× menuntaskan sebuah tahap otomatis dianggap mampu (level = kesulitan tertinggi yang pernah dituntaskan). Tidak menimpa yang sudah diisi.</span></div>
       <form className="panel" style={{ marginBottom: 14 }} onSubmit={e => { e.preventDefault(); aksi(() => api('/api/circle/keahlian', { method: 'PUT', body: { studioId, userId: f.userId, maksKesulitan: f.maksKesulitan, ...(f.jenis === 'tahap' ? { tahapId: f.tahapId, akunId: f.akunId || undefined } : { genre: f.genre }) } }), setGalat, muat) }}>
         <div className="dua">

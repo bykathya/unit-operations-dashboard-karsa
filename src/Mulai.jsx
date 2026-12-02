@@ -83,9 +83,7 @@ function MulaiPribadi({ d, pindah }) {
         <Cincin n={d.disarankanSelesai} total={d.disarankanTotal} />
         <div>
           <h2>{semua ? 'Hari ini beres semua 👍' : `Hari ini: ${d.disarankanSelesai} dari ${d.disarankanTotal} beres`}</h2>
-          <p className="redup">{d.peran === 'marketer'
-            ? 'Lengkapi profilmu supaya teman satu circle kenal kamu, lalu lihat slip gajimu di Slip saya.'
-            : 'Lengkapi profilmu supaya teman satu circle kenal kamu, lalu lihat slip gajimu di Slip saya.'}</p>
+          <p className="redup">Lengkapi profilmu, lalu cek slip gajimu di Slip saya.</p>
         </div>
       </div>
       <h3 className="judul-bagian">Hari ini</h3>
@@ -125,9 +123,9 @@ export default function Mulai({ status: d, studioId, muat, pindah, bukaUnit, daf
         <Cincin n={nSelesai} total={semua.length} />
         <div>
           <h2>{!berikut ? 'Unit siap sepenuhnya 🎉' : d.wajibSelesai ? 'Unit sudah bisa bekerja' : 'Ayo siapkan unitmu'}</h2>
-          <p className="redup">{!berikut ? 'Semua langkah beres. Terima kasih sudah menyiapkan unit dengan rapi.'
-            : d.wajibSelesai ? `Tinggal ${semua.length - nSelesai} langkah lagi supaya angka kas, gaji, dan omset lengkap. Kerjakan pelan-pelan, satu per satu.`
-            : `Selesaikan Tahap 1 (${d.wajib.filter(l => l.selesai).length}/${d.wajib.length}) dulu. Setelah itu pemasukan unit bisa mulai dicatat.`}</p>
+          <p className="redup">{!berikut ? 'Semua langkah beres. Terima kasih!'
+            : d.wajibSelesai ? `Tinggal ${semua.length - nSelesai} langkah lagi supaya kas, gaji, dan omset lengkap.`
+            : `Selesaikan Tahap 1 dulu (${d.wajib.filter(l => l.selesai).length}/${d.wajib.length}), baru pemasukan bisa dicatat.`}</p>
           {d.wajibSelesai && <button className="btn kecil" style={{ marginTop: 6 }} onClick={() => pindah('pemasukan')}><PartyPopper size={14} style={{ verticalAlign: '-2px' }} /> Buka Daily Sheet</button>}
         </div>
       </div>
@@ -142,7 +140,7 @@ export default function Mulai({ status: d, studioId, muat, pindah, bukaUnit, daf
 
       {d.lingkup && <>
         <h3 className="judul-bagian" style={{ marginTop: 28 }}>Pengaturan circle ({d.lingkup.filter(l => l.selesai).length}/{d.lingkup.length})</h3>
-        <p className="redup kecil" style={{ marginTop: 0, marginBottom: 10 }}>Berlaku untuk seluruh circle ini. {d.superAdmin ? 'Kamu Super Admin, jadi semuanya bisa kamu isi.' : 'Item bertanda Super Admin hanya bisa diisi Super Admin — minta tolong bila belum terisi.'}</p>
+        <p className="redup kecil" style={{ marginTop: 0, marginBottom: 10 }}>Berlaku untuk seluruh circle. {d.superAdmin ? 'Kamu Super Admin, jadi bisa mengisi semuanya.' : 'Item bertanda Super Admin diisi oleh Super Admin.'}</p>
         <div className="daftar-langkah">{d.lingkup.map((l, i) => <Baris key={l.kunci} l={l} i={i + 1} pindah={pindah} />)}</div>
 
         <h3 className="judul-bagian" style={{ marginTop: 28 }}>Kesiapan semua unit ({d.unitSiap.filter(u => u.siap).length}/{d.unitSiap.length} siap)</h3>
@@ -179,7 +177,7 @@ function PanduanMenu({ daftar, pindah }) {
   return (
     <>
       <h3 className="judul-bagian" style={{ marginTop: 28 }}>Menu untukmu</h3>
-      <p className="redup kecil" style={{ marginTop: 0 }}>Tekan <kbd>Ctrl</kbd> + <kbd>K</kbd> kapan saja untuk mencari menu. Web ini juga bisa dipasang seperti aplikasi lewat tombol Install App di bawah menu kiri.</p>
+      <p className="redup kecil" style={{ marginTop: 0 }}>Tekan <kbd>Ctrl</kbd> + <kbd>K</kbd> untuk mencari menu. Web ini bisa dipasang seperti aplikasi lewat tombol Install App di menu kiri.</p>
       <div className="daftar-langkah">
         {isi.map(([k, label]) => (
           <div key={k} className="langkah" style={{ display: 'flex', gap: 10, alignItems: 'center' }}>

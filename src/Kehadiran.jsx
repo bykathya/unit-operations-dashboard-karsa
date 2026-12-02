@@ -357,7 +357,7 @@ function LokasiKantor({ studioId }) {
   return (
     <div className="panel">
       <h3 className="judul-bagian">Lokasi kantor (WFO / WFA otomatis)</h3>
-      <p className="redup kecil">Bila diisi, presensi datang anggota unit ini membaca lokasi perangkatnya: di dalam radius = <b>WFO</b> otomatis, di luar = <b>WFA</b>. Lokasi yang tidak terbaca atau sangat kasar (sering terjadi di PC/laptop tanpa GPS) tetap boleh memilih sendiri, dan ditandai di Kehadiran tim. Titik lokasi anggota tidak disimpan. {d.kantor ? `Terakhir diubah ${d.kantor.diubahOleh ?? ''}.` : 'Belum diisi — presensi memilih WFO/WFA sendiri.'}</p>
+      <p className="redup kecil">Kalau diisi, presensi membaca lokasi: di dalam radius = <b>WFO</b>, di luar = <b>WFA</b>. Kalau lokasi tidak terbaca (sering di laptop), anggota memilih sendiri. Titik lokasi tidak disimpan. {d.kantor ? `Terakhir diubah ${d.kantor.diubahOleh ?? ''}.` : 'Belum diisi, jadi anggota memilih WFO atau WFA sendiri.'}</p>
       {galat && <div className="galat">{galat}</div>}{info && <div className="ok">{info}</div>}
       <div className="toolbar" style={{ flexWrap: 'wrap' }}>
         <label>Titik kantor (lintang, bujur)<input value={f.titik} placeholder="-7.005145, 110.438125" onChange={e => setF({ ...f, titik: e.target.value })} /></label>
@@ -385,7 +385,7 @@ function JamKerjaUnit({ studioId }) {
   return (
     <div className="panel">
       <h3 className="judul-bagian">Jam kerja unit</h3>
-      <p className="redup kecil">Dipakai untuk presensi anggota unit ini: jam resmi, potongan istirahat otomatis, tanda terlambat, lembur otomatis, rekap Kehadiran tim, dan hitungan lama pengerjaan di Analitik. {d.diatur ? `Terakhir diubah ${d.diubahOleh ?? ''}.` : 'Belum diatur — memakai jam bawaan Ekosistem.'} Minggu & hari libur kalender selalu libur.</p>
+      <p className="redup kecil">Dipakai untuk jam masuk, istirahat, tanda terlambat, dan rekap kehadiran. {d.diatur ? `Terakhir diubah ${d.diubahOleh ?? ''}.` : 'Belum diatur, jadi memakai jam bawaan.'} Minggu dan tanggal merah selalu libur.</p>
       {galat && <div className="galat">{galat}</div>}{info && <div className="ok">{info}</div>}
       <div style={{ overflowX: 'auto' }}><table><thead><tr><th>Hari</th><th>Kerja?</th><th>Masuk</th><th>Pulang</th><th>Istirahat mulai</th><th>Istirahat selesai</th><th /></tr></thead><tbody>
         {Object.entries(d.hari).map(([k, nama]) => { const v = f.hari[k]; return <tr key={k}>
@@ -395,7 +395,7 @@ function JamKerjaUnit({ studioId }) {
           <td>{k === '1' && <button type="button" className="btn kecil" onClick={() => samakan('1')} title="Salin jam Senin ke Selasa–Jumat (istirahat Jumat tidak diubah)">Samakan Sel–Jum</button>}</td>
         </tr> })}
       </tbody></table></div>
-      <p className="redup kecil">Istirahat boleh dikosongkan (tanpa istirahat). Jumat bisa diberi istirahat lebih panjang (sholat Jumat).</p>
+      <p className="redup kecil">Istirahat boleh kosong. Jumat bisa diberi istirahat lebih panjang.</p>
       <label className="centang"><input type="checkbox" checked={f.pulangOtomatis} onChange={e => setF({ ...f, pulangOtomatis: e.target.checked })} /> Pulang otomatis bila lupa presensi pulang</label>
       {f.pulangOtomatis && <div className="chips" style={{ marginBottom: 6 }}><span className="redup kecil">ditutup otomatis pukul</span><input type="time" style={{ width: 'auto' }} value={f.batasPulang} onChange={e => setF({ ...f, batasPulang: e.target.value })} />
         <span className="redup kecil">— waktu pulang dicatat = jam pulang resmi hari itu (jam kerja terhitung, tidak menjadi lembur). Yang benar-benar lembur tetap mencatat lembur manual.</span></div>}

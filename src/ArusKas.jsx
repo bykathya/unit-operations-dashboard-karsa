@@ -126,7 +126,7 @@ function Ringkasan({ d }) {
           </div>
         </div>
       </div>
-      <p className="redup kecil" style={{ marginTop: 10 }}>Pendapatan = pemasukan order bulan ini (Rupiah dari kurs saat dicatat). Pengeluaran = biaya rutin, gaji, dan biaya lain bulan ini.</p>
+      <p className="redup kecil" style={{ marginTop: 10 }}>Pendapatan = uang order bulan ini. Pengeluaran = biaya rutin, gaji, dan biaya lain.</p>
     </div>
   )
 }
@@ -193,7 +193,7 @@ function UangKeluar({ d, studioId, bulan, p, jalankan }) {
           </tbody>
         </table>
       )}
-      <p className="redup kecil" style={{ marginTop: 8 }}>Gaji, Gaji Mentor, dan biaya rutin (langganan, sewa, dll.) diambil dari Financial Forecasting di web pusat dan otomatis muncul tiap bulan.</p>
+      <p className="redup kecil" style={{ marginTop: 8 }}>Gaji, Mentor, dan biaya rutin diambil dari Financial Forecasting di web pusat.</p>
     </div>
   )
 }
@@ -231,7 +231,7 @@ function UangMasuk({ d }) {
           ))}
         </div>
       )}
-      <p className="redup kecil" style={{ marginTop: 8 }}>Diambil dari Daily Sheet. Rupiah dihitung dari kurs yang diisi saat mencatat.</p>
+      <p className="redup kecil" style={{ marginTop: 8 }}>Dari Daily Sheet, dirupiahkan dengan kurs saat dicatat.</p>
     </div>
   )
 }
@@ -244,7 +244,7 @@ function Simpanan({ d, studioId, bulan, jalankan }) {
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: 12 }}>
         <div className="panel">
           <h3 className="judul-bagian">Masih di platform</h3>
-          <p className="redup kecil" style={{ marginTop: 0 }}>{d.platform.dariDetailKas ? 'Uang di luar rekening bank (platform, PayPal, dana pengamanan). Diisi di web pusat, menu Detail Kas + Ekuitas, jadi di sini hanya tampil.' : 'Uang hasil penjualan yang belum ditarik. Perbarui seminggu sekali.'}</p>
+          <p className="redup kecil" style={{ marginTop: 0 }}>{d.platform.dariDetailKas ? 'Uang di luar rekening bank. Diisi di web pusat (Detail Kas + Ekuitas).' : 'Uang jualan yang belum ditarik. Perbarui seminggu sekali.'}</p>
           {d.platform.saldo.map(x => (
             <div key={x.platform} className="meta" style={{ justifyContent: 'space-between', padding: '6px 0', borderBottom: '1px solid var(--border)' }}>
               <span>{NAMA_PLATFORM[x.platform] ?? x.platform}</span>
@@ -259,7 +259,7 @@ function Simpanan({ d, studioId, bulan, jalankan }) {
         </div>
         <div className="panel">
           <h3 className="judul-bagian">Di rekening</h3>
-          <p className="redup kecil" style={{ marginTop: 0 }}>Saldo akhir tiap rekening studio (saldo awal bulan + uang masuk − uang keluar).</p>
+          <p className="redup kecil" style={{ marginTop: 0 }}>Saldo akhir tiap rekening bulan ini.</p>
           {h.rekening.length ? h.rekening.map(r => <Baris key={r.id} label={r.nama} nilai={rp(r.akhir)} />) : <div className="redup kecil">Studio ini belum punya rekening. Koordinator menambahkannya di web pusat, menu Detail Kas + Ekuitas (jenis Rekening bank).</div>}
         </div>
       </div>

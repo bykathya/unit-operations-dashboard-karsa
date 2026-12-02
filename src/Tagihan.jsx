@@ -49,7 +49,7 @@ function Penerbit({ studioId, onTutup }) {
   return (
     <form className="panel" style={{ marginBottom: 12 }} onSubmit={simpan}>
       <div className="baris-atas"><b>Penerbit invoice</b><button type="button" className="btn kecil" onClick={onTutup}>Tutup</button></div>
-      <p className="redup kecil">Tampil di setiap invoice yang dicetak. Rekening bisa diambil dari data Management Dashboard (tombol di bawah, hanya terlihat oleh koordinator unit) atau diketik sendiri — yang tercetak adalah yang disimpan di sini.</p>
+      <p className="redup kecil">Tampil di setiap invoice. Rekening bisa diambil dari web pusat (tombol di bawah, khusus koordinator) atau diketik sendiri.</p>
       {galat && <div className="galat">{galat}</div>}
       <label>Nama studio / PH di invoice<input value={f.namaPenerbit} disabled={!f.bisaUbah} onChange={e => setF({ ...f, namaPenerbit: e.target.value })} placeholder={f.contoh?.nama ?? ''} maxLength={120} /></label>
       {f.bisaUbah && (f.rekeningInternal ?? []).length > 0 && <div className="chips" style={{ marginBottom: 4 }}><span className="redup kecil">Isi dari rekening Ekosistem:</span>{f.rekeningInternal.map((r, i) => <button type="button" key={i} className="btn kecil" onClick={() => setF({ ...f, rekening: `${r.namaBank} ${r.nomorRekening} a.n. ${r.atasNama}` })}>{r.namaBank} ···{String(r.nomorRekening).slice(-4)}</button>)}</div>}

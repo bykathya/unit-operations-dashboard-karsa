@@ -29,7 +29,7 @@ export default function ProfilSaya() {
   ]
   return (
     <div className="kd">
-      <p className="sub" style={{ marginTop: 0 }}>WhatsApp dan bio diisi sendiri. Data kerja lainnya dan dokumen diisi koordinator di web pusat; di sini kamu hanya melihatnya.</p>
+      <p className="sub" style={{ marginTop: 0 }}>WhatsApp dan bio kamu isi sendiri. Data lain diisi koordinator di web pusat.</p>
       <div className="pf-dua">
         <form className="kartu pf-form" onSubmit={simpan}>
           <div className="orang" style={{ gap: 14 }}><span className="pf-foto"><Stiker nama={r.nama} ukuran={72} alt="" foto={f.fotoUrl} cadangan={r.foto} /></span><div><b style={{ fontFamily: 'var(--font-judul)', fontSize: 18 }}>{r.nama}</b><small>{r.email}</small></div></div>
@@ -60,7 +60,7 @@ export default function ProfilSaya() {
             <div className="baris" style={{ justifyContent: 'space-between' }}><h2>Dokumen saya</h2><b>{n}/4 lengkap</b></div>
             <div className="bar" style={{ margin: '10px 0 12px' }}><i style={{ width: `${n * 25}%` }} /></div>
             <div className="pf-dok">{DOK.map(([j, l]) => <div key={j} className={d.dokumen?.[j] ? 'ada' : ''}><span>{l}</span><b>{d.dokumen?.[j] ? '✓ Ada' : 'Belum'}</b></div>)}</div>
-            <p className="arti" style={{ marginTop: 10 }}>Kirim dokumen yang belum ada ke koordinatormu. Koordinator yang mengunggahnya di web pusat.</p>
+            <p className="arti" style={{ marginTop: 10 }}>Dokumen yang belum ada, kirim ke koordinator untuk diunggah.</p>
           </div>
           <GantiPassword />
         </div>

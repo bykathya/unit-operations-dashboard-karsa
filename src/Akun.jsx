@@ -27,7 +27,7 @@ export default function Akun({ studioId }) {
   return (
     <div>
       {/* 18 Nov 2026 (keputusan user): Admin Market boleh MENGUBAH akun yang ia pegang; menambah & menghapus akun tetap Koordinator */}
-      <p className="redup">{d.bisaTambah ? 'Tulis akun jualan studio ini persis seperti di platform (mis. nama toko Etsy, username Fiverr). Potongan platform bawaan 0%; isi hanya bila platform itu memotong bayaran (mis. Fiverr 20%).' : d.bisaUbah ? 'Akun jualan yang kamu pegang. Kamu bisa mengubah nama & potongan platform; menambah atau menghapus akun diatur Koordinator unit.' : 'Daftar akun jualan unit ini (lihat saja).'}</p>
+      <p className="redup">{d.bisaTambah ? 'Tulis nama akun persis seperti di platform. Isi potongan hanya kalau platform memotong bayaran (mis. Fiverr 20%).' : d.bisaUbah ? 'Akun jualan yang kamu pegang. Menambah atau menghapus akun diatur Koordinator.' : 'Daftar akun jualan unit ini (lihat saja).'}</p>
       {galat && <div className="galat blok">{galat}</div>}
       {d.bisaTambah && <div className="panel" style={{ marginBottom: 16 }}>
         <form onSubmit={tambah}>

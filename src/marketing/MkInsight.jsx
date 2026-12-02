@@ -52,7 +52,7 @@ export default function MkInsight({ studioId }) {
       </div>
       <div className="panel" style={{ marginBottom: 14 }}>
         <h3 className="judul-bagian">Tahapan penjualan: Aktivitas → Chat → Order → Preview → Delivery</h3>
-        <p className="redup kecil">Chat = prospek masuk, Order = prospek/ order bulan ini. Preview dan Delivery terisi <b>otomatis</b> dari alur produksi — tidak perlu dicatat dua kali.</p>
+        <p className="redup kecil">Chat = prospek masuk, Order = order bulan ini. Preview dan Delivery terisi <b>otomatis</b> dari Produksi.</p>
         <Corong corong={d.corong} />
       </div>
       <div className="panel" style={{ marginBottom: 14 }}>

@@ -98,7 +98,7 @@ function FormProspek({ studioId, lead, akun, platform, talent, onTutup, onSimpan
     <div className="modal-latar" onClick={onTutup}>
       <form className="modal" onClick={e => e.stopPropagation()} onSubmit={kirim}>
         <h3>{lead ? 'Ubah prospek' : 'Tambah prospek'}</h3>
-        <p className="redup kecil">Isiannya sama dengan Tambah order. Saat klien jadi pesan, klik <b>Jadikan order</b> — semua isian ini terbawa, tinggal dilengkapi.</p>
+        <p className="redup kecil">Isiannya sama dengan order. Kalau klien jadi pesan, klik <b>Jadikan order</b> dan isian ikut terbawa.</p>
         <IsianOrder f={f} setF={setF} studioId={studioId} akun={akun} platform={platform} talent={talent} />
         <label>Kontak klien<input value={f.kontak} placeholder="mis. @username Discord / email / link profil" onChange={e => setF({ ...f, kontak: e.target.value })} /><span className="redup kecil">Cara menghubungi klien ini (bukan kontakmu).</span></label>
         <label>Catatan<textarea rows={3} value={f.catatan} onChange={e => setF({ ...f, catatan: e.target.value })} /></label>
@@ -127,7 +127,7 @@ function JadiOrder({ lead, studioId, talent, onTutup, onSimpan }) {
     <div className="modal-latar" onClick={onTutup}>
       <form className="modal" onClick={e => e.stopPropagation()} onSubmit={kirim}>
         <h3>Jadikan order · {lead.klien}</h3>
-        <p className="redup kecil">Isian dari prospek sudah terisi — periksa & lengkapi yang belum ada. Order masuk Inbox produksi dan prospek ditandai "Jadi order".</p>
+        <p className="redup kecil">Isian dari prospek sudah terisi. Lengkapi yang kosong, lalu order masuk Inbox.</p>
         <IsianOrder f={f} setF={setF} studioId={studioId} akun={akun} talent={talent} kunciNilai="nilaiDisepakati" labelNilai="Nilai disepakati" akunWajib />
         {galat && <div className="galat">{galat}</div>}
         <div className="modal-aksi"><button type="button" className="btn" onClick={onTutup}>Batal</button><button className="btn utama" disabled={sibuk || !f.akunId}>{sibuk ? 'Menyimpan…' : 'Jadikan order'}</button></div>

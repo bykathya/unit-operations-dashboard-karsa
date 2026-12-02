@@ -126,7 +126,7 @@ function Mentor({ studioId, bulan }) {
   return (
     <div className="panel" style={{ marginTop: 16 }}>
       <h3 className="judul-bagian">Mentor</h3>
-      <p className="redup kecil" style={{ marginTop: 0 }}>Mentor tidak punya akun web. Cukup catat nama dan honor bulanannya; centang kalau honor bulan ini sudah dibayar (ikut dihitung di Arus Kas).</p>
+      <p className="redup kecil" style={{ marginTop: 0 }}>Mentor tidak punya akun. Catat nama dan honornya, lalu centang kalau sudah dibayar.</p>
       {galat && <div className="galat blok">{galat}</div>}
       {!d ? <div className="redup">Memuat…</div> : d.mentor.length === 0 ? <div className="kosong">Belum ada mentor.</div> : (
         <table><thead><tr><th>Nama</th><th className="kanan">Honor / bulan</th><th>Bulan ini</th><th /></tr></thead><tbody>

@@ -135,7 +135,7 @@ function Pendapatan({ studioId }) {
       {d.tertahan.length === 0 ? <div className="kosong">Tidak ada dana tertahan.</div> : <table><thead><tr><th>Nomor</th><th>Tanggal</th><th>Ditahan di</th><th className="kanan">Jumlah</th><th>Status</th><th /></tr></thead>
         <tbody>{d.tertahan.map(h => <tr key={h.id}><td><b>{h.nomor}</b></td><td>{tgl(h.tanggal)}</td><td>{h.bank} ({h.atasNama})</td><td className="kanan">{rp(h.jumlah)}</td><td><Lencana s={h.status} /></td>
           <td className="kanan">{h.status === 'TERTAHAN' && <><button className="btn kecil utama" onClick={() => confirm('Dana ini sudah cair? Akan dicatat sebagai penarikan (WD).') && K(`/tertahan/${h.id}/lepas`, 'POST', {})}>Lepas</button> <button className="btn kecil" onClick={() => confirm('Hapus?') && K(`/tertahan/${h.id}`, 'DELETE')}>Hapus</button></>}</td></tr>)}</tbody></table>}
-      <p className="redup kecil" style={{ marginTop: 10 }}>Mode bayangan: catatan ini tidak mengubah Laporan Omset di Management Dashboard. Setiap penarikan (WD) dihitung sebagai pemasukan di Buku Besar studio ini. Tiap studio mandiri — tidak ada kas pusat.</p>
+      <p className="redup kecil" style={{ marginTop: 10 }}>Catatan ini tidak mengubah Laporan Omset di web pusat. Setiap penarikan (WD) dihitung sebagai pemasukan studio.</p>
     </div>
   )
 }
@@ -151,7 +151,7 @@ function SaldoPlatform({ studioId }) {
   return (
     <div>
       {navBulan}
-      <p className="redup">Saldo di akun platform (belum dicairkan) pada bulan ini, per platform. PayPal, Vgen, Fiverr, Etsy, dan Upwork diisi dalam USD, otomatis dikali kurs Rp {kurs ? Math.round(kurs.kurs).toLocaleString('id-ID') : '…'} dan disimpan dalam Rupiah. <KetKurs k={kurs} /></p>
+      <p className="redup">Saldo platform yang belum dicairkan bulan ini. Isi dalam USD, otomatis dirupiahkan dengan kurs Rp {kurs ? Math.round(kurs.kurs).toLocaleString('id-ID') : '…'}. <KetKurs k={kurs} /></p>
       {galat && <div className="galat blok">{galat}</div>}
       {d && d.saldo.map(s => <SaldoBaris key={s.platform} s={s} kurs={kurs?.kurs} simpan={(jumlah) => aksi(() => api('/api/circle/kas/saldo-platform', { method: 'PUT', body: { studioId, bulan: kunciBulan(p), platform: s.platform, jumlah: Number(jumlah) } }), setGalat, muat)} />)}
       {d && <div className="redup" style={{ marginTop: 8 }}>Total: <b>{rp(d.saldo.reduce((a, x) => a + x.jumlah, 0))}</b></div>}
@@ -203,7 +203,7 @@ function KasPusat() {
       {galat && <div className="galat blok">{galat}</div>}
       {info && <div className="chip" style={{ display: 'inline-block', marginBottom: 10 }}>{info}</div>}
       <h3 className="judul-bagian">Dompet kas</h3>
-      <p className="redup kecil">Hanya 4 digit terakhir rekening yang disimpan — nomor lengkap tidak pernah disimpan di web circle.</p>
+      <p className="redup kecil">Yang disimpan hanya 4 digit terakhir rekening.</p>
       {dompet.length > 0 && <table><tbody>{dompet.map(x => <tr key={x.id}><td><b>{x.kode}</b></td><td>{x.nama}</td><td>{x.tipe}</td><td>{x.pemegang ?? '—'}</td><td>{x.akhiran ? '••••' + x.akhiran : '—'}</td></tr>)}</tbody></table>}
       <form className="toolbar" style={{ marginTop: 8 }} onSubmit={e => { e.preventDefault(); J(() => api('/api/circle/kas/dompet', { method: 'PUT', body: fd }), 'Dompet disimpan').then(() => { setFd({ kode: '', nama: '', tipe: 'BANK', akhiran: '', pemegang: '' }); muatDompet() }) }}>
         <input style={{ width: 100 }} placeholder="Kode" value={fd.kode} onChange={e => setFd({ ...fd, kode: e.target.value })} required /><input style={{ width: 160 }} placeholder="Nama" value={fd.nama} onChange={e => setFd({ ...fd, nama: e.target.value })} required />
@@ -228,7 +228,7 @@ function KasPusat() {
           ))}</tbody></table>
       ))}
       <h3 className="judul-bagian" style={{ marginTop: 20 }}>Tempel mutasi bank</h3>
-      <p className="redup kecil">Satu baris per mutasi: <code>tanggal(YYYY-MM-DD) | CR/DB | jumlah | kategori | uraian</code> (pemisah | ; atau tab). Mengimpor ulang baris yang sama tidak menggandakan.</p>
+      <p className="redup kecil">Satu baris per mutasi: <code>tanggal(YYYY-MM-DD) | CR/DB | jumlah | kategori | uraian</code> (pemisah | ; atau tab). Baris yang sama tidak akan dobel.</p>
       <textarea rows={5} value={tempel} onChange={e => setTempel(e.target.value)} placeholder={'2026-10-12 | CR | 2900000 | Pemasukan | Transfer Keiko\n2026-10-13 | DB | 500000 | Biaya | Sewa'} />
       <div className="toolbar" style={{ marginTop: 8 }}><span className="redup kecil">{urai(tempel).length} baris terbaca</span><button className="btn utama" disabled={!dompetId || !tempel.trim()} onClick={() => J(() => api('/api/circle/kas/mutasi/impor', { method: 'POST', body: { dompetId, baris: urai(tempel) } }), (h) => `${h.baru} baru, ${h.duplikat} sudah ada`).then(() => setTempel(''))}>Impor ke dompet terpilih</button></div>
       <h3 className="judul-bagian" style={{ marginTop: 20 }}>Saldo bank bulan ini</h3>

@@ -58,7 +58,7 @@ export default function Freelancer({ studioId, lingkup }) {
           <input className="cari" placeholder="Cari nama, keahlian, atau no. HP…" value={cari} onChange={e => setCari(e.target.value)} />
           <button className="btn utama" onClick={() => setForm('baru')}>+ Tambah freelancer</button>
         </div>
-        <p className="redup kecil">Isi data freelancer di sini dulu — daftar ini yang muncul sebagai pilihan saat mengisi order. Freelancer hanya terlihat di unit ini, kecuali dicentang "Bagikan ke unit lain" (unit lain di {lingkup} lalu bisa memakainya, tanpa rekening & fee). Order & total fee = order unit ini saja. Nomor rekening hanya tampil 4 digit terakhir.</p>
+        <p className="redup kecil">Freelancer di sini muncul sebagai pilihan saat mengisi order. Hanya terlihat di unit ini, kecuali dicentang "Bagikan ke unit lain" (tanpa rekening dan fee). Rekening hanya tampil 4 digit terakhir.</p>
         {tampil.length === 0 ? <div className="kosong">{daftar.length ? 'Tidak ada yang cocok.' : 'Belum ada freelancer. Klik "+ Tambah freelancer".'}</div> : (
           <div style={{ overflowX: 'auto' }}><table>
             <thead><tr><th>Nama</th><th>No. HP</th><th>Keahlian</th><th>Rekening</th><th>Porto</th><th className="kanan">Order</th><th className="kanan">Total fee</th><th>Terakhir</th><th /></tr></thead>

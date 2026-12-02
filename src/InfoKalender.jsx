@@ -95,7 +95,7 @@ export default function InfoKalender() {
   const tampil = (info ?? []).filter(a => (jenis === 'SEMUA' || a.jenis === jenis) && (!cari || `${a.judul} ${a.konten} ${a.tautan ?? ''}`.toLowerCase().includes(cari.toLowerCase())))
   return (
     <div className="kd">
-      <p className="sub" style={{ marginTop: 0 }}>Pengumuman dari Kepala Circle dan koordinator, plus kalender acara: event, deadline, hari libur, dan pengingat.</p>
+      <p className="sub" style={{ marginTop: 0 }}>Pengumuman dan kalender: event, deadline, dan hari libur.</p>
       <div className="chips"><button className={tab === 'info' ? 'on' : ''} onClick={() => setTab('info')}>Pengumuman ({info?.length ?? 0})</button><button className={tab === 'kalender' ? 'on' : ''} onClick={() => setTab('kalender')}>Kalender</button></div>
       {tab === 'kalender' ? <Kalender /> : (
         <>

@@ -44,7 +44,7 @@ function Ringkasan({ studioId, p, ke }) {
       {/* Pemasukan belum dicatat (12 Nov 2026): beban dari Bio (gaji, SHU, langganan) otomatis terhitung, jadi tanpa catatan penarikan Hasil tampak minus besar */}
       {d.status !== 'DITUTUP' && d.masuk === 0 && d.keluar > 0 && (
         <div className="panel" style={{ marginBottom: 12, borderColor: 'var(--amber)', background: 'var(--amber-subtle)' }}>
-          <b>⚠️ Pemasukan bulan ini belum dicatat.</b> Pemasukan diambil otomatis dari uang yang sudah dibayar klien di <b>Daily Sheet</b> (lunas, DP, dan tip). Bulan ini belum ada, jadi Hasil terlihat minus karena gaji dan biaya rutin sudah terhitung. Uang masuk di luar Daily Sheet bisa dicatat di tab <b>Rincian → + Entri</b>.
+          <b>⚠️ Pemasukan bulan ini belum ada.</b> Pemasukan diambil dari uang klien di <b>Daily Sheet</b>. Gaji dan biaya rutin sudah terhitung, jadi Hasil terlihat minus. Uang masuk lain dicatat di <b>Rincian → + Entri</b>.
         </div>
       )}
       {/* Sebelum tutup bulan (18 Nov 2026): saldo platform ≤ 7 hari & pemasukan dari cicilan sudah berekening */}
@@ -64,7 +64,7 @@ function Ringkasan({ studioId, p, ke }) {
       <KasRekening studioId={studioId} bulan={bulan} r={d.rekening} bisa={d.bisaTutup} ditutup={d.status === 'DITUTUP'} muat={muat} />
       <h3 className="judul-bagian">Per kategori</h3>
       {d.perKategori.length === 0 ? <div className="kosong">Belum ada pemasukan/pengeluaran tercatat bulan ini.</div> : <table><tbody>{d.perKategori.map(k => <tr key={k.kategori}><td>{k.kategori} {k.sifat && <span className="chip sub">{k.sifat.toLowerCase()}</span>}</td><td className="kanan"><b className={k.arus === 'INCOME' ? 'nada-ok' : ''}>{k.arus === 'INCOME' ? '+' : '−'}{rp(k.jumlah)}</b></td></tr>)}</tbody></table>}
-      <p className="redup kecil" style={{ marginTop: 10 }}>Pemasukan = uang yang sudah dibayar klien di Daily Sheet (dirupiahkan dengan kurs order) + entri manual masuk. Pengeluaran = biaya yang DISETUJUI dan sudah dipasangkan kategorinya + biaya rutin + entri manual. Kas akhir = kas awal + pemasukan − pengeluaran. Mode bayangan: tidak mengubah Laporan Omset Ekosistem.</p>
+      <p className="redup kecil" style={{ marginTop: 10 }}>Pemasukan = uang klien di Daily Sheet + entri manual. Pengeluaran = Financial Forecasting + biaya yang disetujui + entri manual. Kas akhir = kas awal + pemasukan − pengeluaran.</p>
     </div>
   )
 }
@@ -203,7 +203,7 @@ export function ItemTetap({ studioId, p }) {
   return (
     <div>
       {galat && <div className="galat blok">{galat}</div>}
-      <p className="redup">Biaya tetap bulanan yang TIDAK ada di Bio studio, dikelompokkan per kategori. Gaji (THP), SHU, langganan, iuran, kontribusi, coworking & entertainment diambil otomatis dari Bio studio — lihat bagian di bawah, tidak perlu diketik lagi. Jumlah bulan ini bisa diubah per bulan tanpa mengubah jumlah bawaan. Ikut dihitung saat tutup bulan.</p>
+      <p className="redup">Biaya rutin yang belum tercatat di tempat lain. Jumlah bulan ini bisa diubah tanpa mengubah jumlah bawaan.</p>
       {d.item.length === 0 ? <div className="kosong">Belum ada biaya rutin.</div> : <table><thead><tr><th>Item</th>{rek.length > 0 && <th>Dibayar dari</th>}<th className="kanan">Bawaan</th><th className="kanan">Bulan ini</th><th /></tr></thead>
         {/* Per kategori (12 Nov 2026, masukan tim): tiap kategori jadi satu bagian + subtotal — mis. Gaji, SHU, Dignity */}
         {[...d.item.reduce((m, i) => m.set(i.kategori, [...(m.get(i.kategori) ?? []), i]), new Map())].map(([kategori, daftar]) => <tbody key={kategori}>
@@ -215,7 +215,7 @@ export function ItemTetap({ studioId, p }) {
         <tbody><tr><td colSpan={rek.length > 0 ? 3 : 2}><b>Total biaya rutin (diisi di circle)</b></td><td className="kanan"><b>{rp(d.item.filter(i => !i.diabaikan).reduce((a, i) => a + i.jumlahBulanIni, 0))}</b></td><td /></tr></tbody></table>}
       {(d.gajiBio?.orang.length > 0 || d.gajiBio?.shu > 0) && <div className="panel" style={{ marginTop: 12 }}>
         <h3 className="judul-bagian">Gaji, Dignity & SHU dari Bio studio · {rp(d.gajiBio.orang.reduce((a, o) => a + o.jumlah, 0) + d.gajiBio.shu)}/bulan</h3>
-        <div className="redup kecil">Gaji = THP dari Financial Forecasting (pos Gaji, Makan, Transport, Komunikasi; orang aktif). Bila belum ada di FF, dipakai THP lama di Bio studio. Bila slip Penggajian bulan ini sudah dibuat, angka slip yang dipakai (sudah termasuk bonus, lembur & potongan). SHU = total SHU di Bio. Otomatis ikut Tutup bulan — tidak perlu diketik di tabel atas.</div>
+        <div className="redup kecil">Gaji = THP dari Financial Forecasting. Kalau slip bulan ini sudah dibuat, angka slip yang dipakai. Otomatis ikut Tutup bulan.</div>
         {/* Per kelompok (12 Nov 2026, masukan tim): Gaji · Dignity · SHU, masing-masing dengan subtotal */}
         <table>{[['Gaji', d.gajiBio.orang.filter(o => !o.dignity)], ['Dignity', d.gajiBio.orang.filter(o => o.dignity)]].filter(([, l]) => l.length).map(([judul, l]) => <tbody key={judul}>
           <tr className="baris-kelompok"><td><b>{judul}</b> <span className="redup kecil">· {l.length} orang</span></td><td className="kanan"><b>{rp(l.reduce((a, o) => a + o.jumlah, 0))}</b></td></tr>
@@ -225,10 +225,10 @@ export function ItemTetap({ studioId, p }) {
         <a className="kecil" href={webPusat('financial-forecasting')} target="_blank" rel="noreferrer">Ubah THP di Financial Forecasting ↗</a> · <a className="kecil" href={webPusat(`unit-usaha?autoStudio=${studioId}`)} target="_blank" rel="noreferrer">Ubah SHU di Bio studio ↗</a></div>}
       {d.dariBio?.length > 0 && <div className="panel" style={{ marginTop: 12 }}>
         <h3 className="judul-bagian">Dari Bio studio · {rp(d.dariBio.filter(x => !x.dobel).reduce((a, x) => a + x.jumlah, 0))}/bulan</h3>
-        <div className="redup kecil">Langganan, iuran, kontribusi & coworking diisi <b>sekali</b> di Bio studio (Management Dashboard → Unit Usaha → Bio Studio → Pengeluaran Rutin) lalu otomatis ikut dihitung di sini — tidak perlu diketik lagi sebagai biaya rutin. Gaji, SHU, Dignity & uang saku tetap diisi di tabel di atas.</div>
+        <div className="redup kecil">Diisi sekali di Bio studio (web pusat), lalu otomatis dihitung di sini.</div>
         <table><tbody>{d.dariBio.map(x => <tr key={x.id} className={x.dobel ? 'redup' : ''}><td>{x.nama}<span className="redup kecil"> · {x.jenis}</span>{x.dobel && <span className="nada-warn kecil"> · sama dengan item di atas, tidak dihitung dobel — hapus salah satunya</span>}</td><td className="kanan">{rp(x.jumlah)}</td></tr>)}</tbody></table>
         <a className="kecil" href={webPusat(`unit-usaha?autoStudio=${studioId}`)} target="_blank" rel="noreferrer">Ubah di Bio studio ↗</a></div>}
-      {d.bisaBuatGlobal && <p className="redup kecil" style={{ marginTop: 6 }}>Butuh kategori baru (mis. Dignity)? Tambahkan di tab <b>Atur kategori</b> sebagai pengeluaran bersifat <b>tetap</b>, lalu pilih saat menambah biaya rutin.</p>}
+      {d.bisaBuatGlobal && <p className="redup kecil" style={{ marginTop: 6 }}>Perlu kategori baru? Tambahkan di tab <b>Atur kategori</b> sebagai biaya <b>tetap</b>.</p>}
       {d.bisaBuat && (
         <form className="toolbar" style={{ marginTop: 12 }} onSubmit={e => { e.preventDefault(); jalankan(async () => { await api('/api/circle/buku/item-tetap', { method: 'POST', body: { studioId: f.global ? undefined : studioId, kategoriId: f.kategoriId, nama: f.nama, jumlahBawaan: Number(f.jumlahBawaan || 0), rekeningId: f.global ? undefined : f.rekeningId } }); setF({ ...f, nama: '', jumlahBawaan: '' }) }, setGalat, muat) }}>
           <select required style={{ width: 'auto' }} value={f.kategoriId} onChange={e => setF({ ...f, kategoriId: e.target.value })}><option value="">— kategori —</option>{katBoleh.map(k => <option key={k.id} value={k.id}>{k.nama}</option>)}</select>
@@ -285,7 +285,7 @@ function Pemetaan() {
   return (
     <div>
       {galat && <div className="galat blok">{galat}</div>}
-      <p className="redup">Biaya yang DISETUJUI hanya masuk ke laporan keuangan bila kategorinya dipasangkan ke kategori laporan keuangan. Kategori yang belum dipasangkan dilaporkan sebagai peringatan, bukan dihitung diam-diam.</p>
+      <p className="redup">Biaya yang disetujui baru masuk laporan kalau kategorinya sudah dipasangkan. Yang belum dipasangkan muncul sebagai peringatan.</p>
       <h3 className="judul-bagian">Kategori biaya → kategori laporan keuangan</h3>
       {biaya.kategori.length === 0 ? <div className="kosong">Belum ada kategori biaya.</div> : <table><tbody>{biaya.kategori.map(k => <tr key={k.id}><td><b>{k.nama}</b>{k.khususManajemen && <span className="chip sub" style={{ marginLeft: 6 }}>khusus manajemen</span>}</td>
         <td><select disabled={!biaya.bisaUbah} value={k.kategoriLedgerId ?? ''} onChange={e => jalankan(() => api('/api/circle/kas/kategori-biaya', { method: 'POST', body: { nama: k.nama, khususManajemen: k.khususManajemen, aktif: k.aktif, kategoriLedgerId: e.target.value || null } }), setGalat, muat)}><option value="">— belum dipetakan —</option>{ledgerExp.map(l => <option key={l.id} value={l.id}>{l.nama} ({l.sifat.toLowerCase()})</option>)}</select></td></tr>)}</tbody></table>}
@@ -299,7 +299,7 @@ function Pemetaan() {
           <select style={{ width: 'auto' }} value={baru.arus} onChange={e => setBaru({ ...baru, arus: e.target.value })}><option value="EXPENSE">Pengeluaran</option><option value="INCOME">Pemasukan</option></select>
           {baru.arus === 'EXPENSE' && <select style={{ width: 'auto' }} value={baru.sifat} onChange={e => setBaru({ ...baru, sifat: e.target.value })}><option value="VARIABEL">Variabel</option><option value="TETAP">Tetap</option></select>}
           <button className="btn kecil utama">+ Kategori</button></form>
-      </> : <p className="redup kecil">Pengaturan kategori hanya dapat diubah Super Admin / Kepala Ekosistem.</p>}
+      </> : <p className="redup kecil">Hanya Super Admin yang bisa mengubah ini.</p>}
     </div>
   )
 }
@@ -378,7 +378,7 @@ export default function BukuBesar({ unit, superAdmin, unitAwal }) {
       {sub === 'rincian' && studioId && <Rincian key={studioId} studioId={studioId} p={p} />}
       {sub === 'labarugi' && studioId && <LabaRugi key={studioId + p.tahun} studioId={studioId} tahun={p.tahun} />}
       {sub === 'rencana' && studioId && <Rencana key={studioId} studioId={studioId} />}
-      {sub === 'tetap' && studioId && <><div className="panel" style={{ marginBottom: 12 }}>Biaya rutin bulanan diisi di <b>Financial Forecasting</b> (web pusat) dan otomatis masuk ke Tutup bulan dan Arus Kas. Daftar di bawah hanya dipakai untuk unit yang belum punya Financial Forecasting.</div><ItemTetap key={studioId} studioId={studioId} p={p} /></>}
+      {sub === 'tetap' && studioId && <><div className="panel" style={{ marginBottom: 12 }}>Biaya rutin diisi di <b>Financial Forecasting</b> (web pusat) dan otomatis masuk Tutup bulan dan Arus Kas. Daftar di bawah hanya untuk unit yang belum punya Financial Forecasting.</div><ItemTetap key={studioId} studioId={studioId} p={p} /></>}
       {sub === 'semua' && <SemuaUnit p={p} />}
       {sub === 'pemetaan' && <Pemetaan />}
     </div>

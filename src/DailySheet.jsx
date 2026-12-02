@@ -282,7 +282,7 @@ function TabLempar({ d, studioId, akunPilih, aksi, pindah }) {
               <label>Fee yang disepakati (Rp)<input type="number" min="0" step="1000" value={f.fee} onChange={e => setF({ ...f, fee: e.target.value })} /></label>
             </div>
             {budget != null && <div className={`kecil ${f.fee && Number(f.fee) > budget ? 'galat-f' : 'redup'}`}>Batas 30% dari order ini: {formatRp(budget)}{f.fee && Number(f.fee) > budget ? ' — fee melewati 30%!' : ''}</div>}
-            <div className="redup kecil">Freelancer baru otomatis masuk Database Freelance. Pembayarannya dicatat di menu Bayar freelance.</div>
+            <div className="redup kecil">Nama baru otomatis masuk Database Freelance. Bayarnya dicatat di Bayar freelance.</div>
             <div className="modal-aksi"><button type="button" className="btn" onClick={() => setForm(false)}>Batal</button><button className="btn utama">Simpan</button></div>
           </form>
         )}
@@ -346,13 +346,13 @@ function TabPerforma({ studioId, bulanKunci }) {
     <>
       {galat && <div className="galat">{galat}</div>}
       {info && <div className="ok-info" style={{ marginBottom: 12 }}>{info}</div>}
-      {dis && <div className="ok-info" style={{ marginBottom: 12 }}>Mode lihat saja: target, dana bonus, dan komisi hanya bisa diubah Koordinator.</div>}
+      {dis && <div className="ok-info" style={{ marginBottom: 12 }}>Kamu hanya bisa melihat. Target, bonus, dan komisi diubah Koordinator.</div>}
       <div className="panel" style={{ marginBottom: 14 }}>
         <h3 className="judul-bagian">Cara hitung</h3>
         <div className="ds-rumus">
-          <div><Pil isi="BONUS" jenis="bayar-lunas" /> Kalau pendapatan belum sampai target → "SEMANGAT". Kalau sudah sampai → dana bonus × persentase orang itu. Persentase dihitung otomatis dari target: target orang itu ÷ total target semua admin (atau semua artist).</div>
+          <div><Pil isi="BONUS" jenis="bayar-lunas" /> Belum capai target → "SEMANGAT". Sudah capai → dana bonus × persentase. Persentase = target orang itu ÷ total target timnya.</div>
           <div><Pil isi="KOMISI" jenis="revisi" /> (Pendapatan − target) × {d.setelan.komisiPersen}% × kurs. Kalau belum lewat target → "KEJAR BONUS DULU YA!".</div>
-          <div className="redup kecil">Pendapatan = uang masuk order bulan ini (lunas, DP, dan tip). Target 0 artinya belum diisi, jadi belum ada bonus.</div>
+          <div className="redup kecil">Pendapatan = uang order bulan ini (lunas, DP, tip). Target 0 = belum diisi.</div>
         </div>
         <div className="isian-sebaris" style={{ display: 'flex', gap: 12, flexWrap: 'wrap', marginTop: 10 }}>
           <label>Komisi (%)<input type="number" min="0" max="100" step="any" defaultValue={d.setelan.komisiPersen} disabled={dis} onBlur={simpanSetelan('komisiPersen')} style={{ width: 90 }} /></label>
@@ -394,7 +394,7 @@ function TabPerforma({ studioId, bulanKunci }) {
             </tr>
           ))}
         </Tabel>
-        {!dis && <div className="toolbar" style={{ marginTop: 12 }}><button className="btn utama" onClick={kirimSlip}>Masukkan bonus & komisi ke slip gaji</button><span className="redup kecil">Mengisi bonus dan komisi di slip gaji bulan ini yang masih draft. Bisa diulang kalau angkanya berubah.</span></div>}
+        {!dis && <div className="toolbar" style={{ marginTop: 12 }}><button className="btn utama" onClick={kirimSlip}>Masukkan bonus & komisi ke slip gaji</button><span className="redup kecil">Mengisi slip gaji bulan ini yang masih draft. Boleh diulang.</span></div>}
       </div>
 
       <div className="panel">
@@ -434,7 +434,7 @@ function TabPerforma({ studioId, bulanKunci }) {
 }
 
 const TAB = [['inbox', 'Inbox & Order Progress'], ['lempar', 'Lempar Kerjaan'], ['freelance', 'Database Freelance'], ['performa', 'Performa, Bonus & Lembur']]
-const ARTI_TAB = { inbox: 'Catat chat masuk dan order, lalu lihat pendapatan per akun.', lempar: 'Kerjaan yang dilempar ke freelancer dan status bayarnya.', freelance: 'Daftar freelancer yang pernah atau bisa diajak kerja.', performa: 'Target dan bonus admin & artist, komisi, serta catatan lembur.' }
+const ARTI_TAB = { inbox: 'Chat masuk, order, dan pendapatan per akun.', lempar: 'Kerjaan untuk freelancer dan status bayarnya.', freelance: 'Freelancer yang bisa diajak kerja.', performa: 'Target, bonus, komisi, dan lembur.' }
 
 export default function DailySheet({ studioId, lingkup, pindah, namaStudio }) {
   const [periode, setPeriode] = useState(bulanSekarang)
@@ -451,7 +451,7 @@ export default function DailySheet({ studioId, lingkup, pindah, namaStudio }) {
   if (!d) return <div className="redup">{galat || 'Memuat…'}</div>
   return (
     <div className="kd">
-      <p className="sub" style={{ marginTop: 0 }}>Semua kerja harian studio di satu tempat: chat masuk, order, lempar kerjaan, freelancer, target, bonus, dan lembur. Angka terhitung otomatis dari catatan.</p>
+      <p className="sub" style={{ marginTop: 0 }}>Catat chat, order, freelancer, bonus, dan lembur di sini. Angkanya terhitung sendiri.</p>
       {galat && <div className="galat">{galat}</div>}
       <div className="toolbar">
         <button className="btn kecil" onClick={() => setPeriode(p => geserBulan(p, -1))} aria-label="Bulan sebelumnya">‹</button>

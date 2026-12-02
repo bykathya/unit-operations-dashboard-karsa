@@ -47,7 +47,7 @@ function Penugasan({ studioId, onSimpan }) {
   return (
     <div className="panel" style={{ marginBottom: 14 }}>
       <h3 className="judul-bagian">Penugasan akun ke marketer</h3>
-      <p className="redup kecil">Marketer hanya bisa mencatat aktivitas dan menyusun rencana untuk akun yang ditugaskan padanya. (Akun marketplace berasal dari data produksi studio.)</p>
+      <p className="redup kecil">Marketer hanya bisa mencatat untuk akun yang ditugaskan padanya.</p>
       {d.marketer.length === 0 && <div className="kosong">Belum ada Marketer di studio ini. Tetapkan fungsi Marketer di tab Tim.</div>}
       {d.marketer.map(m => (
         <div key={m.id} className="alur-baris"><strong style={{ minWidth: 150 }}>{m.nama}</strong>
