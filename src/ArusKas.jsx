@@ -118,7 +118,7 @@ function Ringkasan({ d }) {
         <div className="panel">
           <h3 className="judul-bagian">Total kas studio</h3>
           <div className="redup kecil" style={{ fontWeight: 600 }}>Masih di platform (belum ditarik)</div>
-          {h.platform.length ? h.platform.map(x => <Baris key={x.platform} label={NAMA_PLATFORM[x.platform] ?? x.platform} nilai={rp(x.jumlah)} />) : <div className="redup kecil">Belum diisi — isi di tab Simpanan.</div>}
+          {h.platform.length ? h.platform.map(x => <Baris key={x.platform} label={NAMA_PLATFORM[x.platform] ?? x.platform} nilai={rp(x.jumlah)} />) : <div className="redup kecil">Belum diisi. Isi di web pusat, menu Detail Kas + Ekuitas.</div>}
           <div className="redup kecil" style={{ fontWeight: 600, marginTop: 10 }}>Di rekening</div>
           {h.rekening.length ? h.rekening.map(r => <Baris key={r.id} label={r.nama} nilai={rp(r.akhir)} />) : <Baris label="Kas" nilai={rp(h.totalKas)} />}
           <div className="meta" style={{ justifyContent: 'space-between', background: 'var(--accent)', color: '#111', border: '1.5px solid var(--line)', borderRadius: 'var(--pill)', padding: '8px 16px', marginTop: 10, fontWeight: 700 }}>
@@ -244,7 +244,7 @@ function Simpanan({ d, studioId, bulan, jalankan }) {
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: 12 }}>
         <div className="panel">
           <h3 className="judul-bagian">Masih di platform</h3>
-          <p className="redup kecil" style={{ marginTop: 0 }}>Uang hasil penjualan yang belum ditarik. Perbarui seminggu sekali.</p>
+          <p className="redup kecil" style={{ marginTop: 0 }}>{d.platform.dariDetailKas ? 'Uang di luar rekening bank (platform, PayPal, dana pengamanan). Diisi di web pusat, menu Detail Kas + Ekuitas, jadi di sini hanya tampil.' : 'Uang hasil penjualan yang belum ditarik. Perbarui seminggu sekali.'}</p>
           {d.platform.saldo.map(x => (
             <div key={x.platform} className="meta" style={{ justifyContent: 'space-between', padding: '6px 0', borderBottom: '1px solid var(--border)' }}>
               <span>{NAMA_PLATFORM[x.platform] ?? x.platform}</span>
@@ -253,7 +253,7 @@ function Simpanan({ d, studioId, bulan, jalankan }) {
                     <InputAngka style={{ width: 140 }} value={ubah.jumlah} onChange={e => setUbah({ ...ubah, jumlah: e.target.value })} autoFocus />
                     <button className="btn kecil utama">Simpan</button><button type="button" className="btn kecil" onClick={() => setUbah(null)}>Batal</button>
                   </form>
-                : <span className="meta"><b>{rp(x.jumlah)}</b><button className="btn kecil" onClick={() => setUbah({ platform: x.platform, jumlah: x.jumlah || '' })}>Ubah</button></span>}
+                : <span className="meta"><b>{rp(x.jumlah)}</b>{!d.platform.dariDetailKas && <button className="btn kecil" onClick={() => setUbah({ platform: x.platform, jumlah: x.jumlah || '' })}>Ubah</button>}</span>}
             </div>
           ))}
         </div>
