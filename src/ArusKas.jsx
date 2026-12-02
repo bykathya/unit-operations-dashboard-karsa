@@ -12,7 +12,7 @@ import { useSegarkan } from './realtime'
 const rp = (n) => (n == null ? '—' : (n < 0 ? '−' : '') + 'Rp ' + Math.abs(Math.round(n)).toLocaleString('id-ID'))
 const usd = (n) => (n == null ? '—' : '$' + Number(n).toLocaleString('en-US', { maximumFractionDigits: 2 }))
 const kunciBulan = (p) => `${p.tahun}-${String(p.bulan).padStart(2, '0')}`
-const RUTIN = (b) => b.sumber === 'BIO' || b.sumber === 'ITEM_TETAP' || b.sumber === 'MENTOR'
+const RUTIN = (b) => b.sumber === 'BIO' || b.sumber === 'ITEM_TETAP' || b.sumber === 'MENTOR' || b.sumber === 'FF'
 const NAMA_PLATFORM = { paypal: 'PayPal', vgen: 'VGen', fiverr: 'Fiverr', etsy: 'Etsy', upwork: 'Upwork', komunitas: 'Komunitas / WhatsApp', lainnya: 'Lainnya' }
 const TAB = [['ringkas', 'Ringkasan'], ['keluar', 'Uang keluar'], ['masuk', 'Uang masuk'], ['simpanan', 'Simpanan'], ['jadwal', 'Jadwal']]
 

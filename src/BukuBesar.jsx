@@ -12,7 +12,7 @@ const tgl = (d) => (d ? new Date(d + 'T00:00:00').toLocaleDateString('id-ID', { 
 const kunciBulan = (p) => `${p.tahun}-${String(p.bulan).padStart(2, '0')}`
 // Kategori yang hanya diisi lewat Bio studio (dibaca otomatis) — tidak ditawarkan sebagai biaya rutin circle agar tidak dobel
 const KATEGORI_BIO = ['Langganan & Tools', 'Iuran & Kontribusi', 'Biaya Rutin Lainnya']
-const SUMBER = { WD: 'Penarikan', TRANSFER: 'Transfer', BIAYA: 'Biaya', MANUAL: 'Manual', ITEM_TETAP: 'Biaya rutin', BIO: 'Dari Bio studio' }
+const SUMBER = { WD: 'Penarikan', TRANSFER: 'Transfer', BIAYA: 'Biaya', MANUAL: 'Manual', ITEM_TETAP: 'Biaya rutin', BIO: 'Gaji', FF: 'Financial Forecasting', DAILY_SHEET: 'Daily Sheet' }
 const jalankan = async (fn, setGalat, muat) => { setGalat(''); try { await fn(); muat?.() } catch (e) { setGalat(e.message) } }
 function Bulan({ p, setP }) { return <div className="toolbar"><button className="btn kecil" onClick={() => setP(geserBulan(p, -1))}>←</button><b>{NAMA_BULAN[p.bulan - 1]} {p.tahun}</b><button className="btn kecil" onClick={() => setP(geserBulan(p, 1))}>→</button></div> }
 
@@ -44,7 +44,7 @@ function Ringkasan({ studioId, p, ke }) {
       {/* Pemasukan belum dicatat (12 Nov 2026): beban dari Bio (gaji, SHU, langganan) otomatis terhitung, jadi tanpa catatan penarikan Hasil tampak minus besar */}
       {d.status !== 'DITUTUP' && d.masuk === 0 && d.keluar > 0 && (
         <div className="panel" style={{ marginBottom: 12, borderColor: 'var(--amber)', background: 'var(--amber-subtle)' }}>
-          <b>⚠️ Pemasukan bulan ini belum dicatat.</b> Gaji dan biaya rutin sudah otomatis terhitung, jadi Hasil terlihat minus. Catat uang yang masuk ke rekening (penarikan dari platform atau transfer klien) di tab <b>Rincian → + Entri</b> dengan kategori pemasukan, supaya laba rugi bulan ini bermakna.
+          <b>⚠️ Pemasukan bulan ini belum dicatat.</b> Pemasukan diambil otomatis dari uang yang sudah dibayar klien di <b>Daily Sheet</b> (lunas, DP, dan tip). Bulan ini belum ada, jadi Hasil terlihat minus karena gaji dan biaya rutin sudah terhitung. Uang masuk di luar Daily Sheet bisa dicatat di tab <b>Rincian → + Entri</b>.
         </div>
       )}
       {/* Sebelum tutup bulan (18 Nov 2026): saldo platform ≤ 7 hari & pemasukan dari cicilan sudah berekening */}
@@ -64,7 +64,7 @@ function Ringkasan({ studioId, p, ke }) {
       <KasRekening studioId={studioId} bulan={bulan} r={d.rekening} bisa={d.bisaTutup} ditutup={d.status === 'DITUTUP'} muat={muat} />
       <h3 className="judul-bagian">Per kategori</h3>
       {d.perKategori.length === 0 ? <div className="kosong">Belum ada pemasukan/pengeluaran tercatat bulan ini.</div> : <table><tbody>{d.perKategori.map(k => <tr key={k.kategori}><td>{k.kategori} {k.sifat && <span className="chip sub">{k.sifat.toLowerCase()}</span>}</td><td className="kanan"><b className={k.arus === 'INCOME' ? 'nada-ok' : ''}>{k.arus === 'INCOME' ? '+' : '−'}{rp(k.jumlah)}</b></td></tr>)}</tbody></table>}
-      <p className="redup kecil" style={{ marginTop: 10 }}>Pemasukan = penarikan (WD) yang dicatat + entri manual masuk. Pengeluaran = biaya yang DISETUJUI dan sudah dipasangkan kategorinya + biaya rutin + entri manual. Kas akhir = kas awal + pemasukan − pengeluaran. Mode bayangan: tidak mengubah Laporan Omset Ekosistem.</p>
+      <p className="redup kecil" style={{ marginTop: 10 }}>Pemasukan = uang yang sudah dibayar klien di Daily Sheet (dirupiahkan dengan kurs order) + entri manual masuk. Pengeluaran = biaya yang DISETUJUI dan sudah dipasangkan kategorinya + biaya rutin + entri manual. Kas akhir = kas awal + pemasukan − pengeluaran. Mode bayangan: tidak mengubah Laporan Omset Ekosistem.</p>
     </div>
   )
 }
@@ -150,7 +150,7 @@ function Rincian({ studioId, p }) {
       {!d.ditutup && (
         <form className="panel" style={{ marginBottom: 12 }} onSubmit={e => { e.preventDefault(); jalankan(async () => { await api('/api/circle/buku/entri', { method: 'POST', body: { studioId, ...f, jumlah: Number(f.jumlah) } }); setF({ ...f, deskripsi: '', jumlah: '' }) }, setGalat, muat) }}>
           <b>Tambah entri manual</b>
-          {kat.find(k => k.id === f.kategoriId)?.arus === 'INCOME' && <div className="nada-warn kecil" style={{ marginTop: 4 }}>Catat uang yang benar-benar masuk ke rekening (penarikan dari platform atau transfer klien). Order dan pembayaran klien tetap dicatat di Daily Sheet.</div>}
+          {kat.find(k => k.id === f.kategoriId)?.arus === 'INCOME' && <div className="nada-warn kecil" style={{ marginTop: 4 }}>Pemasukan dari order sudah otomatis diambil dari Daily Sheet, jadi jangan dicatat lagi di sini. Entri manual hanya untuk uang di luar Daily Sheet, misalnya hibah atau pengembalian dana.</div>}
           <div className="dua" style={{ marginTop: 8 }}>
             <label>Kategori<select value={f.kategoriId} onChange={e => setF({ ...f, kategoriId: e.target.value })}>{kat.map(k => <option key={k.id} value={k.id}>{k.arus === 'INCOME' ? '＋ ' : '－ '}{k.nama}</option>)}</select></label>
             <label>Tanggal<input type="date" value={f.tanggal} onChange={e => setF({ ...f, tanggal: e.target.value })} required /></label>
@@ -161,11 +161,11 @@ function Rincian({ studioId, p }) {
           <button className="btn utama">+ Tambah</button>
         </form>
       )}
-      {!d.ditutup && (pilih.size > 0 || d.baris.filter(b => (b.sumber === 'BIO' || b.sumber === 'ITEM_TETAP') && !b.dibayar).length > 0) && <div className="panel" id="panel-bayar-rutin" style={{ marginBottom: 12, ...(pilih.size ? { position: 'sticky', top: 8, zIndex: 5, borderColor: 'var(--accent)', boxShadow: 'var(--shadow)' } : {}) }}>
+      {!d.ditutup && (pilih.size > 0 || d.baris.filter(b => (b.sumber === 'BIO' || b.sumber === 'ITEM_TETAP' || b.sumber === 'FF') && !b.dibayar).length > 0) && <div className="panel" id="panel-bayar-rutin" style={{ marginBottom: 12, ...(pilih.size ? { position: 'sticky', top: 8, zIndex: 5, borderColor: 'var(--accent)', boxShadow: 'var(--shadow)' } : {}) }}>
         {/* 12 Nov 2026 (masukan tim): centang di baris hanya MEMILIH — panel ini menempel di atas saat ada pilihan supaya tombol Tandai dibayar terlihat */}
         <b>{pilih.size ? `${pilih.size} biaya rutin dipilih — isi tanggal & rekening, lalu klik Tandai dibayar` : 'Biaya rutin yang sudah dibayar'}</b> <span className="redup kecil">{pilih.size ? 'Saldo rekening yang dipilih langsung terpotong pada tanggal itu.' : 'Centang "pilih" di baris rutin (gaji, langganan, iuran, dll.) yang sudah keluar, isi tanggal & rekeningnya, lalu klik Tandai dibayar. Yang belum ditandai tetap dihitung sebagai perkiraan tgl 26.'}</span>
         <div className="toolbar" style={{ marginTop: 8 }}>
-          <button type="button" className="btn kecil" onClick={() => setPilih(new Set(d.baris.filter(b => (b.sumber === 'BIO' || b.sumber === 'ITEM_TETAP') && !b.dibayar).map(b => `${b.sumber}|${b.sumberId}`)))}>Pilih semua yang belum dibayar</button>
+          <button type="button" className="btn kecil" onClick={() => setPilih(new Set(d.baris.filter(b => (b.sumber === 'BIO' || b.sumber === 'ITEM_TETAP' || b.sumber === 'FF') && !b.dibayar).map(b => `${b.sumber}|${b.sumberId}`)))}>Pilih semua yang belum dibayar</button>
           <label className="isian-sebaris">Tanggal bayar<input type="date" value={byr.tanggal} onChange={e => setByr({ ...byr, tanggal: e.target.value })} /></label>
           {rek.length > 0 && <label className="isian-sebaris">Dari rekening (wajib)<PilihRekening daftar={rek} value={byr.rekeningId} kosong="— pilih rekening —" onChange={v => setByr({ ...byr, rekeningId: v })} /></label>}
           {pilih.size > 0 && <button type="button" className="btn kecil" onClick={() => setPilih(new Set())}>Batal pilih</button>}
@@ -357,7 +357,7 @@ function Rencana({ studioId }) {
 }
 
 // Tempat mengubah/menghapus baris Rincian yang dibuat otomatis (Rincian hanya menghapus entri MANUAL)
-const SUMBER_UBAH = { FREELANCE: 'batalkan di Bayar freelance', BIAYA: 'dicatat lewat menu lama Biaya & Kas', WD: 'dicatat lewat menu lama Pendapatan', ITEM_TETAP: 'ubah di tab Biaya rutin' }
+const SUMBER_UBAH = { FREELANCE: 'batalkan di Bayar freelance', BIAYA: 'dicatat lewat menu lama Biaya & Kas', WD: 'dicatat lewat menu lama Pendapatan', ITEM_TETAP: 'ubah di tab Biaya rutin', FF: 'ubah di Financial Forecasting (web pusat)', DAILY_SHEET: 'ubah di Daily Sheet' }
 
 export default function BukuBesar({ unit, superAdmin, unitAwal }) {
   const [sub, setSub] = useState('ringkasan')
@@ -376,7 +376,7 @@ export default function BukuBesar({ unit, superAdmin, unitAwal }) {
       {sub === 'rincian' && studioId && <Rincian key={studioId} studioId={studioId} p={p} />}
       {sub === 'labarugi' && studioId && <LabaRugi key={studioId + p.tahun} studioId={studioId} tahun={p.tahun} />}
       {sub === 'rencana' && studioId && <Rencana key={studioId} studioId={studioId} />}
-      {sub === 'tetap' && studioId && <ItemTetap key={studioId} studioId={studioId} p={p} />}
+      {sub === 'tetap' && studioId && <><div className="panel" style={{ marginBottom: 12 }}>Biaya rutin bulanan diisi di <b>Financial Forecasting</b> (web pusat) dan otomatis masuk ke Tutup bulan dan Arus Kas. Daftar di bawah hanya dipakai untuk unit yang belum punya Financial Forecasting.</div><ItemTetap key={studioId} studioId={studioId} p={p} /></>}
       {sub === 'semua' && <SemuaUnit p={p} />}
       {sub === 'pemetaan' && <Pemetaan />}
     </div>
