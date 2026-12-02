@@ -61,7 +61,7 @@ function Nadi({ studioId }) {
           {p.wipLebih > 0 && <div className="redup kecil">+{p.wipLebih} lainnya</div>}
         </div>
       ))}
-      <p className="redup kecil">Jam dihitung sebagai jam kerja bersih (Senin–Jumat 09–17, Sabtu 09–16, minus istirahat, tanpa Minggu dan hari libur). Hijau &lt; 3,5 jam · kuning &lt; 7 jam · merah ≥ 7 jam. Batang fase, kartu Macet, dan nama order bisa diklik.</p>
+      <p className="redup kecil">Jam = jam kerja bersih (tanpa istirahat, Minggu, dan hari libur). Hijau &lt; 3,5 jam, kuning &lt; 7 jam, merah ≥ 7 jam. Batang, kartu Macet, dan nama order bisa diklik.</p>
       {detailId && <DetailOrder orderId={detailId} onTutup={() => { setDetailId(null); muat() }} />}
     </div>
   )}} />
@@ -101,7 +101,7 @@ function Kinerja({ studioId, manajer }) {
                 <div className="stat"><span className="redup kecil">Sedang dikerjakan</span><b>{d.total.wipAktif}</b></div>
               </div>
               {d.orang.length === 0 ? <div className="kosong">Belum ada data pada rentang ini.</div> : d.orang.map(kartu)}
-              <p className="redup kecil">Catatan: penugasan baru dicatat per order, jadi waktu sebuah tahap dihitung untuk semua orang yang ditugaskan di order itu. Penugasan per tahap (seperti OGS) menyusul.</p>
+              <p className="redup kecil">Waktu tiap tahap dihitung untuk semua orang di order itu.</p>
             </>
           )} />
         : <Muat url={`/api/circle/analitik/kinerja-saya?${q}`} deps={[hari]} anak={(d) => (d.saya ? kartu(d.saya) : <div className="kosong">Belum ada tugas atas namamu pada rentang ini.</div>)} />}
@@ -172,7 +172,7 @@ function Kalender() {
   return <Muat url={`/api/circle/kalender/libur?tahun=${tahun}`} deps={[tahun]} anak={(d, muat) => (
     <div>
       <div className="toolbar"><button className="btn kecil" onClick={() => setTahun(tahun - 1)}>←</button><b>{tahun}</b><button className="btn kecil" onClick={() => setTahun(tahun + 1)}>→</button></div>
-      <p className="redup">Jam kerja bersih: Senin–Jumat 09–17, Sabtu 09–16, dikurangi istirahat; Minggu dan hari libur di bawah dihitung 0. Dipakai untuk semua durasi di Analitik.</p>
+      <p className="redup">Jam kerja: Senin sampai Jumat 09.00 sampai 17.00, Sabtu sampai 16.00, dikurangi istirahat. Minggu dan hari libur dihitung 0.</p>
       {galat && <div className="galat">{galat}</div>}
       {d.bisaUbah && (
         <form className="panel" style={{ marginBottom: 12 }} onSubmit={async e => { e.preventDefault(); setGalat(''); try { await api('/api/circle/kalender/libur', { method: 'POST', body: f }); setF({ ...f, nama: '' }); muat() } catch (er) { setGalat(er.message) } }}>

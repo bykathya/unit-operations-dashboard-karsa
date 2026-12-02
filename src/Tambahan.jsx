@@ -83,7 +83,7 @@ export function Setoran({ studioId }) {
       {galat && <div className="galat blok">{galat}</div>}
       <div className="panel" style={{ marginBottom: 10 }}>
         <h3 className="judul-bagian">Setoran pemasukan ke kas studio</h3>
-        <p className="kecil" style={{ marginBottom: 6 }}><b>Setor</b> = menyerahkan uang hasil penjualan dari akun jualan yang kamu pegang ke <b>kas studio</b> (rekening studio). Catat <b>setiap kali kamu menyetor — kapan saja</b>, tidak terikat tanggal tertentu.</p>
+        <p className="kecil" style={{ marginBottom: 6 }}><b>Setor</b> = menyerahkan uang hasil jualan ke <b>kas studio</b>. Catat setiap kali menyetor.</p>
         <div className="redup kecil">Isi tanggal setor, jumlah (boleh dikosongkan), dan catatan. Koordinator melihat siapa saja yang sudah setor dan kapan terakhir kali. Tidak ada checklist "belum setor" otomatis.</div>
         {d.bisaCatat && <div style={{ marginTop: 8 }}><button className="btn utama" onClick={() => setBuka(v => !v)}>{buka ? 'Tutup' : '+ Catat setoran'}</button></div>}
       </div>

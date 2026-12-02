@@ -24,7 +24,7 @@ export default function Sop({ studioId }) {
   return (
     <div className="kd">
       <div className="baris" style={{ marginBottom: 8 }}><span className="chip">{d.daftar.length} panduan</span></div>
-      <p className="sub" style={{ marginTop: 0 }}>Panduan kerja khusus studio <b>{d.studio}</b>. Koordinator yang menulis dan mengubah; semua anggota studio bisa membaca. Studio lain punya SOP sendiri.</p>
+      <p className="sub" style={{ marginTop: 0 }}>Panduan kerja studio <b>{d.studio}</b>. Ditulis koordinator, dibaca semua anggota.</p>
       {galat && <div className="galat">{galat}</div>}
       <div className="baris" style={{ marginBottom: 16 }}>
         <input className="kd-cari-isi" placeholder="Cari SOP, VGen, NDA, QC…" value={cari} onChange={e => setCari(e.target.value)} aria-label="Cari panduan" />

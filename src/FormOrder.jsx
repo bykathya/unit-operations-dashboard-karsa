@@ -162,7 +162,7 @@ export default function FormOrder({ studioId, anggota, marketer, bisaFee, onTutu
             </label>
             {baris.length > 0 && <table className="kecil" style={{ marginBottom: 6 }}><thead><tr><th>Judul</th><th>Klien</th><th className="kanan">Nilai</th><th>Deadline</th></tr></thead>
               <tbody>{baris.slice(0, 30).map((b, i) => <tr key={i} className={b.judul && b.klien && !klienNominal(b.klien) ? '' : 'redup'}><td>{b.judul || '—'}</td><td>{b.klien ? (klienNominal(b.klien) ? <span className="nada-bad">{b.klien} — tampak nominal, bukan nama klien</span> : b.klien) : <span className="nada-bad">klien kosong</span>}</td><td className="kanan">{b.nilaiDisepakati ? 'Rp ' + b.nilaiDisepakati.toLocaleString('id-ID') : '—'}</td><td>{b.deadline ?? '—'}</td></tr>)}</tbody></table>}
-            <p className="redup kecil">Periksa tabel di atas: bila judul/klien tertukar, pisahkan kolom dengan Tab (salin dari spreadsheet) atau tanda | — contoh: <code>Blue (Aura) | Abstraclab | 650000 | 14/10/26</code>.</p>
+            <p className="redup kecil">Kalau judul dan klien tertukar, pisahkan kolom dengan Tab atau tanda |, contoh: <code>Blue (Aura) | Abstraclab | 650000 | 14/10/26</code>.</p>
             <p className="redup kecil">{sah.length} order siap ditambahkan{baris.length > sah.length ? ` · ${baris.length - sah.length} baris dilewati (judul/klien kosong atau klien tampak nominal)` : ''}. Semua masuk ke Inbox.</p>
           </>
         )}

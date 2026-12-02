@@ -23,8 +23,8 @@ export default function BayarFreelance({ studioId, onBukaOrder, hanyaAjuan = fal
   return (
     <div>
       {/* Teks diperjelas (16 Nov 2026, pertanyaan Marketer A: "ikut Tutup bulan" maksudnya apa; tombol DP/Lunas tidak terlihat oleh admin) */}
-      {hanyaAjuan ? <p className="redup">Pembayaran freelance yang sudah disiapkan admin. Transfer sesuai jumlahnya, lalu klik <b>Sudah dibayar</b> — otomatis tercatat sebagai biaya unit (Fee Freelance) di Biaya &amp; Kas.</p>
-        : <p className="redup">Fee freelance diisi di <b>Daily Sheet › Lempar Kerjaan</b>. Di sini dicatat pembayarannya — klik <b>DP</b> atau <b>Lunas</b> di ujung kanan baris. Setiap pembayaran otomatis menjadi biaya unit (kategori <b>Fee Freelance</b>) di Tutup bulan pada <b>bulan tanggal bayarnya</b>, jadi tidak perlu dicatat dua kali. Yang belum dibayar tetap ada di daftar ini walau sudah ganti bulan, sampai lunas.</p>}
+      {hanyaAjuan ? <p className="redup">Pembayaran yang disiapkan admin. Transfer, lalu klik <b>Sudah dibayar</b>. Otomatis tercatat sebagai biaya unit.</p>
+        : <p className="redup">Fee diisi di <b>Daily Sheet › Lempar Kerjaan</b>. Di sini catat bayarnya: klik <b>DP</b> atau <b>Lunas</b> di kanan baris. Otomatis jadi biaya <b>Fee Freelance</b> di bulan bayarnya. Yang belum lunas tetap tampil walau ganti bulan.</p>}
       {!d.bisaBayar && <div className="nada-warn kecil" style={{ marginBottom: 8 }}>Pembayaran ke freelance dicatat oleh Koordinator unit karena mengeluarkan uang kas. Kamu bisa menyiapkannya: klik <b>Ajukan DP</b> atau <b>Ajukan lunas</b> — Koordinator melihatnya di menu Bayar freelance, tinggal transfer.</div>}
       {!hanyaAjuan && <div className="toolbar">
         <div className="stat"><span className="redup kecil">Belum dibayar ke freelance</span><b className={d.ringkas.utang ? 'nada-warn' : ''}>{rp(d.ringkas.utang)}</b></div>

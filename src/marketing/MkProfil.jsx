@@ -16,7 +16,7 @@ function Mood({ studioId }) {
   return (
     <div className="panel">
       <h3 className="judul-bagian">Catatan harian · suasana hati</h3>
-      <p className="redup kecil">Pribadi — hanya kamu yang bisa melihat isi log ini (koordinator tidak ikut melihat).</p>
+      <p className="redup kecil">Pribadi, hanya kamu yang bisa melihat.</p>
       <div className="toolbar"><input type="date" max={hariIniLokal()} value={tanggal} onChange={e => { setTanggal(e.target.value); setInfo('') }} style={{ maxWidth: 170 }} /></div>
       <div className="chips">{d.mood.map(m => <button key={m.kunci} className={'pilih' + (hari?.mood === m.kunci ? ' aktif' : '')} onClick={() => pilih(m.kunci)}>{m.label}</button>)}</div>
       <label style={{ marginTop: 10 }}>Catatan (opsional)<textarea rows={2} defaultValue={hari?.catatan ?? ''} key={tanggal + (hari?.mood ?? '')} onChange={e => setCatatan(e.target.value)} /></label>
@@ -45,13 +45,13 @@ export default function MkProfil({ studioId }) {
       {d.akunStudio?.length > 0 && (
         <div className="panel" style={{ marginBottom: 14 }}>
           <h3 className="judul-bagian">Akun sosmed &amp; marketplace studio</h3>
-          <p className="redup kecil">Dari Bio studio di Management Dashboard — hanya terlihat oleh pengelola, admin, dan marketer unit ini. Menambah/mengubah akun dilakukan koordinator di Management Dashboard.</p>
+          <p className="redup kecil">Dari web pusat. Akun diubah koordinator di sana.</p>
           {d.akunStudio.map(a => <div key={a.id} className="tugas"><div><span className="chip">{a.platform}</span> {a.username ? <strong>{a.username}</strong> : null}</div><a className="tautan-k" href={a.url} target="_blank" rel="noreferrer noopener">{a.url}</a></div>)}
         </div>
       )}
       <div className="panel" style={{ marginBottom: 14 }}>
         <h3 className="judul-bagian">Profil sosial &amp; akun milikku</h3>
-        <p className="redup kecil">Tautan akun PRIBADI yang kamu pakai untuk marketing (sosmed dan marketplace), supaya aset konten bisa ditelusuri. Akun milik studio tidak perlu diisi di sini — sudah tampil dari Management Dashboard.</p>
+        <p className="redup kecil">Tautan akun pribadi yang kamu pakai untuk marketing. Akun studio tidak perlu diisi.</p>
         {baris.map((b, i) => (
           <div key={i} className="alur-baris">
             <select value={b.platform} onChange={e => ubah(i, { platform: e.target.value })} style={{ maxWidth: 150 }}><option value="">platform…</option>{d.platform.map(p => <option key={p}>{p}</option>)}</select>

@@ -113,7 +113,7 @@ export default function Klien({ studioId }) {
           </select>
           {d.bisaUbah && <button className="btn utama" onClick={() => setForm('baru')}>+ Tambah klien</button>}
         </div>
-        <p className="redup kecil">{d.klien.length} klien · {repeat} klien repeat order. Klien dari order sebelumnya otomatis masuk daftar; saat mengisi order baru, nama klien dipilih dari sini supaya tidak typo.</p>
+        <p className="redup kecil">{d.klien.length} klien, {repeat} repeat order. Klien dari order otomatis masuk sini dan bisa dipilih saat mengisi order.</p>
         {tampil.length === 0 ? <div className="kosong">{d.klien.length ? 'Tidak ada yang cocok.' : 'Belum ada klien.'}</div> : (
           <div style={{ overflowX: 'auto' }}><table>
             <thead><tr><th>Nama / username</th><th>Nickname</th><th>Asal order</th><th className="kanan">Order</th><th className="kanan">Berjalan</th><th>Terakhir order</th><th title="Kontak terakhir di Update klien (Preview, Kata, Deliver)">Terakhir dikabari</th><th title="Follow up klien lama terakhir (Marketing › Aktivitas atau tombol Follow up)">Terakhir di-follow-up</th><th /></tr></thead>

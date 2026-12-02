@@ -70,9 +70,9 @@ export default function Alur({ studioId }) {
         <input type="checkbox" style={{ width: 'auto', marginTop: 3 }} checked={!!data.qcSemua} disabled={simpan || !langkah.some(l => l.jenis === 'QC')} onChange={async e => { setGalat(''); setInfo(''); try { const h = await api('/api/circle/templat/qc-semua', { method: 'PUT', body: { studioId, aktif: e.target.checked } }); setData(d => ({ ...d, qcSemua: h.qcSemua })); setInfo(h.qcSemua ? 'Semua hasil talent kini masuk QC dulu.' : 'Hasil talent kembali mengikuti urutan alur.') } catch (er) { setGalat(er.message) } }} />
         <span><b>Hasil talent selalu dicek admin (QC) dulu</b><span className="redup kecil" style={{ display: 'block', fontWeight: 400 }}>Kalau dicentang, setiap kali talent menandai selesai — di tahap Pengerjaan, <b>Revisi klien</b>, maupun <b>Finalisasi</b> — kartu masuk QC dulu. Setelah admin klik "QC lolos", kartu lanjut ke langkah berikutnya (mis. Revisi klien → Preview klien, Finalisasi → Delivery).{langkah.some(l => l.jenis === 'QC') ? '' : ' Alur ini belum punya langkah QC — tambahkan "Tahap pengerjaan (dengan QC)" dulu.'}</span></span>
       </label>
-      <p className="redup kecil">Ubah <b>nama</b> langkah sesuai diksi studio. <b>Jenis</b> langkah (pengerjaan, preview klien, menunggu klien, revisi klien, dll.) menentukan aturan alurnya dan siapa yang menggeser — pilih di kotak kiri. Inbox, Selesai, dan gerbang QC tidak bisa diganti. Perubahan tidak mengganggu order yang sedang berjalan.</p>
+      <p className="redup kecil">Ganti <b>nama</b> langkah sesuai kebiasaan studio. <b>Jenis</b> langkah (kotak kiri) menentukan aturan dan siapa yang menggeser. Inbox, Selesai, dan QC tidak bisa diganti. Order yang sedang jalan tidak terganggu.</p>
 
-      <p className="redup kecil"><b>Boleh dilewati</b> = tahap ini tidak wajib; tiap order bisa memilih memakainya atau melewatinya (mis. QC atau Preview klien untuk order kecil). <b>Otomatis dipakai di order baru</b> = order baru langsung melewati tahap ini; kalau tidak dicentang, tahap ini dilewati dulu dan baru dipakai bila diaktifkan lewat menu ⋯ di kartu order. Tahap yang tidak dicentang "boleh dilewati" selalu dipakai di semua order.</p>
+      <p className="redup kecil"><b>Boleh dilewati</b> = tahap tidak wajib, tiap order boleh memakai atau melewatinya. <b>Otomatis dipakai di order baru</b> = order baru langsung memakai tahap ini. Kalau tidak dicentang, tahap dipakai lewat menu ⋯ di kartu order.</p>
       <div className="alur-daftar">
         {langkah.map((l, i) => (
           <div key={l.id ?? l.kunci} className={'alur-baris' + (l.indukId ? ' gerbang' : '')}>
@@ -105,7 +105,7 @@ export default function Alur({ studioId }) {
       {info && <div className="ok-info">{info}</div>}
 
       <h3 className="judul-bagian" style={{ marginTop: 22 }}>Mulai dari templat</h3>
-      <p className="redup kecil">{adaOrder ? 'Sudah ada order di alur ini. Kamu tetap bisa ganti templat: order akan dipindahkan otomatis ke langkah baru yang paling mirip (mis. "Pengerjaan" → langkah pengerjaan pertama), riwayatnya tercatat, dan tidak ada order yang hilang.' : 'Menerapkan templat mengganti seluruh alur studio ini.'}</p>
+      <p className="redup kecil">{adaOrder ? 'Sudah ada order di alur ini. Kalau templat diganti, order pindah sendiri ke langkah yang paling mirip. Riwayat tetap tercatat dan tidak ada order yang hilang.' : 'Templat ini mengganti seluruh alur studio.'}</p>
       <div className="alur-preset">
         {data.preset.map(p => (
           <button key={p.kunci} className="btn" disabled={simpan} onClick={() => window.confirm(adaOrder ? `Ganti alur studio ini dengan templat "${p.kunci}"?\n\n${langkah.reduce((n, l) => n + (l.order || 0), 0)} order yang sudah ada akan dipindahkan otomatis ke langkah baru yang paling mirip. Riwayat tercatat. Lanjutkan?` : `Ganti alur studio ini dengan templat "${p.kunci}"?`) && kirim({ preset: p.kunci, ...(adaOrder ? { pindahkanOrder: true } : {}) })}>

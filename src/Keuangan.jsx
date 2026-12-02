@@ -260,10 +260,10 @@ function Kas({ unit }) {
       {galat && <div className="galat">{galat}</div>}
       {info && <div className="chip" style={{ display: 'inline-block', marginBottom: 10 }}>{info}</div>}
       <h3 className="judul-bagian">Saldo rekening · total {rp(total)}</h3>
-      <p className="redup kecil">Kas laporan mingguan otomatis mengikuti jumlah saldo ini. Nomor rekening hanya dikelola di Management Dashboard.</p>
+      <p className="redup kecil">Nomor rekening dikelola di web pusat.</p>
       {rek.length === 0 ? <div className="kosong">Belum ada rekening tercatat untuk unit ini (tambahkan di Bio Studio, Management Dashboard).</div> : rek.map(r => <SaldoBaris key={r.id} r={r} onSimpan={simpanSaldo} />)}
       <h3 className="judul-bagian" style={{ marginTop: 20 }}>Dana di luar kas · {NAMA_BULAN[p.bulan - 1]} {p.tahun}</h3>
-      <p className="redup kecil">Saldo marketplace belum dicairkan, tabungan, deposit, dll. Catatan bulanan per unit.</p>
+      <p className="redup kecil">Saldo yang belum dicairkan, tabungan, dan deposit. Dicatat per bulan.</p>
       <div className="toolbar"><InputAngka style={{ maxWidth: 220 }} value={dana} onChange={e => setDana(e.target.value)} placeholder="Rp" /><button className="btn" onClick={simpanDana}>Simpan</button></div>
     </div>
   )

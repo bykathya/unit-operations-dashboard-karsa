@@ -71,7 +71,7 @@ function DaftarSelesai({ studioId, onDetail, onTutup }) {
   return (
     <div className="panel" style={{ marginBottom: 12 }}>
       <div className="baris-atas"><b>Order selesai (semua bulan)</b><button className="btn kecil" onClick={onTutup}>Tutup</button></div>
-      <p className="redup kecil">Kolom Done di papan hanya berisi order yang selesai bulan ini. Order yang selesai bulan-bulan sebelumnya tetap tersimpan — cari di sini, lalu klik untuk membuka detail order (folder proyek, pembayaran, riwayat).</p>
+      <p className="redup kecil">Kolom Done hanya berisi order bulan ini. Order bulan lalu dicari di sini, lalu klik untuk membuka detailnya.</p>
       <div className="toolbar">
         <input className="cari" placeholder="Cari judul atau klien…" value={cari} onChange={e => setCari(e.target.value)} />
         <label className="redup kecil" style={{ margin: 0, flexDirection: 'row', alignItems: 'center', gap: 6 }}>bulan selesai
@@ -131,7 +131,7 @@ function ModalOpsional({ order, tahap, onTutup, onSimpan }) {
     <div className="modal-latar" onClick={onTutup}>
       <div className="modal" onClick={e => e.stopPropagation()}>
         <h3>Tahap yang dipakai · {order.judul}</h3>
-        <p className="redup kecil">Centang tahap yang dipakai untuk order ini, hilangkan centang untuk melewatinya. Perubahan hanya berlaku untuk order ini; tahap yang sedang dikerjakan tidak bisa dilewati.</p>
+        <p className="redup kecil">Centang tahap yang dipakai order ini. Tahap yang sedang dikerjakan tidak bisa dilewati.</p>
         {opsional.map(t => <label key={t.id} className="centang"><input type="checkbox" checked={aktif.has(t.id)} onChange={() => ubah(t.id)} /> {t.nama}</label>)}
         {galat && <div className="galat">{galat}</div>}
         <div className="modal-aksi"><button className="btn" onClick={onTutup}>Batal</button><button className="btn utama" onClick={simpan}>Simpan</button></div>

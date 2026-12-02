@@ -34,7 +34,7 @@ export default function OrderSaya({ studioId }) {
   return (
     <div>
       <h2>Order saya</h2>
-      <p className="redup">Order yang kamu kerjakan, dari Daily Sheet. Progres diubah oleh Koordinator atau Admin. Kalau ada yang belum sesuai, kabari mereka.</p>
+      <p className="redup">Order yang kamu kerjakan. Progres diubah Koordinator atau Admin. Kalau ada yang salah, kabari mereka.</p>
       {galat && <div className="galat blok">{galat}</div>}
       {!d ? <div className="redup">Memuat…</div> : (
         <>

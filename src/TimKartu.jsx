@@ -62,7 +62,7 @@ export default function TimKartu({ studioId }) {
   const a = buka && d.anggota.find(x => x.userId === buka)
   return (
     <div>
-      <p className="redup" style={{ marginTop: 0 }}>Klik kartu untuk melihat bionya. Bio diisi sendiri di menu Profil saya.</p>
+      <p className="redup" style={{ marginTop: 0 }}>Klik kartu untuk melihat bio. Bio diisi di Profil saya.</p>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(170px, 1fr))', gap: 14 }}>
         {d.anggota.map(x => (
           <button key={x.userId} onClick={() => setBuka(x.userId)} style={{ textAlign: 'left', padding: 0, background: 'var(--bg-card)', border: '1.5px solid var(--line)', borderRadius: 'var(--radius)', overflow: 'hidden', color: 'var(--text)', cursor: 'pointer', font: 'inherit' }}>
