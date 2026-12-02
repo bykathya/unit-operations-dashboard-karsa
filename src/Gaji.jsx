@@ -94,7 +94,7 @@ export default function Gaji({ studioId }) {
       {ok && <div className="ok blok">{ok}</div>}
       {p?.tanpaThp.length > 0 && <div className="nada-warn kecil">THP belum diisi di Financial Forecasting: {p.tanpaThp.join(', ')}. <a href={webPusat('financial-forecasting')} target="_blank" rel="noreferrer">Isi di web pusat ↗</a></div>}
       {p?.rincianMelebihi.length > 0 && <div className="nada-warn kecil">Rincian melebihi THP: {p.rincianMelebihi.join(', ')} — perbaiki rincian.</div>}
-      {p?.perluSegarkan.length > 0 && <div className="nada-warn kecil">Slip draft berbeda dari Bio/rincian terbaru ({p.perluSegarkan.join(', ')}) — klik "Siapkan slip" untuk menyegarkan.</div>}
+      {p?.perluSegarkan.length > 0 && <div className="nada-warn kecil">Slip draft berbeda dari angka terbaru ({p.perluSegarkan.join(', ')}) — klik "Siapkan slip" untuk menyegarkan.</div>}
       {p?.lemburMenunggu > 0 && <div className="nada-warn kecil">{p.lemburMenunggu} lembur sampai bulan ini masih menunggu persetujuan (Daily Sheet › Performa, Bonus & Lembur). Setujui sebelum Final supaya ikut slip ini — yang disetujui sesudah Final masuk slip bulan berikutnya sebagai susulan.</div>}
       {p?.lemburSusulan > 0 && <div className="redup kecil">{p.lemburSusulan} lembur bulan sebelumnya yang belum terbayar akan ikut slip ini sebagai <b>lembur susulan</b> saat "Siapkan slip".</div>}
       {r && <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', margin: '8px 0' }}>
@@ -102,11 +102,11 @@ export default function Gaji({ studioId }) {
         <div className="stat"><span className="redup kecil">Draft / Final / Dibayar</span><b>{r.draft} / {r.final} / {r.dibayar}</b></div></div>}
       {!d ? (galat ? null : <div className="redup">Memuat…</div>) : d.baris.length === 0 ? <div className="kosong">Belum ada anggota di unit ini.</div> : d.baris.map(b => (
         <div className="panel" key={b.userId}>
-          <div className="meta"><b>{b.nama}</b>{b.posisi && <span className="chip sub">{b.posisi}</span>}<span className="redup kecil">THP Bio {b.thpBio ? rp(b.thpBio) : 'belum diisi'}</span>
+          <div className="meta"><b>{b.nama}</b>{b.posisi && <span className="chip sub">{b.posisi}</span>}<span className="redup kecil">THP {b.thpBio ? rp(b.thpBio) : 'belum diisi'}</span>
             {b.slip && <span className={'lencana' + (b.slip.status === 'DIBAYAR' ? ' jenis-SELESAI' : '')}>{b.slip.status === 'DRAFT' ? 'Draft' : b.slip.status === 'FINAL' ? 'Final' : 'Dibayar'}</span>}</div>
-          <div className="redup kecil">Rincian tetap: {b.rincian.length ? b.rincian.map(x => `${x.nama} ${rp(x.jumlah)}`).join(' · ') + ` · Gaji pokok ${rp(b.gajiPokokDasar)}` : 'belum dipecah (seluruh THP jadi gaji pokok)'}</div>
+          <div className="redup kecil">{b.rincianDariFf ? 'Dari Financial Forecasting' : 'Rincian tetap'}: Gaji pokok {rp(b.gajiPokokDasar)}{b.rincian.length ? ' · ' + b.rincian.map(x => `${x.nama} ${rp(x.jumlah)}`).join(' · ') : b.rincianDariFf ? '' : ' (belum dipecah)'}</div>
           <div className="toolbar" style={{ marginTop: 6 }}>
-            {b.thpBio > 0 && <button className="btn kecil" onClick={() => setRinci(rinci === b.userId ? null : b.userId)}>Atur rincian</button>}
+            {b.thpBio > 0 && !b.rincianDariFf && <button className="btn kecil" onClick={() => setRinci(rinci === b.userId ? null : b.userId)}>Atur rincian</button>}
             {b.slip && <button className="btn kecil" onClick={() => setBuka(buka === b.userId ? null : b.userId)}>{buka === b.userId ? 'Tutup slip' : 'Buka slip'}</button>}
           </div>
           {rinci === b.userId && <Rincian b={b} studioId={studioId} onTutup={() => setRinci(null)} onSimpan={muat} />}
