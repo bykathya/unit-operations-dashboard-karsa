@@ -103,6 +103,7 @@ export default function Gaji({ studioId }) {
       {!d ? (galat ? null : <div className="redup">Memuat…</div>) : d.baris.length === 0 ? <div className="kosong">Belum ada anggota di unit ini.</div> : d.baris.map(b => (
         <div className="panel" key={b.userId}>
           <div className="meta"><b>{b.nama}</b>{b.posisi && <span className="chip sub">{b.posisi}</span>}<span className="redup kecil">THP {b.thpBio ? rp(b.thpBio) : 'belum diisi'}</span>
+            <span className="redup kecil">{b.rekening ? `Rek. ${[b.rekening.bank, b.rekening.nomor].filter(Boolean).join(' ')} a.n. ${b.rekening.atasNama}` : 'Rekening belum diisi di web pusat'}</span>
             {b.slip && <span className={'lencana' + (b.slip.status === 'DIBAYAR' ? ' jenis-SELESAI' : '')}>{b.slip.status === 'DRAFT' ? 'Draft' : b.slip.status === 'FINAL' ? 'Final' : 'Dibayar'}</span>}</div>
           <div className="redup kecil">{b.rincianDariFf ? 'Dari Financial Forecasting' : 'Rincian tetap'}: Gaji pokok {rp(b.gajiPokokDasar)}{b.rincian.length ? ' · ' + b.rincian.map(x => `${x.nama} ${rp(x.jumlah)}`).join(' · ') : b.rincianDariFf ? '' : ' (belum dipecah)'}</div>
           <div className="toolbar" style={{ marginTop: 6 }}>

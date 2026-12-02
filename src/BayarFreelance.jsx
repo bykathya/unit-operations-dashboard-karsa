@@ -37,7 +37,7 @@ export default function BayarFreelance({ studioId, onBukaOrder, hanyaAjuan = fal
       {d.baris.length === 0 ? <div className="kosong">{hanyaAjuan ? 'Tidak ada ajuan pembayaran freelance.' : semua ? 'Belum ada freelance di order unit ini.' : 'Tidak ada fee freelance yang belum dibayar.'}</div> : (
         <div style={{ overflowX: 'auto' }}><table><thead><tr><th>Freelance</th><th>Order</th><th className="kanan">Fee</th><th className="kanan">Sudah dibayar</th><th className="kanan">Sisa</th><th>Status</th><th /></tr></thead>
           <tbody>{d.baris.map(b => <tr key={b.id}>
-            <td><b>{b.nama}</b></td>
+            <td><b>{b.nama}</b>{b.rekening && <div className="redup kecil">{[b.rekening.bank, b.rekening.nomor].filter(Boolean).join(' ')}{b.rekening.atasNama ? ` a.n. ${b.rekening.atasNama}` : ''}</div>}</td>
             <td>{onBukaOrder && !b.orderDihapus ? <a href="#" onClick={e => { e.preventDefault(); onBukaOrder(b.order.id) }}>{b.order.judul}</a> : b.order.judul}<div className="redup kecil">{b.order.klien}</div>
               {b.orderDihapus && <div className="kecil nada-warn" title="Ordernya sudah dihapus, tetapi fee sudah dibayar — batalkan pembayarannya bila itu salah input / uji coba (biaya Fee Freelance ikut terhapus)">order dihapus · fee sudah dibayar</div>}</td>
             <td className="kanan">{b.fee ? rp(b.fee) : <span className="nada-warn kecil">belum diisi</span>}</td>
