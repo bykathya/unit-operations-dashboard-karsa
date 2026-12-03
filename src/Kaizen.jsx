@@ -5,7 +5,7 @@ import { BatangHorizontal, GrafikTren } from './Grafik'
 
 // KAIZEN & SKOR EKSEKUTIF (adaptasi OGS): kartu KPI berstatus (omset vs target, penagihan, beban order, ketepatan, revisi, SDM),
 // omset tahunan vs garis dasar CPM, analitik siklus (bottleneck), keterlambatan, ketepatan, dan tindakan perbaikan.
-// Omset dari Laporan Omset Ekosistem. Koordinator/Pendamping ke atas; cakupan = unit dalam wewenang.
+// Omset dari Laporan Omset Ekosistem. Koordinator/Secondline ke atas; cakupan = unit dalam wewenang.
 const rp = (n) => (n == null ? '—' : 'Rp ' + Math.round(n).toLocaleString('id-ID'))
 const usd = (n) => (n == null ? '—' : '$' + Number(n).toLocaleString('en-US', { maximumFractionDigits: 2 }))
 const kb = (p) => `${p.tahun}-${String(p.bulan).padStart(2, '0')}`
