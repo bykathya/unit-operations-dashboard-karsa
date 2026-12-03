@@ -424,3 +424,5 @@ main input:not([type=checkbox]):not([type=radio]), main select, main textarea { 
 .kd .ds-fl-daftar { border: 1.5px dashed var(--line); border-radius: 14px; padding: 12px; margin-bottom: 12px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
 .kd .ds-fl-daftar > button { justify-self: start; }
 .kd .ds-fl-daftar .dua { margin-bottom: 0; }
+/* Catatan kecil (.redup.kecil) bukan tombol: jangan ikut gaya tombol .kd .kecil (3 Des 2026, teks catatan terpotong di form order) */
+.kd div.redup.kecil, .kd span.redup.kecil, .kd p.redup.kecil, .kd small.redup.kecil { min-height: 0; padding: 0; border: 0; border-radius: 0; background: none; font-weight: 400; white-space: normal; cursor: auto; }
