@@ -21,6 +21,13 @@ const WARNA = ['var(--accent)', 'var(--pink)', 'var(--amber)', 'var(--cyan)', 'v
 const mingguKe = (t) => `W${Math.min(5, Math.ceil(Number(String(new Date(t).toISOString()).slice(8, 10)) / 7))}`
 
 // Tabel yang di HP tampil sebagai kartu (label kolom dari judulnya)
+// Akun yang dipegang admin (3 Des 2026): boleh lebih dari satu; komisi dihitung dari jumlah pendapatan semua akun yang dicentang.
+function PilihAkun({ o, akun, aksi }) {
+  const dipilih = o.akunIds ?? (o.akunId ? [o.akunId] : [])
+  const ubah = (id) => { const baru = dipilih.includes(id) ? dipilih.filter(x => x !== id) : [...dipilih, id]; aksi(() => api(`/api/circle/admin-market/${o.adminMarketId}/akun`, { method: 'PUT', body: { akunIds: baru } })) }
+  return <div className="chips" style={{ gap: 4, marginBottom: 0 }}>{akun.map(a => <button key={a.id} type="button" className={dipilih.includes(a.id) ? 'on' : ''} style={{ padding: '0 10px', minHeight: 28, fontSize: 12 }} onClick={() => ubah(a.id)} title={dipilih.includes(a.id) ? 'Klik untuk melepas' : 'Klik kalau akun ini dia pegang'}>{dipilih.includes(a.id) ? '✓ ' : ''}{a.nama}</button>)}</div>
+}
+
 function Tabel({ kolom, children, kosong, jumlah, lebar }) {
   return (
     <div className="ds-gulir">
@@ -367,7 +374,7 @@ function TabPerforma({ studioId, bulanKunci }) {
           {d.admin.map(o => (
             <tr key={o.userId}>
               <Sel l="Nama admin"><b>{o.nama}</b></Sel>
-              <Sel l="Akun">{o.akunIds ? <span title="Akun yang dipegang, diatur di menu Tim › Admin market">{o.akunIds.map(id => d.akun.find(a => a.id === id)?.nama ?? '—').join(' + ')}</span> : dis ? (d.akun.find(a => a.id === o.akunId)?.nama ?? '—') : <select defaultValue={o.akunId ?? ''} onChange={simpanOrang(o, 'ADMIN', 'akunId')}><option value="">— pilih akun —</option>{d.akun.map(a => <option key={a.id} value={a.id}>{a.nama}</option>)}</select>}</Sel>
+              <Sel l="Akun">{o.adminMarketId && !dis ? <PilihAkun o={o} akun={d.akun} aksi={aksi} /> : o.akunIds ? o.akunIds.map(id => d.akun.find(a => a.id === id)?.nama ?? '—').join(' + ') : dis ? (d.akun.find(a => a.id === o.akunId)?.nama ?? '—') : <select defaultValue={o.akunId ?? ''} onChange={simpanOrang(o, 'ADMIN', 'akunId')}><option value="">— pilih akun —</option>{d.akun.map(a => <option key={a.id} value={a.id}>{a.nama}</option>)}</select>}</Sel>
               <Sel l="Pendapatan" kanan>{usd(o.pendapatanUsd)}<div className="redup kecil">{formatRp(o.pendapatanUsd * kursRp)}</div></Sel>
               <Sel l="Target ($)" kanan>{inAngka(o, 'ADMIN', 'targetUsd')}</Sel>
               <Sel l="Persentase (%)" kanan><b title="Otomatis: target orang ini ÷ total target semua admin">{Number(o.persen || 0).toLocaleString('id-ID', { maximumFractionDigits: 1 })}%</b></Sel>
