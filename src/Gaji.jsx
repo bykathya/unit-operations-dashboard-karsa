@@ -50,6 +50,9 @@ function Slip({ b, muat, setGalat }) {
         {s.baris.map(t => <tr key={t.id}><td>{t.nama}{t.tetap && <span className="redup kecil"> · tetap</span>}</td><td style={{ textAlign: 'right' }}>{rp(t.jumlah)}</td>
           <td>{draft && !t.tetap && <button className="btn kecil" onClick={() => aksi(() => api(`/api/circle/gaji/baris/${t.id}`, { method: 'DELETE' }), setGalat, muat)}>Hapus</button>}</td></tr>)}
         <tr><td>Lembur presensi (otomatis)</td><td style={{ textAlign: 'right' }}>{rp(s.lembur)}</td><td /></tr>
+        {/* Bonus, komisi, SHU, potongan ikut tampil di rincian supaya totalnya bisa dicek (3 Des 2026) */}
+        {[['Bonus', s.bonus], ['Komisi', s.komisi], ['SHU', s.shu]].filter(([, v]) => v > 0).map(([l, v]) => <tr key={l}><td>{l}</td><td style={{ textAlign: 'right' }}>{rp(v)}</td><td /></tr>)}
+        {s.potongan > 0 && <tr><td>Potongan</td><td style={{ textAlign: 'right' }}>− {rp(s.potongan)}</td><td /></tr>}
         <tr style={{ fontWeight: 700 }}><td>Diterima (THP)</td><td style={{ textAlign: 'right' }}>{rp(s.thp)}</td><td /></tr></tbody></table>
       {draft && <>
         <div className="chips" style={{ marginTop: 8 }}>
