@@ -58,10 +58,14 @@ function Batang({ data }) {
 function TabInbox({ d, studioId, akunPilih, aksi }) {
   const [form, setForm] = useState(null)
   const awalInbox = { tanggal: hariIniLokal(), akunId: akunPilih ?? '', klien: '', produk: '', agreedUsd: '', realUsd: '', status: 'TANYA', jalurBayar: d.pilihan.jalur[0] }
-  const awalOrder = { tanggal: hariIniLokal(), akunId: akunPilih ?? '', klien: '', produk: '', executorId: '', talent1Id: '', talent2Id: '', deadline: '', realUsd: '', kurs: String(d.pilihan.kursBawaan), progres: 'WIP', partialUsd: '', tipUsd: '', jalurBayar: d.pilihan.jalur[0], lunas: false }
+  const awalOrder = { tanggal: hariIniLokal(), akunId: akunPilih ?? '', klien: '', produk: '', executorId: '', talent1Id: '', talent2Id: '', oleh: 'tim', freelance: [{ nama: '', peran: '', fee: '' }], deadline: '', realUsd: '', kurs: String(d.pilihan.kursBawaan), progres: 'WIP', partialUsd: '', tipUsd: '', jalurBayar: d.pilihan.jalur[0], lunas: false }
   const [f, setF] = useState(awalInbox)
   const buka = (jenis) => { setF(jenis === 'inbox' ? awalInbox : awalOrder); setForm(jenis) }
   const ubah = (k) => (e) => setF({ ...f, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value })
+  // Dikerjakan freelance (3 Des 2026): boleh lebih dari satu freelancer (maks 3), nama diambil dari Database Freelance
+  const [namaFl, setNamaFl] = useState([])
+  useEffect(() => { if (form === 'order') api(`/api/circle/freelancer?studioId=${studioId}`).then(x => setNamaFl((Array.isArray(x) ? x : x?.daftar ?? []).map(t => t.nama).filter(Boolean))).catch(() => {}) }, [form, studioId])
+  const ubahFl = (i, k) => (e) => setF({ ...f, freelance: f.freelance.map((x, j) => (j === i ? { ...x, [k]: e.target.value } : x)) })
 
   const saring = (arr) => (akunPilih ? arr.filter(x => x.akunId === akunPilih) : arr)
   const order = saring(d.order), inbox = saring(d.inbox)
@@ -79,7 +83,7 @@ function TabInbox({ d, studioId, akunPilih, aksi }) {
     e.preventDefault()
     const body = form === 'inbox'
       ? { studioId, ...f, akunId: f.akunId || null }
-      : { studioId, ...f, realUsd: Number(f.realUsd), kurs: Number(f.kurs) }
+      : { studioId, ...f, realUsd: Number(f.realUsd), kurs: Number(f.kurs), ...(f.oleh === 'freelance' ? { talent1Id: '', talent2Id: '', freelance: f.freelance.filter(x => x.nama.trim()).map(x => ({ nama: x.nama.trim(), peran: x.peran, fee: x.fee === '' ? null : Number(x.fee) })) } : { freelance: [] }) }
     aksi(() => api(form === 'inbox' ? `${A}/inbox` : `${A}/order`, { method: 'POST', body }), () => setForm(null))
   }
   const ubahOrder = (o, body) => aksi(() => api(`${A}/order/${o.id}`, { method: 'PATCH', body }))
@@ -203,8 +207,11 @@ function TabInbox({ d, studioId, akunPilih, aksi }) {
               <label>Nama klien<input value={f.klien} onChange={ubah('klien')} required maxLength={200} /></label>
               <label>Produk / jasa<input value={f.produk} onChange={ubah('produk')} required maxLength={200} placeholder="mis. Chibi full color" /></label>
               <label>Executor (admin pemegang order)<select value={f.executorId} onChange={ubah('executorId')}><option value="">—</option>{d.pilihan.anggota.map(a => <option key={a.id} value={a.id}>{a.nama}</option>)}</select></label>
-              <label>Talent 1 (yang mengerjakan)<select value={f.talent1Id} onChange={ubah('talent1Id')} required><option value="">— pilih —</option>{d.pilihan.anggota.map(a => <option key={a.id} value={a.id}>{a.nama}</option>)}</select></label>
-              <label>Talent 2 (opsional)<select value={f.talent2Id} onChange={ubah('talent2Id')}><option value="">—</option>{d.pilihan.anggota.filter(a => a.id !== f.talent1Id).map(a => <option key={a.id} value={a.id}>{a.nama}</option>)}</select></label>
+              <label>Dikerjakan oleh<select value={f.oleh} onChange={ubah('oleh')}><option value="tim">Tim studio</option><option value="freelance">Freelance</option></select></label>
+              {f.oleh === 'tim' && <>
+                <label>Talent 1 (yang mengerjakan)<select value={f.talent1Id} onChange={ubah('talent1Id')} required><option value="">— pilih —</option>{d.pilihan.anggota.map(a => <option key={a.id} value={a.id}>{a.nama}</option>)}</select></label>
+                <label>Talent 2 (opsional)<select value={f.talent2Id} onChange={ubah('talent2Id')}><option value="">—</option>{d.pilihan.anggota.filter(a => a.id !== f.talent1Id).map(a => <option key={a.id} value={a.id}>{a.nama}</option>)}</select></label>
+              </>}
               <label>Deadline<input type="date" value={f.deadline} onChange={ubah('deadline')} /></label>
               <label>Nilai order ($)<input type="number" min="0.01" step="0.01" value={f.realUsd} onChange={ubah('realUsd')} required /></label>
               <label>Kurs (Rp per 1 USD)<input type="number" min="1000" max="100000" step="1" value={f.kurs} onChange={ubah('kurs')} required /></label>
@@ -213,6 +220,21 @@ function TabInbox({ d, studioId, akunPilih, aksi }) {
               <label>Cicilan / DP yang sudah masuk ($)<input type="number" min="0" step="0.01" value={f.partialUsd} onChange={ubah('partialUsd')} /></label>
               <label>Tip / boost ($)<input type="number" min="0" step="0.01" value={f.tipUsd} onChange={ubah('tipUsd')} /></label>
             </div>
+            {f.oleh === 'freelance' && (
+              <div className="ds-fl-daftar">
+                <datalist id="ds-fl-order">{namaFl.map(n => <option key={n} value={n} />)}</datalist>
+                {f.freelance.map((x, i) => (
+                  <div className="dua" key={i}>
+                    <label>Freelancer {i + 1}<input list="ds-fl-order" value={x.nama} onChange={ubahFl(i, 'nama')} required={i === 0} maxLength={200} placeholder="ketik nama" /></label>
+                    <label>Bagian yang dikerjakan<input value={x.peran} onChange={ubahFl(i, 'peran')} maxLength={60} placeholder="mis. lineart, coloring" /></label>
+                    <label>Fee (Rp)<input type="number" min="0" step="1000" value={x.fee} onChange={ubahFl(i, 'fee')} /></label>
+                    {f.freelance.length > 1 && <button type="button" className="btn kecil" style={{ alignSelf: 'end' }} onClick={() => setF({ ...f, freelance: f.freelance.filter((_, j) => j !== i) })}>Hapus</button>}
+                  </div>
+                ))}
+                {f.freelance.length < 3 && <button type="button" className="btn kecil" onClick={() => setF({ ...f, freelance: [...f.freelance, { nama: '', peran: '', fee: '' }] })}>+ Tambah freelancer</button>}
+                <div className="redup kecil">Maks 3 freelancer per order. Nama baru otomatis masuk Database Freelance, dan fee-nya muncul di Bayar freelance.</div>
+              </div>
+            )}
             <label className="ds-centang"><input type="checkbox" checked={f.lunas} onChange={ubah('lunas')} /> Klien sudah bayar lunas</label>
             <div className="redup kecil">{rpKira ? `≈ ${formatRp(rpKira)}. ` : ''}Kurs dipakai untuk gaji dan laporan dalam Rupiah; isian bawaan = kurs order terakhir.</div>
             <div className="modal-aksi"><button type="button" className="btn" onClick={() => setForm(null)}>Batal</button><button className="btn utama">Simpan</button></div>
@@ -226,7 +248,7 @@ function TabInbox({ d, studioId, akunPilih, aksi }) {
               <Sel l="Executor">{d.bolehUbah
                 ? <select value={o.executorId ?? ''} onChange={e => ubahOrder(o, { executorId: e.target.value || null })}><option value="">—</option>{d.pilihan.anggota.map(a => <option key={a.id} value={a.id}>{a.nama}</option>)}</select>
                 : (o.executor ?? '—')}</Sel>
-              <Sel l="Talent">{o.talent.map(t => t.nama).join(' & ') || '—'}</Sel>
+              <Sel l="Talent">{[...o.talent.map(t => t.nama), ...(o.freelance ?? []).map(x => `${x.nama} (freelance)`)].join(' & ') || '—'}</Sel>
               <Sel l="Deadline">{d.bolehUbah ? <input type="date" value={o.deadline ? String(o.deadline).slice(0, 10) : ''} onChange={e => ubahOrder(o, { deadline: e.target.value || null })} /> : tgl(o.deadline)}</Sel>
               <Sel l="Nilai" kanan>{usd(o.realUsd)}<div className="redup kecil">{formatRp(o.nilaiRp)}</div></Sel>
               <Sel l="Status">{d.bolehUbah
