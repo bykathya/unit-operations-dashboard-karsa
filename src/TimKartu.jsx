@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { api } from './api'
+import { api, ambilToken } from './api'
 import Stiker from './Stiker'
 
 // TIM (Karsa Circle, tahap 6, 26 Nov 2026): kartu poster tiap anggota studio; klik untuk bio. Tanpa angka uang.
@@ -19,6 +19,16 @@ function Bio({ a, studioId, onTutup, onSimpan }) {
   useEffect(() => { const k = (e) => e.key === 'Escape' && onTutup(); window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k) }, [onTutup])
   const isian = [['Keahlian', a.keahlian], ['Zodiak', a.zodiak], ['Ulang tahun', a.ulangTahun ? new Date(`2000-${a.ulangTahun.slice(3)}-${a.ulangTahun.slice(0, 2)}T00:00:00`).toLocaleDateString('id-ID', { day: 'numeric', month: 'long' }) : null], ['Paling aktif', a.jamAktif], ['Status', STATUS[a.status]]].filter(([, v]) => v)
   const simpanNda = async (e) => { e.preventDefault(); setGalat(''); try { await api(`/api/circle/tim-kartu/${a.userId}/nda`, { method: 'PUT', body: { studioId, ndaUrl: nda } }); setNda(null); onSimpan() } catch (er) { setGalat(er.message) } }
+  // NDA dari HR & Database web pusat (3 Des 2026): diambil dengan token login, lalu dibuka di tab baru
+  const bukaNdaHr = async (userId) => {
+    const jendela = window.open('', '_blank'); setGalat?.('')
+    try {
+      const r = await fetch(`/api/circle/tim-kartu/${userId}/nda-berkas?studioId=${studioId}`, { headers: { Authorization: `Bearer ${ambilToken()}` }, credentials: 'include' })
+      if (!r.ok) throw new Error((await r.json().catch(() => null))?.message || 'NDA tidak bisa dibuka')
+      const url = URL.createObjectURL(await r.blob())
+      if (jendela) jendela.location.href = url; else window.open(url, '_blank')
+    } catch (e) { jendela?.close(); setGalat?.(e.message) }
+  }
   return (
     <div className="modal-latar" onClick={e => e.target === e.currentTarget && onTutup()}>
       <div className="modal" role="dialog" aria-modal="true" aria-labelledby="bio-judul" style={{ maxWidth: 520, padding: 0, overflow: 'hidden' }}>
@@ -38,8 +48,9 @@ function Bio({ a, studioId, onTutup, onSimpan }) {
             <div className="panel" style={{ marginTop: 6, background: 'var(--accent-subtle)' }}>
               <div className="meta" style={{ justifyContent: 'space-between' }}><b>NDA</b><span className="redup kecil">hanya terlihat oleh {a.saya ? 'kamu' : a.nama.split(' ')[0]} dan koordinator</span></div>
               {nda == null ? <div className="meta" style={{ marginTop: 6 }}>
-                {a.ndaUrl ? <a className="btn kecil" href={a.ndaUrl} target="_blank" rel="noopener noreferrer">Buka NDA (Google Drive)</a> : <span className="redup">Belum ada tautan NDA.</span>}
-                {a.ndaBisaUbah && <button className="btn kecil" onClick={() => setNda(a.ndaUrl ?? '')}>{a.ndaUrl ? 'Ubah tautan' : 'Isi tautan'}</button>}
+                {a.ndaBerkas && <button type="button" className="btn kecil utama" onClick={() => bukaNdaHr(a.userId)}>Buka NDA (dari HR)</button>}
+                {a.ndaUrl ? <a className="btn kecil" href={a.ndaUrl} target="_blank" rel="noopener noreferrer">Buka NDA (Google Drive)</a> : !a.ndaBerkas && <span className="redup">Belum ada NDA. Unggah di web pusat › HR &amp; Database, atau isi tautan Drive.</span>}
+                {a.ndaBisaUbah && <button className="btn kecil" onClick={() => setNda(a.ndaUrl ?? '')}>{a.ndaUrl ? 'Ubah tautan' : 'Isi tautan Drive'}</button>}
               </div> : <form className="meta" style={{ marginTop: 6 }} onSubmit={simpanNda}>
                 <input type="url" value={nda} onChange={e => setNda(e.target.value)} placeholder="https://drive.google.com/…" style={{ flex: 1, minWidth: 180 }} aria-label="Tautan NDA" />
                 <button className="btn kecil utama">Simpan</button><button type="button" className="btn kecil" onClick={() => setNda(null)}>Batal</button>
