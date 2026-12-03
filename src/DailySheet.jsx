@@ -87,6 +87,11 @@ function TabInbox({ d, studioId, akunPilih, aksi }) {
     aksi(() => api(form === 'inbox' ? `${A}/inbox` : `${A}/order`, { method: 'POST', body }), () => setForm(null))
   }
   const ubahOrder = (o, body) => aksi(() => api(`${A}/order/${o.id}`, { method: 'PATCH', body }))
+  // Ubah data dasar order (3 Des 2026): tanggal, akun, klien, produk, talent tim, nilai, kurs
+  const [ubahId, setUbahId] = useState(null), [u, setU] = useState({})
+  const bukaUbah = (o) => { setUbahId(o.id); setU({ tanggal: String(o.tanggal).slice(0, 10), akunId: o.akunId ?? '', klien: o.klien, produk: o.produk ?? '', talent1Id: o.talent[0]?.id ?? '', talent2Id: o.talent[1]?.id ?? '', realUsd: String(o.realUsd ?? ''), kurs: String(o.kurs ?? '') , adaFl: (o.freelance ?? []).length > 0 }); setTimeout(() => document.getElementById('ds-ubah')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 50) }
+  const ubahU = (k) => (e) => setU({ ...u, [k]: e.target.value })
+  const simpanUbah = (e) => { e.preventDefault(); const { adaFl, ...isi } = u; aksi(() => api(`${A}/order/${ubahId}`, { method: 'PATCH', body: { ...isi, realUsd: Number(u.realUsd), kurs: Number(u.kurs) } }), () => setUbahId(null)) }
   const angkaBlur = (o, k) => (e) => { const v = e.target.value; if (String(v) !== String(o[k] || '')) ubahOrder(o, { [k]: v === '' ? null : Number(v) }) }
   const rpKira = f.realUsd && f.kurs ? Number(f.realUsd) * Number(f.kurs) : null
 
@@ -240,10 +245,27 @@ function TabInbox({ d, studioId, akunPilih, aksi }) {
             <div className="modal-aksi"><button type="button" className="btn" onClick={() => setForm(null)}>Batal</button><button className="btn utama">Simpan</button></div>
           </form>
         )}
+        {ubahId && (
+          <form id="ds-ubah" className="ds-form" onSubmit={simpanUbah}>
+            <b>Ubah order</b>
+            <div className="dua">
+              <label>Tanggal masuk<input type="date" value={u.tanggal} onChange={ubahU('tanggal')} required /></label>
+              <label>Akun jualan<select value={u.akunId} onChange={ubahU('akunId')} required>{d.pilihan.akun.map(a => <option key={a.id} value={a.id}>{a.nama} · {a.platform}</option>)}{!d.pilihan.akun.some(a => a.id === u.akunId) && <option value={u.akunId}>Order internal</option>}</select></label>
+              <label>Nama klien<input value={u.klien} onChange={ubahU('klien')} required maxLength={200} /></label>
+              <label>Produk / jasa<input value={u.produk} onChange={ubahU('produk')} required maxLength={200} /></label>
+              <label>Talent 1 (tim)<select value={u.talent1Id} onChange={ubahU('talent1Id')} required={!u.adaFl}><option value="">{u.adaFl ? '— tidak ada (dikerjakan freelance) —' : '— pilih —'}</option>{d.pilihan.anggota.map(a => <option key={a.id} value={a.id}>{a.nama}</option>)}</select></label>
+              <label>Talent 2 (opsional)<select value={u.talent2Id} onChange={ubahU('talent2Id')}><option value="">—</option>{d.pilihan.anggota.filter(a => a.id !== u.talent1Id).map(a => <option key={a.id} value={a.id}>{a.nama}</option>)}</select></label>
+              <label>Nilai order ($)<input type="number" min="0.01" step="0.01" value={u.realUsd} onChange={ubahU('realUsd')} required /></label>
+              <label>Kurs (Rp per 1 USD)<input type="number" min="1000" max="100000" step="1" value={u.kurs} onChange={ubahU('kurs')} required /></label>
+            </div>
+            <div className="redup kecil">Freelancer di order ini diubah lewat tab Lempar Kerjaan.</div>
+            <div className="modal-aksi"><button type="button" className="btn" onClick={() => setUbahId(null)}>Batal</button><button className="btn utama">Simpan perubahan</button></div>
+          </form>
+        )}
         <Tabel kolom={[['Klien & produk'], ['Akun'], ['Executor'], ['Talent'], ['Deadline'], ['Nilai', 1], ['Status'], ['DP ($)', 1], ['Tip ($)', 1], ['Bayar']]} lebar={1040} jumlah={order.length} kosong='Belum ada order. Klik "+ Tambah order".'>
           {order.map(o => (
             <tr key={o.id}>
-              <Sel l="Klien & produk"><b>{o.klien}</b><div className="redup kecil">{o.produk} · {tgl(o.tanggal)}</div></Sel>
+              <Sel l="Klien & produk"><b>{o.klien}</b><div className="redup kecil">{o.produk} · {tgl(o.tanggal)}</div>{d.bolehUbah && <button type="button" className="btn kecil" style={{ marginTop: 4 }} onClick={() => bukaUbah(o)}>✎ Ubah</button>}</Sel>
               <Sel l="Akun">{o.akun}</Sel>
               <Sel l="Executor">{d.bolehUbah
                 ? <select value={o.executorId ?? ''} onChange={e => ubahOrder(o, { executorId: e.target.value || null })}><option value="">—</option>{d.pilihan.anggota.map(a => <option key={a.id} value={a.id}>{a.nama}</option>)}</select>
