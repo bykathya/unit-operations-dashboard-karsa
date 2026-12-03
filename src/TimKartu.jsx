@@ -10,8 +10,8 @@ function Foto({ a, besar }) {
   const ukuran = besar ? 160 : 120
   const [rusak, setRusak] = useState('') // tautan foto yang gagal dimuat → tampil karakter (28 Nov 2026)
   return a.fotoUrl && rusak !== a.fotoUrl
-    ? <img src={a.fotoUrl} alt={`Foto ${a.nama}`} referrerPolicy="no-referrer" onError={() => setRusak(a.fotoUrl)} style={{ width: '100%', aspectRatio: '3 / 4', objectFit: 'cover', display: 'block', borderBottom: '1.5px solid var(--line)' }} />
-    : <div style={{ aspectRatio: '3 / 4', display: 'grid', placeItems: 'center', background: 'var(--pink-candy)', borderBottom: '1.5px solid var(--line)' }}><Stiker nama={a.nama} ukuran={ukuran} alt="" /></div>
+    ? <img src={a.fotoUrl} alt={`Foto ${a.nama}`} referrerPolicy="no-referrer" onError={() => setRusak(a.fotoUrl)} style={{ width: '100%', aspectRatio: besar ? '1 / 1' : '3 / 4', objectFit: 'cover', objectPosition: 'center 20%', display: 'block', borderBottom: besar ? 0 : '1.5px solid var(--line)', borderRight: besar ? '1.5px solid var(--line)' : 0 }} />
+    : <div style={{ aspectRatio: besar ? '1 / 1' : '3 / 4', display: 'grid', placeItems: 'center', background: 'var(--pink-candy)', borderBottom: besar ? 0 : '1.5px solid var(--line)', borderRight: besar ? '1.5px solid var(--line)' : 0 }}><Stiker nama={a.nama} ukuran={ukuran} alt="" /></div>
 }
 
 function Bio({ a, studioId, onTutup, onSimpan }) {
@@ -31,8 +31,8 @@ function Bio({ a, studioId, onTutup, onSimpan }) {
   }
   return (
     <div className="modal-latar" onClick={e => e.target === e.currentTarget && onTutup()}>
-      <div className="modal" role="dialog" aria-modal="true" aria-labelledby="bio-judul" style={{ maxWidth: 520, padding: 0, overflow: 'hidden' }}>
-        <div style={{ display: 'grid', gridTemplateColumns: 'minmax(120px, 40%) 1fr' }}>
+      <div className="modal" role="dialog" aria-modal="true" aria-labelledby="bio-judul" style={{ maxWidth: 520, padding: 0, overflowX: 'hidden', overflowY: 'auto' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'minmax(120px, 40%) 1fr', alignItems: 'start', borderBottom: '1.5px solid var(--line)' }}>
           <Foto a={a} besar />
           <div style={{ padding: 18, display: 'grid', gap: 6, alignContent: 'start' }}>
             <div className="redup kecil">{a.peran}</div>
