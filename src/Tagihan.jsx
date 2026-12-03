@@ -55,7 +55,7 @@ function Penerbit({ studioId, onTutup }) {
       {f.bisaUbah && (f.rekeningInternal ?? []).length > 0 && <div className="chips" style={{ marginBottom: 4 }}><span className="redup kecil">Isi dari rekening Ekosistem:</span>{f.rekeningInternal.map((r, i) => <button type="button" key={i} className="btn kecil" onClick={() => setF({ ...f, rekening: `${r.namaBank} ${r.nomorRekening} a.n. ${r.atasNama}` })}>{r.namaBank} ···{String(r.nomorRekening).slice(-4)}</button>)}</div>}
       <label>Rekening penerima<textarea rows={3} value={f.rekening} disabled={!f.bisaUbah} onChange={e => setF({ ...f, rekening: e.target.value })} placeholder={'mis. BCA 1234567890 a.n. Nama Penerima'} maxLength={500} /></label>
       <label>Catatan kaki (opsional)<textarea rows={2} value={f.catatanKaki} disabled={!f.bisaUbah} onChange={e => setF({ ...f, catatanKaki: e.target.value })} placeholder="mis. Terima kasih atas kepercayaannya." maxLength={500} /></label>
-      {f.bisaUbah ? <button className="btn utama">Simpan</button> : <p className="nada-warn kecil">Hanya Koordinator/Pendamping unit yang bisa mengisi data ini{(f.yangBoleh ?? []).length ? <>: <b>{f.yangBoleh.join(', ')}</b>. Minta mereka mengisinya sekali.</> : '.'} Akunmu hanya bisa melihat.</p>}
+      {f.bisaUbah ? <button className="btn utama">Simpan</button> : <p className="nada-warn kecil">Hanya Koordinator/Secondline unit yang bisa mengisi data ini{(f.yangBoleh ?? []).length ? <>: <b>{f.yangBoleh.join(', ')}</b>. Minta mereka mengisinya sekali.</> : '.'} Akunmu hanya bisa melihat.</p>}
       {ok && <span className="nada-ok kecil" style={{ marginLeft: 8 }}>{ok}</span>}
     </form>
   )
