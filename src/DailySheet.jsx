@@ -58,7 +58,7 @@ function Batang({ data }) {
 function TabInbox({ d, studioId, akunPilih, aksi }) {
   const [form, setForm] = useState(null)
   const awalInbox = { tanggal: hariIniLokal(), akunId: akunPilih ?? '', klien: '', produk: '', agreedUsd: '', realUsd: '', status: 'TANYA', jalurBayar: d.pilihan.jalur[0] }
-  const awalOrder = { tanggal: hariIniLokal(), akunId: akunPilih ?? '', klien: '', produk: '', executorId: '', talent1Id: '', talent2Id: '', oleh: 'tim', freelance: [{ nama: '', peran: '', fee: '' }], deadline: '', realUsd: '', netoUsd: '', kurs: String(d.pilihan.kursBawaan), progres: 'WIP', partialUsd: '', tipUsd: '', jalurBayar: d.pilihan.jalur[0], lunas: false }
+  const awalOrder = { tanggal: hariIniLokal(), akunId: akunPilih ?? '', klien: '', produk: '', executorId: '', talent1Id: '', talent2Id: '', oleh: 'tim', freelance: [{ nama: '', peran: '', fee: '' }], deadline: '', realUsd: '', kurs: String(d.pilihan.kursBawaan), progres: 'WIP', partialUsd: '', tipUsd: '', jalurBayar: d.pilihan.jalur[0], lunas: false }
   const [f, setF] = useState(awalInbox)
   const buka = (jenis) => { setF(jenis === 'inbox' ? awalInbox : awalOrder); setForm(jenis) }
   const ubah = (k) => (e) => setF({ ...f, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value })
@@ -70,12 +70,11 @@ function TabInbox({ d, studioId, akunPilih, aksi }) {
   const saring = (arr) => (akunPilih ? arr.filter(x => x.akunId === akunPilih) : arr)
   const order = saring(d.order), inbox = saring(d.inbox)
   const bulanIni = order.filter(o => o.bulanIni)
-  const masukLunas = (o) => o.netoUsd ?? o.realUsd // neto (uang yang benar-benar masuk) bila diisi, 3 Des 2026
-  const lunas = bulanIni.filter(o => o.lunas).reduce((s, o) => s + masukLunas(o), 0)
+  const lunas = bulanIni.filter(o => o.lunas).reduce((s, o) => s + o.realUsd, 0)
   const partial = bulanIni.filter(o => !o.lunas).reduce((s, o) => s + (o.partialUsd || 0), 0)
   const tip = bulanIni.reduce((s, o) => s + (o.tipUsd || 0), 0)
   const total = lunas + partial + tip
-  const masukOrder = (o) => (o.lunas ? masukLunas(o) : o.partialUsd || 0) + (o.tipUsd || 0)
+  const masukOrder = (o) => (o.lunas ? o.realUsd : o.partialUsd || 0) + (o.tipUsd || 0)
   const rail = d.pilihan.jalur.map(j => ({ k: j, v: bulanIni.filter(o => (o.jalurBayar ?? 'Lainnya') === j).reduce((s, o) => s + masukOrder(o), 0) }))
   const perAkun = d.pilihan.akun.map(a => ({ k: a.nama, sub: a.platform, v: d.order.filter(o => o.bulanIni && o.akunId === a.id).reduce((s, o) => s + masukOrder(o), 0) }))
   const hitungProgres = (arr, p) => arr.filter(o => o.progres === p).length
@@ -84,20 +83,20 @@ function TabInbox({ d, studioId, akunPilih, aksi }) {
     e.preventDefault()
     const body = form === 'inbox'
       ? { studioId, ...f, akunId: f.akunId || null }
-      : { studioId, ...f, realUsd: Number(f.realUsd), netoUsd: f.netoUsd === '' ? null : Number(f.netoUsd), kurs: Number(f.kurs), ...(f.oleh === 'freelance' ? { talent1Id: '', talent2Id: '', freelance: f.freelance.filter(x => x.nama.trim()).map(x => ({ nama: x.nama.trim(), peran: x.peran, fee: x.fee === '' ? null : Number(x.fee) })) } : { freelance: [] }) }
+      : { studioId, ...f, realUsd: Number(f.realUsd), kurs: Number(f.kurs), ...(f.oleh === 'freelance' ? { talent1Id: '', talent2Id: '', freelance: f.freelance.filter(x => x.nama.trim()).map(x => ({ nama: x.nama.trim(), peran: x.peran, fee: x.fee === '' ? null : Number(x.fee) })) } : { freelance: [] }) }
     aksi(() => api(form === 'inbox' ? `${A}/inbox` : `${A}/order`, { method: 'POST', body }), () => setForm(null))
   }
   const ubahOrder = (o, body) => aksi(() => api(`${A}/order/${o.id}`, { method: 'PATCH', body }))
   // Ubah data dasar order (3 Des 2026): tanggal, akun, klien, produk, talent tim, nilai, kurs
   const [ubahId, setUbahId] = useState(null), [u, setU] = useState({})
-  const bukaUbah = (o) => { setUbahId(o.id); setU({ tanggal: String(o.tanggal).slice(0, 10), akunId: o.akunId ?? '', klien: o.klien, produk: o.produk ?? '', talent1Id: o.talent[0]?.id ?? '', talent2Id: o.talent[1]?.id ?? '', realUsd: String(o.realUsd ?? ''), netoUsd: o.netoUsd == null ? '' : String(o.netoUsd), kurs: String(o.kurs ?? ''), flLama: o.freelance ?? [], flLepas: [], flTambah: [] }); setTimeout(() => document.getElementById('ds-ubah')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 50) }
+  const bukaUbah = (o) => { setUbahId(o.id); setU({ tanggal: String(o.tanggal).slice(0, 10), akunId: o.akunId ?? '', klien: o.klien, produk: o.produk ?? '', talent1Id: o.talent[0]?.id ?? '', talent2Id: o.talent[1]?.id ?? '', realUsd: String(o.realUsd ?? ''), kurs: String(o.kurs ?? ''), flLama: o.freelance ?? [], flLepas: [], flTambah: [] }); setTimeout(() => document.getElementById('ds-ubah')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 50) }
   const ubahU = (k) => (e) => setU({ ...u, [k]: e.target.value })
   const flAktif = (u.flLama ?? []).filter(x => !(u.flLepas ?? []).includes(x.assignmentId)).length + (u.flTambah ?? []).filter(x => x.nama.trim()).length
   const ubahFlU = (i, k) => (e) => setU({ ...u, flTambah: u.flTambah.map((x, j) => (j === i ? { ...x, [k]: e.target.value } : x)) })
   const simpanUbah = (e) => {
     e.preventDefault()
     const { flLama, flLepas, flTambah, ...isi } = u
-    aksi(() => api(`${A}/order/${ubahId}`, { method: 'PATCH', body: { ...isi, realUsd: Number(u.realUsd), netoUsd: u.netoUsd === '' ? null : Number(u.netoUsd), kurs: Number(u.kurs), freelanceLepas: flLepas, freelanceTambah: flTambah.filter(x => x.nama.trim()).map(x => ({ nama: x.nama.trim(), peran: x.peran, fee: x.fee === '' ? null : Number(x.fee) })) } }), () => setUbahId(null))
+    aksi(() => api(`${A}/order/${ubahId}`, { method: 'PATCH', body: { ...isi, realUsd: Number(u.realUsd), kurs: Number(u.kurs), freelanceLepas: flLepas, freelanceTambah: flTambah.filter(x => x.nama.trim()).map(x => ({ nama: x.nama.trim(), peran: x.peran, fee: x.fee === '' ? null : Number(x.fee) })) } }), () => setUbahId(null))
   }
   const angkaBlur = (o, k) => (e) => { const v = e.target.value; if (String(v) !== String(o[k] || '')) ubahOrder(o, { [k]: v === '' ? null : Number(v) }) }
   const rpKira = f.realUsd && f.kurs ? Number(f.realUsd) * Number(f.kurs) : null
@@ -226,7 +225,6 @@ function TabInbox({ d, studioId, akunPilih, aksi }) {
               </>}
               <label>Deadline<input type="date" value={f.deadline} onChange={ubah('deadline')} /></label>
               <label>Nilai order ($)<input type="number" min="0.01" step="0.01" value={f.realUsd} onChange={ubah('realUsd')} required /></label>
-              <label>Neto / uang masuk ($, opsional)<input type="number" min="0" step="0.01" value={f.netoUsd} onChange={ubah('netoUsd')} placeholder="mis. setelah dipotong PayPal" /></label>
               <label>Kurs (Rp per 1 USD)<input type="number" min="1000" max="100000" step="1" value={f.kurs} onChange={ubah('kurs')} required /></label>
               <label>Status<select value={f.progres} onChange={ubah('progres')}>{d.pilihan.progres.map(p => <option key={p} value={p}>{LABEL_PROGRES[p]} ({ARTI_PROGRES[p]})</option>)}</select></label>
               <label>Jalur bayar<select value={f.jalurBayar} onChange={ubah('jalurBayar')}>{d.pilihan.jalur.map(j => <option key={j}>{j}</option>)}</select></label>
@@ -249,7 +247,7 @@ function TabInbox({ d, studioId, akunPilih, aksi }) {
               </div>
             )}
             <label className="ds-centang"><input type="checkbox" checked={f.lunas} onChange={ubah('lunas')} /> Klien sudah bayar lunas</label>
-            <div className="redup kecil">{rpKira ? `≈ ${formatRp(rpKira)}. ` : ''}Kurs dipakai untuk gaji dan laporan dalam Rupiah; isian bawaan = kurs order terakhir. Neto diisi kalau uang yang masuk sudah dipotong platform atau pajak. Kalau diisi, omset bersih, bonus, dan komisi memakai angka neto.</div>
+            <div className="redup kecil">{rpKira ? `≈ ${formatRp(rpKira)}. ` : ''}Kurs dipakai untuk gaji dan laporan dalam Rupiah; isian bawaan = kurs order terakhir.</div>
             <div className="modal-aksi"><button type="button" className="btn" onClick={() => setForm(null)}>Batal</button><button className="btn utama">Simpan</button></div>
           </form>
         )}
@@ -264,7 +262,6 @@ function TabInbox({ d, studioId, akunPilih, aksi }) {
               <label>Talent 1 (tim)<select value={u.talent1Id} onChange={ubahU('talent1Id')} required={!flAktif}><option value="">{flAktif ? '— tidak ada (dikerjakan freelance) —' : '— pilih —'}</option>{d.pilihan.anggota.map(a => <option key={a.id} value={a.id}>{a.nama}</option>)}</select></label>
               <label>Talent 2 (opsional)<select value={u.talent2Id} onChange={ubahU('talent2Id')}><option value="">—</option>{d.pilihan.anggota.filter(a => a.id !== u.talent1Id).map(a => <option key={a.id} value={a.id}>{a.nama}</option>)}</select></label>
               <label>Nilai order ($)<input type="number" min="0.01" step="0.01" value={u.realUsd} onChange={ubahU('realUsd')} required /></label>
-              <label>Neto / uang masuk ($, opsional)<input type="number" min="0" step="0.01" value={u.netoUsd} onChange={ubahU('netoUsd')} placeholder="kosong = sama dengan nilai order" /></label>
               <label>Kurs (Rp per 1 USD)<input type="number" min="1000" max="100000" step="1" value={u.kurs} onChange={ubahU('kurs')} required /></label>
             </div>
             <div className="ds-fl-daftar">
@@ -301,7 +298,7 @@ function TabInbox({ d, studioId, akunPilih, aksi }) {
                 : (o.executor ?? '—')}</Sel>
               <Sel l="Talent">{[...o.talent.map(t => t.nama), ...(o.freelance ?? []).map(x => `${x.nama} (freelance)`)].join(' & ') || '—'}</Sel>
               <Sel l="Deadline">{d.bolehUbah ? <input type="date" value={o.deadline ? String(o.deadline).slice(0, 10) : ''} onChange={e => ubahOrder(o, { deadline: e.target.value || null })} /> : tgl(o.deadline)}</Sel>
-              <Sel l="Nilai" kanan>{usd(o.realUsd)}{o.netoUsd != null && <div style={{ fontSize: 12, fontWeight: 600 }}>neto {usd(o.netoUsd)}</div>}<div className="redup kecil">{formatRp(o.nilaiRp)}</div></Sel>
+              <Sel l="Nilai" kanan>{usd(o.realUsd)}<div className="redup kecil">{formatRp(o.nilaiRp)}</div></Sel>
               <Sel l="Status">{d.bolehUbah
                 ? <select value={o.progres} onChange={e => ubahOrder(o, { progres: e.target.value })}>{d.pilihan.progres.map(p => <option key={p} value={p}>{LABEL_PROGRES[p]}</option>)}</select>
                 : <span className={`lencana ${KELAS_PROGRES[o.progres]}`}>{LABEL_PROGRES[o.progres]}</span>}</Sel>
