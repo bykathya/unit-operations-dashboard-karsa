@@ -65,9 +65,9 @@ export default function TimKartu({ studioId }) {
       <p className="redup" style={{ marginTop: 0 }}>Klik kartu untuk melihat bio. Bio diisi di Profil saya.</p>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(170px, 1fr))', gap: 14 }}>
         {d.anggota.map(x => (
-          <button key={x.userId} onClick={() => setBuka(x.userId)} style={{ textAlign: 'left', padding: 0, background: 'var(--bg-card)', border: '1.5px solid var(--line)', borderRadius: 'var(--radius)', overflow: 'hidden', color: 'var(--text)', cursor: 'pointer', font: 'inherit' }}>
+          <button key={x.userId} onClick={() => setBuka(x.userId)} style={{ textAlign: 'left', padding: 0, background: 'var(--bg-card)', border: '1.5px solid var(--line)', borderRadius: 'var(--radius)', overflow: 'hidden', color: 'var(--text)', cursor: 'pointer', font: 'inherit', display: 'flex', flexDirection: 'column', justifyContent: 'flex-start', alignItems: 'stretch' }}>
             <Foto a={x} />
-            <div style={{ padding: '10px 12px' }}>
+            <div style={{ padding: '10px 12px', flex: 1 }}>
               <b style={{ fontFamily: 'var(--font-judul)' }}>{x.nama}</b>
               <div className="redup kecil">{x.peran}{x.saya ? ' · kamu' : ''}</div>
             </div>
