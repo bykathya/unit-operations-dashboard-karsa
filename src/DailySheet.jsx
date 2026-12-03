@@ -367,7 +367,7 @@ function TabPerforma({ studioId, bulanKunci }) {
           {d.admin.map(o => (
             <tr key={o.userId}>
               <Sel l="Nama admin"><b>{o.nama}</b></Sel>
-              <Sel l="Akun">{dis ? (d.akun.find(a => a.id === o.akunId)?.nama ?? '—') : <select defaultValue={o.akunId ?? ''} onChange={simpanOrang(o, 'ADMIN', 'akunId')}><option value="">— pilih akun —</option>{d.akun.map(a => <option key={a.id} value={a.id}>{a.nama}</option>)}</select>}</Sel>
+              <Sel l="Akun">{o.akunIds ? <span title="Akun yang dipegang, diatur di menu Tim › Admin market">{o.akunIds.map(id => d.akun.find(a => a.id === id)?.nama ?? '—').join(' + ')}</span> : dis ? (d.akun.find(a => a.id === o.akunId)?.nama ?? '—') : <select defaultValue={o.akunId ?? ''} onChange={simpanOrang(o, 'ADMIN', 'akunId')}><option value="">— pilih akun —</option>{d.akun.map(a => <option key={a.id} value={a.id}>{a.nama}</option>)}</select>}</Sel>
               <Sel l="Pendapatan" kanan>{usd(o.pendapatanUsd)}<div className="redup kecil">{formatRp(o.pendapatanUsd * kursRp)}</div></Sel>
               <Sel l="Target ($)" kanan>{inAngka(o, 'ADMIN', 'targetUsd')}</Sel>
               <Sel l="Persentase (%)" kanan><b title="Otomatis: target orang ini ÷ total target semua admin">{Number(o.persen || 0).toLocaleString('id-ID', { maximumFractionDigits: 1 })}%</b></Sel>
