@@ -24,6 +24,12 @@ function Kalender() {
     e.preventDefault(); setGalat('')
     try { await api('/api/circle/kalender/acara', { method: 'POST', body: { judul: f.judul, tanggal: f.tanggal, mulai: f.mulai || undefined, lokasi: f.lokasi || undefined, seharian: !f.mulai } }); setForm(false); setF({ judul: '', tanggal: '', mulai: '', lokasi: '' }); muat() } catch (er) { setGalat(er.message) }
   }
+  // Hapus acara circle langsung dari sini (3 Des 2026); event dari web pusat dihapus di Info & Dokumen web pusat
+  const hapus = async (a) => {
+    if (!window.confirm(`Hapus acara "${a.judul}"?${a.berulang ? ' Semua ulangannya ikut terhapus.' : ''}`)) return
+    setGalat('')
+    try { await api(`/api/circle/kalender/acara/${a.id}`, { method: 'DELETE' }); muat() } catch (er) { setGalat(er.message) }
+  }
   const warnaAcara = (a) => (a.dariPusat ? 'var(--pink-candy)' : 'var(--accent)')
   return (
     <div className="kal-wrap">
@@ -69,7 +75,8 @@ function Kalender() {
               {terpilih.acara.map(a => (
                 <div key={a.id} className="ev"><span className="pita-ev" style={{ background: warnaAcara(a) }} />
                   <div><small>{[a.dariPusat ? 'Event dari web pusat' : 'Acara circle', a.mulai, a.berulang ? 'berulang' : null].filter(Boolean).join(' · ')}</small><b>{a.judul}</b>
-                    {a.lokasi && (/^https?:\/\//.test(a.lokasi) ? <small><a href={a.lokasi} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--text)', fontWeight: 600 }}>Buka tautan →</a></small> : <small>📍 {a.lokasi}</small>)}</div></div>
+                    {a.lokasi && (/^https?:\/\//.test(a.lokasi) ? <small><a href={a.lokasi} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--text)', fontWeight: 600 }}>Buka tautan →</a></small> : <small>📍 {a.lokasi}</small>)}</div>
+                  {d.bisaKelola && !a.dariPusat && <button type="button" className="btn kecil" style={{ marginLeft: 'auto', alignSelf: 'flex-start' }} onClick={() => hapus(a)}>Hapus</button>}</div>
               ))}
             </>
           )}
