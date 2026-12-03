@@ -421,5 +421,6 @@ main th { font-size: 12.5px; border-bottom: 1.5px solid var(--line); }
 main td { font-size: 14.5px; padding: 11px 10px; }
 main input:not([type=checkbox]):not([type=radio]), main select, main textarea { border-radius: 14px; border: 1.5px solid var(--line); }
 /* Order dikerjakan freelance (3 Des 2026): daftar freelancer di form order */
-.kd .ds-fl-daftar { border: 1.5px dashed var(--line); border-radius: 14px; padding: 12px; margin-bottom: 12px; display: grid; gap: 8px; }
+.kd .ds-fl-daftar { border: 1.5px dashed var(--line); border-radius: 14px; padding: 12px; margin-bottom: 12px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.kd .ds-fl-daftar > button { justify-self: start; }
 .kd .ds-fl-daftar .dua { margin-bottom: 0; }
