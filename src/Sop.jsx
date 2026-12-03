@@ -13,6 +13,9 @@ export default function Sop({ studioId }) {
   const [d, setD] = useState(null), [galat, setGalat] = useState(''), [kat, setKat] = useState('ADMIN'), [cari, setCari] = useState(''), [form, setForm] = useState(null), [buka, setBuka] = useState({})
   const muat = useCallback(() => api(`/api/circle/sop?studioId=${studioId}`).then(setD).catch(e => setGalat(e.message)), [studioId])
   useEffect(() => { muat() }, [muat])
+  // Form ada di atas daftar: saat Ubah/Tambah diklik, halaman digulir ke form supaya terlihat (3 Des 2026, "klik ubah gamau gerak")
+  const adaForm = !!form, idForm = form?.id
+  useEffect(() => { if (adaForm) document.getElementById('sop-form')?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }, [adaForm, idForm])
   if (!d) return <div className="redup">{galat || 'Memuat…'}</div>
   const tampil = d.daftar.filter(p => p.kategori === kat && (!cari || `${p.judul} ${p.ket ?? ''} ${p.poin ?? ''} ${p.tag ?? ''}`.toLowerCase().includes(cari.toLowerCase())))
   const simpan = async (e) => {
@@ -40,7 +43,7 @@ export default function Sop({ studioId }) {
         ))}
       </div>
       {form && (
-        <form className="kartu" style={{ padding: 22, marginTop: 16 }} onSubmit={simpan}>
+        <form id="sop-form" className="kartu" style={{ padding: 22, marginTop: 16, scrollMarginTop: 16 }} onSubmit={simpan}>
           <h3 style={{ margin: '0 0 12px' }}>{form.id ? 'Ubah panduan' : 'Panduan baru'}</h3>
           <div className="dua">
             <label>Bagian<select value={form.kategori} onChange={e => setForm({ ...form, kategori: e.target.value })}>{KATEGORI.map(([k, j]) => <option key={k} value={k}>{j}</option>)}</select></label>
