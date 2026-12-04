@@ -294,7 +294,11 @@ function TabInbox({ d, studioId, akunPilih, aksi }) {
         <Tabel kolom={[['Klien & produk'], ['Akun'], ['Executor'], ['Talent'], ['Deadline'], ['Nilai', 1], ['Status'], ['DP ($)', 1], ['Tip ($)', 1], ['Bayar']]} lebar={1040} jumlah={order.length} kosong='Belum ada order. Klik "+ Tambah order".'>
           {order.map(o => (
             <tr key={o.id}>
-              <Sel l="Klien & produk"><b>{o.klien}</b><div className="redup kecil">{o.produk} · {tgl(o.tanggal)}</div>{d.bolehUbah && <button type="button" className="btn kecil" style={{ marginTop: 4 }} onClick={() => bukaUbah(o)}>✎ Ubah</button>}</Sel>
+              <Sel l="Klien & produk"><b>{o.klien}</b><div className="redup kecil">{o.produk} · {tgl(o.tanggal)}</div>{d.bolehUbah && <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 4 }}>
+                <button type="button" className="btn kecil" onClick={() => bukaUbah(o)}>✎ Ubah</button>
+                {/* Hapus order salah input (4 Des 2026): status BATAL, hilang dari Daily Sheet & omset; server menolak bila fee freelance sudah dibayar */}
+                <button type="button" className="btn kecil" onClick={() => { if (window.confirm(`Hapus order ${o.klien}${o.produk ? ` (${o.produk})` : ''}? Order hilang dari Daily Sheet dan tidak dihitung di omset.`)) aksi(() => api(`/api/circle/orders/${o.id}/batal`, { method: 'POST', body: { alasan: 'Dihapus dari Daily Sheet' } })) }}>🗑 Hapus</button>
+              </div>}</Sel>
               <Sel l="Akun">{o.akun}</Sel>
               <Sel l="Executor">{d.bolehUbah
                 ? <select value={o.executorId ?? ''} onChange={e => ubahOrder(o, { executorId: e.target.value || null })}><option value="">—</option>{d.pilihan.anggota.map(a => <option key={a.id} value={a.id}>{a.nama}</option>)}</select>
