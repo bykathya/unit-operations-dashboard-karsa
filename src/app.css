@@ -389,6 +389,7 @@ input:focus, select:focus, textarea:focus { border-color: var(--line); outline: 
 .ds-gulir { overflow-x: auto; -webkit-overflow-scrolling: touch; }
 .ds-tabel select, .ds-tabel input[type="date"] { padding: 4px 6px; font-size: 12.5px; max-width: 150px; }
 .ds-angka { width: 80px; padding: 4px 6px; text-align: right; }
+.ds-tgl { width: 140px; padding: 4px 6px; margin-left: 4px; }
 .ds-jalur { display: block; margin-top: 4px; }
 .btn.ds-lunas { background: var(--green-subtle); color: var(--green); border-color: var(--green); }
 @media (max-width: 760px) {
