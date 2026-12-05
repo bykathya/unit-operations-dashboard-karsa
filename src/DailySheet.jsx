@@ -18,7 +18,7 @@ const KELAS_PROGRES = { WAITLIST: '', WIP: 'bayar-dp', REVISI: 'revisi', DONE: '
 const LABEL_INBOX = { TANYA: 'Tanya-tanya', DEAL: 'Deal', BATAL: 'Batal' }
 const WARNA = ['var(--accent)', 'var(--pink)', 'var(--amber)', 'var(--cyan)', 'var(--green)', 'var(--text-muted)']
 // Minggu ke berapa dalam bulan (W1 = tanggal 1–7, dst.)
-const mingguKe = (t) => `W${Math.min(5, Math.ceil(Number(String(new Date(t).toISOString()).slice(8, 10)) / 7))}`
+const mingguKe = (t) => `W${Math.min(4, Math.ceil(Number(String(new Date(t).toISOString()).slice(8, 10)) / 7))}`
 
 // Tabel yang di HP tampil sebagai kartu (label kolom dari judulnya)
 // Akun yang dipegang admin (3 Des 2026): boleh lebih dari satu; komisi dihitung dari jumlah pendapatan semua akun yang dicentang.
