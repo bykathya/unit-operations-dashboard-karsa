@@ -57,8 +57,10 @@ function Batang({ data }) {
 
 function TabInbox({ d, studioId, akunPilih, aksi }) {
   const [form, setForm] = useState(null)
-  const awalInbox = { tanggal: hariIniLokal(), akunId: akunPilih ?? '', klien: '', produk: '', agreedUsd: '', realUsd: '', status: 'TANYA', jalurBayar: d.pilihan.jalur[0] }
-  const awalOrder = { tanggal: hariIniLokal(), akunId: akunPilih ?? '', klien: '', produk: '', executorId: '', talent1Id: '', talent2Id: '', oleh: 'tim', freelance: [{ nama: '', peran: '', fee: '' }], deadline: '', realUsd: '', kurs: String(d.pilihan.kursBawaan), progres: 'WIP', partialUsd: '', tipUsd: '', jalurBayar: d.pilihan.jalur[0], lunas: false }
+  // Tanggal bawaan ikut bulan yang sedang dibuka (5 Des 2026): buka November → tanggal 1 November, bukan hari ini (Desember)
+  const tglBawaan = String(hariIniLokal()).slice(0, 7) === d.bulanKunci ? hariIniLokal() : `${d.bulanKunci}-01`
+  const awalInbox = { tanggal: tglBawaan, akunId: akunPilih ?? '', klien: '', produk: '', agreedUsd: '', realUsd: '', status: 'TANYA', jalurBayar: d.pilihan.jalur[0] }
+  const awalOrder = { tanggal: tglBawaan, akunId: akunPilih ?? '', klien: '', produk: '', executorId: '', talent1Id: '', talent2Id: '', oleh: 'tim', freelance: [{ nama: '', peran: '', fee: '' }], deadline: '', realUsd: '', kurs: String(d.pilihan.kursBawaan), progres: 'WIP', partialUsd: '', tipUsd: '', jalurBayar: d.pilihan.jalur[0], lunas: false }
   const [f, setF] = useState(awalInbox)
   const buka = (jenis) => { setF(jenis === 'inbox' ? awalInbox : awalOrder); setForm(jenis) }
   const ubah = (k) => (e) => setF({ ...f, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value })
@@ -194,7 +196,9 @@ function TabInbox({ d, studioId, akunPilih, aksi }) {
         <Tabel kolom={[['Minggu'], ['Akun'], ['Klien'], ['Produk'], ['Disepakati', 1], ['Dibayar', 1], ['Status'], ['Jalur bayar'], ...(d.bolehUbah ? [['']] : [])]} jumlah={inbox.length} kosong='Belum ada inbox bulan ini. Klik "+ Tambah inbox" untuk mencatat chat masuk.'>
           {inbox.map(x => (
             <tr key={x.id}>
-              <Sel l="Minggu">{mingguKe(x.tanggal)} <small className="redup">{tgl(x.tanggal)}</small></Sel><Sel l="Akun">{x.akun}</Sel><Sel l="Klien">{x.klien}</Sel><Sel l="Produk">{x.produk ?? '—'}</Sel>
+              <Sel l="Minggu">{mingguKe(x.tanggal)} {d.bolehUbah
+                ? <input type="date" className="ds-tgl" aria-label="Tanggal inbox" defaultValue={String(x.tanggal).slice(0, 10)} onBlur={e => { if (e.target.value && e.target.value !== String(x.tanggal).slice(0, 10)) aksi(() => api(`${A}/inbox/${x.id}`, { method: 'PATCH', body: { tanggal: e.target.value } })) }} />
+                : <small className="redup">{tgl(x.tanggal)}</small>}</Sel><Sel l="Akun">{x.akun}</Sel><Sel l="Klien">{x.klien}</Sel><Sel l="Produk">{x.produk ?? '—'}</Sel>
               <Sel l="Disepakati" kanan>{x.agreedUsd == null ? '—' : usd(x.agreedUsd)}</Sel><Sel l="Dibayar" kanan>{x.realUsd == null ? '—' : usd(x.realUsd)}</Sel>
               <Sel l="Status">{d.bolehUbah
                 ? <select value={x.status} onChange={e => aksi(() => api(`${A}/inbox/${x.id}`, { method: 'PATCH', body: { status: e.target.value } }))}>{d.pilihan.statusInbox.map(s => <option key={s} value={s}>{LABEL_INBOX[s]}</option>)}</select>
