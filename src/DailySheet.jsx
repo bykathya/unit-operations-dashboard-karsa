@@ -310,10 +310,10 @@ function TabInbox({ d, studioId, akunPilih, aksi }) {
         <Tabel kolom={[['Klien & produk'], ['Akun'], ['Executor'], ['Talent'], ['Deadline'], ['Nilai', 1], ['Status'], ['DP ($)', 1], ['Tip ($)', 1], ['Bayar']]} lebar={1040} jumlah={order.length} kosong='Belum ada order. Klik "+ Tambah order".'>
           {bagianAkun(order, o => o.platform).map(o => o.__judul ? <JudulBagian key={o.__judul} t={o.__judul} n={10} /> : (
             <tr key={o.id}>
-              <Sel l="Klien & produk"><b>{o.klien}</b><div className="redup kecil">{o.produk} · {tgl(o.tanggal)}</div>{d.bolehUbah && <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 4 }}>
-                <button type="button" className="btn kecil" onClick={() => bukaUbah(o)}>✎ Ubah</button>
+              <Sel l="Klien & produk"><b>{o.klien}</b><div className="redup kecil">{o.produk} · {tgl(o.tanggal)}</div>{d.bolehUbah && <div style={{ display: 'flex', gap: 6, marginTop: 6 }}>
+                <button type="button" className="ds-ikon" title="Ubah order" aria-label={`Ubah order ${o.klien}`} onClick={() => bukaUbah(o)}>✎</button>
                 {/* Hapus order salah input (4 Des 2026): status BATAL, hilang dari Daily Sheet & omset; server menolak bila fee freelance sudah dibayar */}
-                <button type="button" className="btn kecil" onClick={() => { if (window.confirm(`Hapus order ${o.klien}${o.produk ? ` (${o.produk})` : ''}? Order hilang dari Daily Sheet dan tidak dihitung di omset.`)) aksi(() => api(`/api/circle/orders/${o.id}/batal`, { method: 'POST', body: { alasan: 'Dihapus dari Daily Sheet' } })) }}>🗑 Hapus</button>
+                <button type="button" className="ds-ikon bahaya" title="Hapus order" aria-label={`Hapus order ${o.klien}`} onClick={() => { if (window.confirm(`Hapus order ${o.klien}${o.produk ? ` (${o.produk})` : ''}? Order hilang dari Daily Sheet dan tidak dihitung di omset.`)) aksi(() => api(`/api/circle/orders/${o.id}/batal`, { method: 'POST', body: { alasan: 'Dihapus dari Daily Sheet' } })) }}>🗑</button>
               </div>}</Sel>
               <Sel l="Akun">{o.akun}</Sel>
               <Sel l="Executor">{d.bolehUbah

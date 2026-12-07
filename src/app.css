@@ -450,3 +450,7 @@ input:focus, select:focus, textarea:focus { border-color: var(--line); outline: 
 .sisi-bawah .btn.kecil { width: 100%; }
 /* Judul bagian Market / PH-Komunitas di tabel Daily Sheet (7 Des 2026) */
 .ds-tabel tr.ds-bagian td { background: var(--accent); color: #151515; font-weight: 700; font-size: 13px; padding: 8px 12px; border-top: 2px solid var(--line, var(--border)); }
+/* Tombol ikon Ubah/Hapus di Order Progress (7 Des 2026): bulat kecil, keterangan muncul saat disorot */
+.ds-ikon { width: 32px; height: 32px; min-height: 32px; padding: 0; border-radius: 50%; border: 1.5px solid var(--line, var(--border)); background: var(--bg-card); color: var(--text); font-size: 14px; line-height: 1; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
+.ds-ikon:hover { background: var(--accent); color: #151515; }
+.ds-ikon.bahaya:hover { background: var(--red-subtle); border-color: var(--red); }
