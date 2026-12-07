@@ -450,7 +450,16 @@ input:focus, select:focus, textarea:focus { border-color: var(--line); outline: 
 .sisi-bawah .btn.kecil { width: 100%; }
 /* Judul bagian Market / PH-Komunitas di tabel Daily Sheet (7 Des 2026) */
 .ds-tabel tr.ds-bagian td { background: var(--accent); color: #151515; font-weight: 700; font-size: 13px; padding: 8px 12px; border-top: 2px solid var(--line, var(--border)); }
-/* Tombol ikon Ubah/Hapus di Order Progress (7 Des 2026): bulat kecil, keterangan muncul saat disorot */
-.ds-ikon { width: 32px; height: 32px; min-height: 32px; padding: 0; border-radius: 50%; border: 1.5px solid var(--line, var(--border)); background: var(--bg-card); color: var(--text); font-size: 14px; line-height: 1; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
-.ds-ikon:hover { background: var(--accent); color: #151515; }
-.ds-ikon.bahaya:hover { background: var(--red-subtle); border-color: var(--red); }
+/* Order Progress (7 Des 2026): klik baris order → bilah aksi Ubah / Hapus di bawahnya */
+.ds-baris-pilih { cursor: pointer; transition: background .15s; }
+.ds-baris-pilih:hover td { background: var(--bg-hover, rgba(0,0,0,.025)); }
+.ds-baris-pilih.dipilih td { background: var(--bg-hover, rgba(0,0,0,.04)); }
+.ds-baris-pilih.dipilih td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
+.ds-tabel tr.ds-aksi-baris td { padding: 0 12px 12px; border-top: 0; background: var(--bg-hover, rgba(0,0,0,.04)); }
+.ds-aksi { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-radius: 999px; background: var(--bg-card); border: 1px solid var(--border); }
+.ds-aksi-nama { flex: 1; min-width: 0; font-size: 13px; color: var(--text-secondary, var(--text-muted)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ds-aksi-btn { border: 0; background: transparent; font: inherit; font-size: 13px; font-weight: 600; letter-spacing: .01em; color: var(--text); padding: 6px 14px; border-radius: 999px; cursor: pointer; }
+.ds-aksi-btn:hover { background: var(--accent); color: #151515; }
+.ds-aksi-btn.hapus { color: var(--red); }
+.ds-aksi-btn.hapus:hover { background: var(--red-subtle); color: var(--red); }
+.ds-aksi-tutup { border: 0; background: transparent; font-size: 18px; line-height: 1; color: var(--text-muted); cursor: pointer; padding: 4px 8px; }
