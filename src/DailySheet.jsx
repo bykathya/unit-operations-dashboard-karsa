@@ -125,7 +125,8 @@ function TabInbox({ d, studioId, akunPilih, aksi }) {
       : api('/api/circle/kaizen/target', { method: 'PUT', body: { studioId, tahun: t.tahun, bulan: t.bulan, targetUsd: v } }))
   }
   const totalRail = rail.reduce((s, x) => s + x.v, 0), totalAkun = perAkun.reduce((s, x) => s + x.v, 0)
-  const WARNA_AKUN = ['var(--accent)', 'var(--pink-candy)', 'var(--kd-kuning)', '#111111', '#ffffff']
+  // Warna akun: tanpa putih (7 Des 2026: akun ke-5 berwarna putih sehingga donat tampak kosong)
+  const WARNA_AKUN = ['var(--accent)', 'var(--pink-candy)', 'var(--kd-biru)', 'var(--kd-oranye)', 'var(--kd-ungu)', 'var(--kd-kuning)', '#111111']
   let sudut = 0
   const donat = totalAkun > 0 ? `conic-gradient(${perAkun.map((x, i) => { const a = sudut; sudut += (x.v / totalAkun) * 360; return `${WARNA_AKUN[i % WARNA_AKUN.length]} ${a}deg ${sudut}deg` }).join(', ')})` : 'var(--track)'
   const pipa = [['WIP', 'var(--pink-candy)'], ['REVISI', 'var(--kd-kuning)'], ['WAITLIST', 'var(--bg-card)'], ['DONE', 'var(--accent)']]
