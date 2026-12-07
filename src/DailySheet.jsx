@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { Fragment, useCallback, useEffect, useMemo, useState } from 'react'
 import { api } from './api'
 import { hariIniLokal, NAMA_BULAN, bulanSekarang, geserBulan } from './api-util'
 import { formatRp } from './format'
@@ -102,6 +102,8 @@ function TabInbox({ d, studioId, akunPilih, aksi }) {
   const ubahOrder = (o, body) => aksi(() => api(`${A}/order/${o.id}`, { method: 'PATCH', body }))
   // Ubah data dasar order (3 Des 2026): tanggal, akun, klien, produk, talent tim, nilai, kurs
   const [ubahId, setUbahId] = useState(null), [u, setU] = useState({})
+  // Klik baris order → muncul bilah aksi Ubah / Hapus di bawahnya (7 Des 2026, permintaan Kepala Circle: tabel lebih rapi)
+  const [pilihOrder, setPilihOrder] = useState(null)
   const bukaUbah = (o) => { setUbahId(o.id); setU({ tanggal: String(o.tanggal).slice(0, 10), akunId: o.akunId ?? '', klien: o.klien, produk: o.produk ?? '', talent1Id: o.talent[0]?.id ?? '', talent2Id: o.talent[1]?.id ?? '', realUsd: String(o.realUsd ?? ''), kurs: String(o.kurs ?? ''), flLama: (o.freelance ?? []).map(x => ({ ...x, feeIsi: x.fee == null ? '' : String(x.fee), peranIsi: x.peran ?? '' })), flLepas: [], flTambah: [] }); setTimeout(() => document.getElementById('ds-ubah')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 50) }
   const ubahU = (k) => (e) => setU({ ...u, [k]: e.target.value })
   const flAktif = (u.flLama ?? []).filter(x => !(u.flLepas ?? []).includes(x.assignmentId)).length + (u.flTambah ?? []).filter(x => x.nama.trim()).length
@@ -308,13 +310,10 @@ function TabInbox({ d, studioId, akunPilih, aksi }) {
           </form>
         )}
         <Tabel kolom={[['Klien & produk'], ['Akun'], ['Executor'], ['Talent'], ['Deadline'], ['Nilai', 1], ['Status'], ['DP ($)', 1], ['Tip ($)', 1], ['Bayar']]} lebar={1040} jumlah={order.length} kosong='Belum ada order. Klik "+ Tambah order".'>
-          {bagianAkun(order, o => o.platform).map(o => o.__judul ? <JudulBagian key={o.__judul} t={o.__judul} n={10} /> : (
-            <tr key={o.id}>
-              <Sel l="Klien & produk"><b>{o.klien}</b><div className="redup kecil">{o.produk} · {tgl(o.tanggal)}</div>{d.bolehUbah && <div style={{ display: 'flex', gap: 6, marginTop: 6 }}>
-                <button type="button" className="ds-ikon" title="Ubah order" aria-label={`Ubah order ${o.klien}`} onClick={() => bukaUbah(o)}>✎</button>
-                {/* Hapus order salah input (4 Des 2026): status BATAL, hilang dari Daily Sheet & omset; server menolak bila fee freelance sudah dibayar */}
-                <button type="button" className="ds-ikon bahaya" title="Hapus order" aria-label={`Hapus order ${o.klien}`} onClick={() => { if (window.confirm(`Hapus order ${o.klien}${o.produk ? ` (${o.produk})` : ''}? Order hilang dari Daily Sheet dan tidak dihitung di omset.`)) aksi(() => api(`/api/circle/orders/${o.id}/batal`, { method: 'POST', body: { alasan: 'Dihapus dari Daily Sheet' } })) }}>🗑</button>
-              </div>}</Sel>
+          {bagianAkun(order, o => o.platform).map(o => o.__judul ? <JudulBagian key={o.__judul} t={o.__judul} n={10} /> : (<Fragment key={o.id}>
+            <tr className={d.bolehUbah ? `ds-baris-pilih${pilihOrder === o.id ? ' dipilih' : ''}` : undefined}
+              onClick={d.bolehUbah ? (e => { if (!e.target.closest('button, select, input, a, label')) setPilihOrder(p => (p === o.id ? null : o.id)) }) : undefined}>
+              <Sel l="Klien & produk"><b>{o.klien}</b><div className="redup kecil">{o.produk} · {tgl(o.tanggal)}</div></Sel>
               <Sel l="Akun">{o.akun}</Sel>
               <Sel l="Executor">{d.bolehUbah
                 ? <select value={o.executorId ?? ''} onChange={e => ubahOrder(o, { executorId: e.target.value || null })}><option value="">—</option>{d.pilihan.anggota.map(a => <option key={a.id} value={a.id}>{a.nama}</option>)}</select>
@@ -332,7 +331,18 @@ function TabInbox({ d, studioId, akunPilih, aksi }) {
                 : (o.lunas ? '✓ Lunas' : 'Belum lunas')}
                 {d.bolehUbah && <select className="ds-jalur" value={o.jalurBayar ?? ''} onChange={e => ubahOrder(o, { jalurBayar: e.target.value || null })} aria-label="Jalur bayar"><option value="">jalur bayar…</option>{d.pilihan.jalur.map(j => <option key={j}>{j}</option>)}</select>}</Sel>
             </tr>
-          ))}
+            {d.bolehUbah && pilihOrder === o.id && (
+              <tr className="ds-aksi-baris"><td colSpan={10}>
+                <div className="ds-aksi">
+                  <span className="ds-aksi-nama">{o.klien}{o.produk ? ` · ${o.produk}` : ''}</span>
+                  <button type="button" className="ds-aksi-btn" onClick={() => { setPilihOrder(null); bukaUbah(o) }}>Ubah order</button>
+                  {/* Hapus order salah input (4 Des 2026): status BATAL, hilang dari Daily Sheet & omset; server menolak bila fee freelance sudah dibayar */}
+                  <button type="button" className="ds-aksi-btn hapus" onClick={() => { if (window.confirm(`Hapus order ${o.klien}${o.produk ? ` (${o.produk})` : ''}? Order hilang dari Daily Sheet dan tidak dihitung di omset.`)) { setPilihOrder(null); aksi(() => api(`/api/circle/orders/${o.id}/batal`, { method: 'POST', body: { alasan: 'Dihapus dari Daily Sheet' } })) } }}>Hapus</button>
+                  <button type="button" className="ds-aksi-tutup" aria-label="Tutup" onClick={() => setPilihOrder(null)}>×</button>
+                </div>
+              </td></tr>
+            )}
+          </Fragment>))}
         </Tabel>
       </div>
     </>
