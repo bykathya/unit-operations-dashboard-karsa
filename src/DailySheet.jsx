@@ -28,6 +28,17 @@ function PilihAkun({ o, akun, aksi }) {
   return <div className="chips" style={{ gap: 4, marginBottom: 0 }}>{akun.map(a => <button key={a.id} type="button" className={dipilih.includes(a.id) ? 'on' : ''} style={{ padding: '0 10px', minHeight: 28, fontSize: 12 }} onClick={() => ubah(a.id)} title={dipilih.includes(a.id) ? 'Klik untuk melepas' : 'Klik kalau akun ini dia pegang'}>{dipilih.includes(a.id) ? '✓ ' : ''}{a.nama}</button>)}</div>
 }
 
+// Pisah Market vs PH/Komunitas (7 Des 2026, Kepala Circle): akun platform Komunitas (PH) & Internal dikelompokkan sendiri
+// di Inbox & Order Progress. Bila semua baris satu jenis, tabel tampil seperti biasa tanpa judul bagian.
+const PLATFORM_PH = ['Komunitas', 'Internal']
+function bagianAkun(list, platformDari) {
+  const ph = list.filter(x => PLATFORM_PH.includes(platformDari(x)))
+  if (!ph.length || ph.length === list.length) return list
+  const market = list.filter(x => !PLATFORM_PH.includes(platformDari(x)))
+  return [{ __judul: `Market (${market.length})` }, ...market, { __judul: `PH / Komunitas (${ph.length})` }, ...ph]
+}
+const JudulBagian = ({ t, n }) => <tr className="ds-bagian"><td colSpan={n}>{t}</td></tr>
+
 function Tabel({ kolom, children, kosong, jumlah, lebar }) {
   return (
     <div className="ds-gulir">
@@ -194,7 +205,7 @@ function TabInbox({ d, studioId, akunPilih, aksi }) {
           </form>
         )}
         <Tabel kolom={[['Minggu'], ['Akun'], ['Klien'], ['Produk'], ['Disepakati', 1], ['Dibayar', 1], ['Status'], ['Jalur bayar'], ...(d.bolehUbah ? [['']] : [])]} jumlah={inbox.length} kosong='Belum ada inbox bulan ini. Klik "+ Tambah inbox" untuk mencatat chat masuk.'>
-          {inbox.map(x => (
+          {bagianAkun(inbox, x => d.pilihan.akun.find(a => a.id === x.akunId)?.platform).map(x => x.__judul ? <JudulBagian key={x.__judul} t={x.__judul} n={d.bolehUbah ? 9 : 8} /> : (
             <tr key={x.id}>
               <Sel l="Minggu">{mingguKe(x.tanggal)} {d.bolehUbah
                 ? <input type="date" className="ds-tgl" aria-label="Tanggal inbox" defaultValue={String(x.tanggal).slice(0, 10)} onBlur={e => { if (e.target.value && e.target.value !== String(x.tanggal).slice(0, 10)) aksi(() => api(`${A}/inbox/${x.id}`, { method: 'PATCH', body: { tanggal: e.target.value } })) }} />
@@ -296,7 +307,7 @@ function TabInbox({ d, studioId, akunPilih, aksi }) {
           </form>
         )}
         <Tabel kolom={[['Klien & produk'], ['Akun'], ['Executor'], ['Talent'], ['Deadline'], ['Nilai', 1], ['Status'], ['DP ($)', 1], ['Tip ($)', 1], ['Bayar']]} lebar={1040} jumlah={order.length} kosong='Belum ada order. Klik "+ Tambah order".'>
-          {order.map(o => (
+          {bagianAkun(order, o => o.platform).map(o => o.__judul ? <JudulBagian key={o.__judul} t={o.__judul} n={10} /> : (
             <tr key={o.id}>
               <Sel l="Klien & produk"><b>{o.klien}</b><div className="redup kecil">{o.produk} · {tgl(o.tanggal)}</div>{d.bolehUbah && <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 4 }}>
                 <button type="button" className="btn kecil" onClick={() => bukaUbah(o)}>✎ Ubah</button>
