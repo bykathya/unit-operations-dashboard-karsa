@@ -1,6 +1,6 @@
 /* DESAIN KARSA yang disepakati (28 Nov 2026), sama dengan web pusat (management-dashboard-karsa/client/src/styles/karsa.css).
    Kelas .kd dipakai halaman yang sudah mengikuti contoh desain (desain/kerja/*.html). */
-:root { --kd-kuning: #fff3b0; --kd-spark: polygon(50% 0,58% 42%,100% 50%,58% 58%,50% 100%,42% 58%,0 50%,42% 42%); }
+:root { --kd-kuning: #fff3b0; --kd-biru: #8bd9ec; --kd-oranye: #ffb259; --kd-ungu: #b9a6ff; --kd-spark: polygon(50% 0,58% 42%,100% 50%,58% 58%,50% 100%,42% 58%,0 50%,42% 42%); }
 
 /* Kerangka: menu hitam, isi krem membulat di atas latar hitam */
 .app.kd-app { background: #111111; padding: 12px; gap: 12px; }
