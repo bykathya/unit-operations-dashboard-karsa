@@ -448,3 +448,5 @@ input:focus, select:focus, textarea:focus { border-color: var(--line); outline: 
 .cari-hasil button { text-align: left; padding: 9px 12px; border-radius: 10px; border: 0; background: transparent; color: var(--text); cursor: pointer; font: inherit; }
 .cari-hasil button.aktif { background: var(--accent); color: var(--on-accent); }
 .sisi-bawah .btn.kecil { width: 100%; }
+/* Judul bagian Market / PH-Komunitas di tabel Daily Sheet (7 Des 2026) */
+.ds-tabel tr.ds-bagian td { background: var(--accent); color: #151515; font-weight: 700; font-size: 13px; padding: 8px 12px; border-top: 2px solid var(--line, var(--border)); }
