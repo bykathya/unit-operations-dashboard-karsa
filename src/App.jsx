@@ -27,6 +27,7 @@ import InfoKalender from './InfoKalender'
 import CariMenu, { TombolCari, TombolPasang } from './CariMenu'
 import Manifest from './Manifest'
 import Sop from './Sop'
+import Kpi from './Kpi' // KPI Admin (9 Des 2026)
 import DailySheet from './DailySheet' // menggantikan Pemasukan (27 Nov 2026); Pemasukan.jsx disimpan
 import Ltk from './Ltk' // menu LTK disembunyikan 10 Nov 2026 (masukan tim: yang dicatat hanya order deal; lempar ada di produksi). Fitur & data utuh — kembalikan dengan menambah ['ltk', 'Lempar-Terima (LTK)'] ke daftar tab
 import Beranda from './Beranda'
@@ -146,7 +147,7 @@ export default function App() {
   // Tahap 5: Keuangan dan Biaya & Kas diganti Arus Kas (Tutup bulan tetap ada untuk saldo awal rekening & tutup buku).
   // Tahap 7 (30 Nov 2026): Analitik/Kinerja saya membaca alur tugas lama (selalu kosong) → diganti Order saya.
   const TAB_DISEMBUNYIKAN = ['analitik', 'penugasan', 'klien', 'updateklien', 'diskusi', 'marketing', 'tagihan', 'hadir', 'papan', 'tugas', 'laporan', 'alur', 'setoran', 'pembayaran', 'keuangan', 'kas', 'tim']
-  const daftarTab = [...daftarTab1.filter(([k]) => lihatSaja || k !== 'updateklien'), ...(saya?.atasan ? [['manajemen', 'Manajemen']] : []), ['slip', 'Slip saya'], ['ordersaya', 'Order saya'], ['kru', 'Tim'], ['manifest', 'Manifest'], ['sop', 'SOP & Aturan'], ['profil', 'Profil saya'], tabDiskusi]
+  const daftarTab = [...daftarTab1.filter(([k]) => lihatSaja || k !== 'updateklien'), ...(saya?.atasan ? [['manajemen', 'Manajemen']] : []), ['slip', 'Slip saya'], ['ordersaya', 'Order saya'], ...(studio?.kpi ? [['kpi', 'KPI Admin']] : []), ['kru', 'Tim'], ['manifest', 'Manifest'], ['sop', 'SOP & Aturan'], ['profil', 'Profil saya'], tabDiskusi]
     .filter(([k]) => !TAB_DISEMBUNYIKAN.includes(k))
   const tabAktif = daftarTab.some(([k]) => k === tab) ? tab : daftarTab[0][0]
   const perCircle = Object.entries((saya?.studios ?? []).reduce((a, s) => { const k = s.circle?.nama ?? s.rumahUsaha?.nama ?? s.induk?.nama ?? 'Lainnya'; (a[k] ??= []).push(s); return a }, {}))
@@ -221,6 +222,7 @@ export default function App() {
         {studioId && tabAktif === 'info' && <InfoKalender key={studioId} />}
         {studioId && tabAktif === 'manifest' && <Manifest key={studioId} studioId={studioId} namaStudio={studio?.nama?.trim()} namaSaya={user?.nama} />}
         {studioId && tabAktif === 'sop' && <Sop key={studioId} studioId={studioId} />}
+        {studioId && tabAktif === 'kpi' && <Kpi key={studioId} studioId={studioId} />}
         {studioId && tabAktif === 'pemasukan' && <DailySheet key={studioId} studioId={studioId} lingkup={lingkup} pindah={setTab} namaStudio={studio?.nama?.trim()} />}
         {studioId && tabAktif === 'arus' && <ArusKas key={studioId} studioId={studioId} />}
         {studioId && tabAktif === 'freelancer' && <Freelancer studioId={studioId} lingkup={lingkup} />}
