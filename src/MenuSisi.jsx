@@ -1,4 +1,4 @@
-import { House, Rocket, SquareKanban, ListChecks, ClipboardList, CalendarCheck, MessagesSquare, Megaphone, MessageSquareText, Contact, FileText, CreditCard, HandCoins, TrendingUp, Wallet, Coins, BookCheck, Banknote, Receipt, ChartColumn, Lightbulb, Users, UserCog, UserRoundSearch, Building2, Store, Workflow, Circle, BadgeDollarSign } from 'lucide-react'
+import { House, Rocket, SquareKanban, ListChecks, ClipboardList, CalendarCheck, MessagesSquare, Megaphone, MessageSquareText, Contact, FileText, CreditCard, HandCoins, TrendingUp, Wallet, Coins, BookCheck, Banknote, Receipt, ChartColumn, Lightbulb, Users, UserCog, UserRoundSearch, Building2, Store, Workflow, Circle, BadgeDollarSign, ClipboardCheck } from 'lucide-react'
 
 // Sidebar berkelompok + ikon (11 Nov 2026, permintaan user: menu panjang polos bikin malas). Isi & urutan tab tetap dari App.jsx
 // (per peran); di sini hanya dikelompokkan & diberi ikon. Kelompok kosong tidak tampil.
@@ -7,14 +7,14 @@ const IKON = {
   marketing: Megaphone, updateklien: MessageSquareText, klien: Contact, tagihan: FileText, pembayaran: CreditCard, bayarfreelance: BadgeDollarSign, setoran: HandCoins,
   penjualan: TrendingUp, keuangan: Wallet, kas: Coins, buku: BookCheck, gaji: Banknote, slip: Receipt,
   analitik: ChartColumn, kaizen: Lightbulb, tim: Users, penugasan: UserCog, freelancer: UserRoundSearch, manajemen: Building2,
-  akun: Store, alur: Workflow, manifest: Lightbulb, sop: BookCheck, pemasukan: ClipboardList, arus: Wallet, kru: Users, profil: UserCog, ordersaya: ListChecks,
+  akun: Store, alur: Workflow, manifest: Lightbulb, sop: BookCheck, pemasukan: ClipboardList, arus: Wallet, kru: Users, profil: UserCog, ordersaya: ListChecks, kpi: ClipboardCheck,
 }
 const KELOMPOK = [
   ['', ['beranda', 'info', 'mulai']],
   ['Kerja harian', ['hadir', 'tugas', 'papan', 'laporan', 'diskusi']], // urutan hari kerja (13 Nov 2026, masukan tim): presensi dulu, lalu tugas, papan, laporan
   ['Penjualan & klien', ['marketing', 'updateklien', 'klien', 'tagihan', 'pembayaran', 'setoran']],
   ['Uang', ['pemasukan', 'penjualan', 'arus', 'keuangan', 'kas', 'bayarfreelance', 'buku', 'gaji', 'slip']],
-  ['Tim & kinerja', ['ordersaya', 'kru', 'manifest', 'sop', 'profil', 'analitik', 'kaizen', 'tim', 'penugasan', 'freelancer', 'manajemen']],
+  ['Tim & kinerja', ['kpi', 'ordersaya', 'kru', 'manifest', 'sop', 'profil', 'analitik', 'kaizen', 'tim', 'penugasan', 'freelancer', 'manajemen']],
   ['Pengaturan', ['akun', 'alur']],
 ]
 
