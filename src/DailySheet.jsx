@@ -90,6 +90,9 @@ function TabInbox({ d, studioId, akunPilih, aksi }) {
   const masukOrder = (o) => (o.lunas ? o.realUsd : o.partialUsd || 0) + (o.tipUsd || 0)
   const rail = d.pilihan.jalur.map(j => ({ k: j, v: bulanIni.filter(o => (o.jalurBayar ?? 'Lainnya') === j).reduce((s, o) => s + masukOrder(o), 0) }))
   const perAkun = d.pilihan.akun.map(a => ({ k: a.nama, sub: a.platform, v: d.order.filter(o => o.bulanIni && o.akunId === a.id).reduce((s, o) => s + masukOrder(o), 0) }))
+  // PH LTK (15 Des 2026): order lemparan studio lain tidak punya akun jualan biasa → tampil sebagai satu akun "PH LTK"
+  const orderPh = d.order.filter(o => o.bulanIni && o.ph)
+  if (orderPh.length) perAkun.push({ k: 'PH LTK', sub: 'lemparan studio', v: orderPh.reduce((s, o) => s + masukOrder(o), 0) })
   const hitungProgres = (arr, p) => arr.filter(o => o.progres === p).length
 
   const kirim = (e) => {
