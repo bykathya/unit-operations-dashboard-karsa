@@ -21,13 +21,6 @@ const WARNA = ['var(--accent)', 'var(--pink)', 'var(--amber)', 'var(--cyan)', 'v
 const mingguKe = (t) => `W${Math.min(4, Math.ceil(Number(String(new Date(t).toISOString()).slice(8, 10)) / 7))}`
 
 // Tabel yang di HP tampil sebagai kartu (label kolom dari judulnya)
-// Akun yang dipegang admin (3 Des 2026): boleh lebih dari satu; komisi dihitung dari jumlah pendapatan semua akun yang dicentang.
-function PilihAkun({ o, akun, aksi }) {
-  const dipilih = o.akunIds ?? (o.akunId ? [o.akunId] : [])
-  const ubah = (id) => { const baru = dipilih.includes(id) ? dipilih.filter(x => x !== id) : [...dipilih, id]; aksi(() => api(`/api/circle/admin-market/${o.adminMarketId}/akun`, { method: 'PUT', body: { akunIds: baru } })) }
-  return <div className="chips" style={{ gap: 4, marginBottom: 0 }}>{akun.map(a => <button key={a.id} type="button" className={dipilih.includes(a.id) ? 'on' : ''} style={{ padding: '0 10px', minHeight: 28, fontSize: 12 }} onClick={() => ubah(a.id)} title={dipilih.includes(a.id) ? 'Klik untuk melepas' : 'Klik kalau akun ini dia pegang'}>{dipilih.includes(a.id) ? '✓ ' : ''}{a.nama}</button>)}</div>
-}
-
 // Pisah Market vs PH/Komunitas (7 Des 2026, Kepala Circle): akun platform Komunitas (PH) & Internal dikelompokkan sendiri
 // di Inbox & Order Progress. Bila semua baris satu jenis, tabel tampil seperti biasa tanpa judul bagian.
 const PLATFORM_PH = ['Komunitas', 'Internal']
@@ -491,14 +484,16 @@ function TabPerforma({ studioId, bulanKunci }) {
       <div className="panel" style={{ marginBottom: 14 }}>
         <div className="toolbar"><h3 className="judul-bagian" style={{ margin: 0 }}>Performa admin marketing <span className="ds-arti">pendapatan dari akun yang dipegang · total persentase {Math.round(sum(d.admin))}% (otomatis dari target)</span></h3>
           <label className="kecil" style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 6 }}>Dana bonus admin (Rp)<input type="number" min="0" step="1000" defaultValue={d.setelan.poolAdmin || ''} placeholder="0" disabled={dis} onBlur={simpanSetelan('poolAdmin')} style={{ width: 130 }} /></label></div>
-        <Tabel kolom={[['Nama admin'], ['Akun'], ['Pendapatan', 1], ['Target ($)', 1], ['Persentase (%)', 1], ['Bonus'], [`Komisi (${d.setelan.komisiPersen}%)`]]} jumlah={d.admin.length} kosong="Belum ada admin. Tambahkan di bawah.">
+        <Tabel kolom={[['Nama admin'], ['Akun yang dipegang'], ['Pendapatan', 1], ['Target ($)', 1], ['Tercapai'], ['Porsi bonus (%)', 1], ['Bonus'], [`Komisi (${d.setelan.komisiPersen}%)`]]} jumlah={d.admin.length} kosong="Belum ada admin. Atur penanggung jawab di menu Akun jualan.">
           {d.admin.map(o => (
             <tr key={o.userId}>
               <Sel l="Nama admin"><b>{o.nama}</b></Sel>
-              <Sel l="Akun">{o.adminMarketId && !dis ? <PilihAkun o={o} akun={d.akun} aksi={aksi} /> : o.akunIds ? o.akunIds.map(id => d.akun.find(a => a.id === id)?.nama ?? '—').join(' + ') : dis ? (d.akun.find(a => a.id === o.akunId)?.nama ?? '—') : <select defaultValue={o.akunId ?? ''} onChange={simpanOrang(o, 'ADMIN', 'akunId')}><option value="">— pilih akun —</option>{d.akun.map(a => <option key={a.id} value={a.id}>{a.nama}</option>)}</select>}</Sel>
+              {/* 15 Des 2026: akun admin diatur di menu Akun jualan (kolom Penanggung jawab), di sini tampil saja */}
+              <Sel l="Akun yang dipegang">{o.akunIds?.length ? <div className="chips" style={{ gap: 4, marginBottom: 0 }}>{o.akunIds.map(id => <span key={id} className="chip" style={{ minHeight: 26, fontSize: 12 }}>{d.akun.find(a => a.id === id)?.nama ?? '—'}</span>)}</div> : o.akunId ? (d.akun.find(a => a.id === o.akunId)?.nama ?? '—') : <span className="redup kecil">Belum ada. Atur di Akun jualan.</span>}</Sel>
               <Sel l="Pendapatan" kanan>{usd(o.pendapatanUsd)}<div className="redup kecil">{formatRp(o.pendapatanUsd * kursRp)}</div></Sel>
               <Sel l="Target ($)" kanan>{inAngka(o, 'ADMIN', 'targetUsd')}</Sel>
-              <Sel l="Persentase (%)" kanan><b title="Otomatis: target orang ini ÷ total target semua admin">{Number(o.persen || 0).toLocaleString('id-ID', { maximumFractionDigits: 1 })}%</b></Sel>
+              <Sel l="Tercapai">{o.targetUsd > 0 ? <div style={{ minWidth: 130 }}><b>{usd(o.pendapatanUsd)} / {usd(o.targetUsd)}</b><div className="kp-meter" style={{ marginTop: 4 }}><i style={{ width: `${Math.min(100, (o.pendapatanUsd / o.targetUsd) * 100)}%` }} /></div><div className="redup kecil">{Math.round((o.pendapatanUsd / o.targetUsd) * 100)}% dari target</div></div> : <span className="redup kecil">Isi target dulu</span>}</Sel>
+              <Sel l="Porsi bonus (%)" kanan><b title="Otomatis: target orang ini ÷ total target semua admin">{Number(o.persen || 0).toLocaleString('id-ID', { maximumFractionDigits: 1 })}%</b></Sel>
               <Sel l="Bonus"><Bonus v={o.bonus} /></Sel>
               <Sel l="Komisi"><Komisi v={o.komisi} /></Sel>
             </tr>
@@ -510,13 +505,13 @@ function TabPerforma({ studioId, bulanKunci }) {
       <div className="panel" style={{ marginBottom: 14 }}>
         <div className="toolbar"><h3 className="judul-bagian" style={{ margin: 0 }}>Performa artist produksi <span className="ds-arti">pendapatan dari order yang dikerjakan (dibagi rata kalau berdua) · total persentase {Math.round(sum(d.artis))}% (otomatis dari target)</span></h3>
           <label className="kecil" style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 6 }}>Dana bonus artist (Rp)<input type="number" min="0" step="1000" defaultValue={d.setelan.poolArtis || ''} placeholder="0" disabled={dis} onBlur={simpanSetelan('poolArtis')} style={{ width: 130 }} /></label></div>
-        <Tabel kolom={[['Nama artist'], ['Peran'], ['Order', 1], ['Pendapatan', 1], ['Target ($)', 1], ['Persentase (%)', 1], ['Bonus'], [`Komisi (${d.setelan.komisiPersen}%)`]]} jumlah={d.artis.length} kosong="Belum ada yang mengerjakan order bulan ini.">
+        <Tabel kolom={[['Nama artist'], ['Peran'], ['Order', 1], ['Pendapatan', 1], ['Target ($)', 1], ['Porsi bonus (%)', 1], ['Bonus'], [`Komisi (${d.setelan.komisiPersen}%)`]]} jumlah={d.artis.length} kosong="Belum ada yang mengerjakan order bulan ini.">
           {d.artis.map(o => (
             <tr key={o.userId}>
               <Sel l="Nama artist"><b>{o.nama}</b></Sel><Sel l="Peran">{o.peran ?? '—'}</Sel><Sel l="Order" kanan>{o.jumlahOrder}</Sel>
               <Sel l="Pendapatan" kanan>{usd(o.pendapatanUsd)}<div className="redup kecil">{formatRp(o.pendapatanUsd * kursRp)}</div></Sel>
               <Sel l="Target ($)" kanan>{inAngka(o, 'ARTIS', 'targetUsd')}</Sel>
-              <Sel l="Persentase (%)" kanan><b title="Otomatis: target orang ini ÷ total target semua artist">{Number(o.persen || 0).toLocaleString('id-ID', { maximumFractionDigits: 1 })}%</b></Sel>
+              <Sel l="Porsi bonus (%)" kanan><b title="Otomatis: target orang ini ÷ total target semua artist">{Number(o.persen || 0).toLocaleString('id-ID', { maximumFractionDigits: 1 })}%</b></Sel>
               <Sel l="Bonus"><Bonus v={o.bonus} /></Sel>
               <Sel l="Komisi"><Komisi v={o.komisi} /></Sel>
             </tr>
