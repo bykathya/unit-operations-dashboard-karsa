@@ -76,15 +76,19 @@ function TabInbox({ d, studioId, akunPilih, aksi }) {
   const saring = (arr) => (akunPilih ? arr.filter(x => x.akunId === akunPilih) : arr)
   const order = saring(d.order), inbox = saring(d.inbox)
   const bulanIni = order.filter(o => o.bulanIni)
-  const lunas = bulanIni.filter(o => o.lunas).reduce((s, o) => s + o.realUsd, 0)
-  const partial = bulanIni.filter(o => !o.lunas).reduce((s, o) => s + (o.partialUsd || 0), 0)
-  const tip = bulanIni.reduce((s, o) => s + (o.tipUsd || 0), 0)
+  // Admin per akun (15 Des 2026): order tersaring ke akunnya, tapi angka earning = seluruh studio (d.earningStudio dari server)
+  const es = !akunPilih && d.earningStudio ? d.earningStudio : null
+  const uangBulan = es ? es.order : bulanIni
+  const lunas = uangBulan.filter(o => o.lunas).reduce((s, o) => s + o.realUsd, 0)
+  const partial = uangBulan.filter(o => !o.lunas).reduce((s, o) => s + (o.partialUsd || 0), 0)
+  const tip = uangBulan.reduce((s, o) => s + (o.tipUsd || 0), 0)
   const total = lunas + partial + tip
   const masukOrder = (o) => (o.lunas ? o.realUsd : o.partialUsd || 0) + (o.tipUsd || 0)
-  const rail = d.pilihan.jalur.map(j => ({ k: j, v: bulanIni.filter(o => (o.jalurBayar ?? 'Lainnya') === j).reduce((s, o) => s + masukOrder(o), 0) }))
-  const perAkun = d.pilihan.akun.map(a => ({ k: a.nama, sub: a.platform, v: d.order.filter(o => o.bulanIni && o.akunId === a.id).reduce((s, o) => s + masukOrder(o), 0) }))
+  const rail = d.pilihan.jalur.map(j => ({ k: j, v: uangBulan.filter(o => (o.jalurBayar ?? 'Lainnya') === j).reduce((s, o) => s + masukOrder(o), 0) }))
+  const sumberAkun = es ? es.order : d.order.filter(o => o.bulanIni)
+  const perAkun = (es ? es.akun : d.pilihan.akun).map(a => ({ k: a.nama, sub: a.platform, v: sumberAkun.filter(o => o.akunId === a.id).reduce((s, o) => s + masukOrder(o), 0) }))
   // PH LTK (15 Des 2026): order lemparan studio lain tidak punya akun jualan biasa → tampil sebagai satu akun "PH LTK"
-  const orderPh = d.order.filter(o => o.bulanIni && o.ph)
+  const orderPh = sumberAkun.filter(o => o.ph)
   if (orderPh.length) perAkun.push({ k: 'PH LTK', sub: 'lemparan studio', v: orderPh.reduce((s, o) => s + masukOrder(o), 0) })
   const hitungProgres = (arr, p) => arr.filter(o => o.progres === p).length
 
