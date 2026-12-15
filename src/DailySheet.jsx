@@ -71,7 +71,7 @@ function TabInbox({ d, studioId, akunPilih, aksi }) {
   // Tanggal bawaan ikut bulan yang sedang dibuka (5 Des 2026): buka November → tanggal 1 November, bukan hari ini (Desember)
   const tglBawaan = String(hariIniLokal()).slice(0, 7) === d.bulanKunci ? hariIniLokal() : `${d.bulanKunci}-01`
   const awalInbox = { tanggal: tglBawaan, akunId: akunPilih ?? '', klien: '', produk: '', agreedUsd: '', realUsd: '', status: 'TANYA', jalurBayar: d.pilihan.jalur[0] }
-  const awalOrder = { tanggal: tglBawaan, akunId: akunPilih ?? '', klien: '', produk: '', executorId: '', talent1Id: '', talent2Id: '', oleh: 'tim', freelance: [{ nama: '', peran: '', fee: '' }], deadline: '', realUsd: '', nilaiRp: '', studioPelemparId: '', partialRp: '', kurs: String(d.pilihan.kursBawaan), progres: 'WIP', partialUsd: '', tipUsd: '', jalurBayar: d.pilihan.jalur[0], lunas: false }
+  const awalOrder = { tanggal: tglBawaan, akunId: akunPilih ?? '', klien: '', produk: '', executorId: '', talent1Id: '', talent2Id: '', oleh: 'tim', freelance: [{ nama: '', peran: '', fee: '' }], deadline: '', realUsd: '', nilaiRp: '', pelempar: '', partialRp: '', kurs: String(d.pilihan.kursBawaan), progres: 'WIP', partialUsd: '', tipUsd: '', jalurBayar: d.pilihan.jalur[0], lunas: false }
   const [f, setF] = useState(awalInbox)
   const buka = (jenis) => { setF(jenis === 'inbox' ? awalInbox : awalOrder); setForm(jenis) }
   const ubah = (k) => (e) => setF({ ...f, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value })
@@ -96,7 +96,7 @@ function TabInbox({ d, studioId, akunPilih, aksi }) {
     e.preventDefault()
     const body = form === 'inbox'
       ? { studioId, ...f, akunId: f.akunId || null }
-      : { studioId, ...f, ...(f.akunId === 'INTERNAL' ? { realUsd: undefined, partialUsd: '', tipUsd: '', nilaiRp: Number(f.nilaiRp), partialRp: f.partialRp === '' ? '' : Number(f.partialRp) } : { realUsd: Number(f.realUsd), nilaiRp: undefined, partialRp: undefined, studioPelemparId: undefined }), kurs: Number(f.kurs), ...(f.oleh === 'freelance' ? { talent1Id: '', talent2Id: '', freelance: f.freelance.filter(x => x.nama.trim()).map(x => ({ nama: x.nama.trim(), peran: x.peran, fee: x.fee === '' ? null : Number(x.fee) })) } : { freelance: [] }) }
+      : { studioId, ...f, ...(f.akunId === 'INTERNAL' ? { realUsd: undefined, partialUsd: '', tipUsd: '', nilaiRp: Number(f.nilaiRp), partialRp: f.partialRp === '' ? '' : Number(f.partialRp) } : { realUsd: Number(f.realUsd), nilaiRp: undefined, partialRp: undefined, pelempar: undefined }), kurs: Number(f.kurs), ...(f.oleh === 'freelance' ? { talent1Id: '', talent2Id: '', freelance: f.freelance.filter(x => x.nama.trim()).map(x => ({ nama: x.nama.trim(), peran: x.peran, fee: x.fee === '' ? null : Number(x.fee) })) } : { freelance: [] }) }
     aksi(() => api(form === 'inbox' ? `${A}/inbox` : `${A}/order`, { method: 'POST', body }), () => setForm(null))
   }
   const ubahOrder = (o, body) => aksi(() => api(`${A}/order/${o.id}`, { method: 'PATCH', body }))
@@ -104,7 +104,7 @@ function TabInbox({ d, studioId, akunPilih, aksi }) {
   const [ubahId, setUbahId] = useState(null), [u, setU] = useState({})
   // Klik baris order → muncul bilah aksi Ubah / Hapus di bawahnya (7 Des 2026, permintaan Kepala Circle: tabel lebih rapi)
   const [pilihOrder, setPilihOrder] = useState(null)
-  const bukaUbah = (o) => { setUbahId(o.id); setU({ tanggal: String(o.tanggal).slice(0, 10), akunId: o.akunId ?? '', klien: o.klien, produk: o.produk ?? '', talent1Id: o.talent[0]?.id ?? '', talent2Id: o.talent[1]?.id ?? '', realUsd: String(o.realUsd ?? ''), nilaiRp: String(o.nilaiRp ?? ''), ph: !!o.ph, studioPelemparId: o.pelemparId ?? '', kurs: String(o.kurs ?? ''), flLama: (o.freelance ?? []).map(x => ({ ...x, feeIsi: x.fee == null ? '' : String(x.fee), peranIsi: x.peran ?? '' })), flLepas: [], flTambah: [] }); setTimeout(() => document.getElementById('ds-ubah')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 50) }
+  const bukaUbah = (o) => { setUbahId(o.id); setU({ tanggal: String(o.tanggal).slice(0, 10), akunId: o.akunId ?? '', klien: o.klien, produk: o.produk ?? '', talent1Id: o.talent[0]?.id ?? '', talent2Id: o.talent[1]?.id ?? '', realUsd: String(o.realUsd ?? ''), nilaiRp: String(o.nilaiRp ?? ''), ph: !!o.ph, pelempar: o.pelempar ?? '', kurs: String(o.kurs ?? ''), flLama: (o.freelance ?? []).map(x => ({ ...x, feeIsi: x.fee == null ? '' : String(x.fee), peranIsi: x.peran ?? '' })), flLepas: [], flTambah: [] }); setTimeout(() => document.getElementById('ds-ubah')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 50) }
   const ubahU = (k) => (e) => setU({ ...u, [k]: e.target.value })
   const flAktif = (u.flLama ?? []).filter(x => !(u.flLepas ?? []).includes(x.assignmentId)).length + (u.flTambah ?? []).filter(x => x.nama.trim()).length
   const ubahFlU = (i, k) => (e) => setU({ ...u, flTambah: u.flTambah.map((x, j) => (j === i ? { ...x, [k]: e.target.value } : x)) })
@@ -112,7 +112,7 @@ function TabInbox({ d, studioId, akunPilih, aksi }) {
     e.preventDefault()
     const { flLama, flLepas, flTambah, ph, ...isi } = u
     const phU = u.akunId === 'INTERNAL' || (ph && !d.pilihan.akun.some(a => a.id === u.akunId))
-    aksi(() => api(`${A}/order/${ubahId}`, { method: 'PATCH', body: { ...isi, ...(phU ? { realUsd: undefined, nilaiRp: Number(u.nilaiRp) } : { realUsd: Number(u.realUsd), nilaiRp: undefined, studioPelemparId: undefined }), kurs: Number(u.kurs), freelanceLepas: flLepas, freelanceUbah: flLama.filter(x => !flLepas.includes(x.assignmentId)).map(x => ({ assignmentId: x.assignmentId, peran: x.peranIsi, fee: x.feeIsi === '' ? null : Number(x.feeIsi) })), freelanceTambah: flTambah.filter(x => x.nama.trim()).map(x => ({ nama: x.nama.trim(), peran: x.peran, fee: x.fee === '' ? null : Number(x.fee) })) } }), () => setUbahId(null))
+    aksi(() => api(`${A}/order/${ubahId}`, { method: 'PATCH', body: { ...isi, ...(phU ? { realUsd: undefined, nilaiRp: Number(u.nilaiRp) } : { realUsd: Number(u.realUsd), nilaiRp: undefined, pelempar: undefined }), kurs: Number(u.kurs), freelanceLepas: flLepas, freelanceUbah: flLama.filter(x => !flLepas.includes(x.assignmentId)).map(x => ({ assignmentId: x.assignmentId, peran: x.peranIsi, fee: x.feeIsi === '' ? null : Number(x.feeIsi) })), freelanceTambah: flTambah.filter(x => x.nama.trim()).map(x => ({ nama: x.nama.trim(), peran: x.peran, fee: x.fee === '' ? null : Number(x.fee) })) } }), () => setUbahId(null))
   }
   const angkaBlur = (o, k) => (e) => { const v = e.target.value; if (String(v) !== String(o[k] || '')) ubahOrder(o, { [k]: v === '' ? null : Number(v) }) }
   const rpKira = f.realUsd && f.kurs ? Number(f.realUsd) * Number(f.kurs) : null
@@ -230,12 +230,13 @@ function TabInbox({ d, studioId, akunPilih, aksi }) {
       <div className="kartu ds-kotak">
         <div className="baris" style={{ justifyContent: 'space-between', alignItems: 'flex-start' }}><div><h2>Order Progress</h2><small className="kosong">Order bulan ini dan order bulan lalu yang belum selesai</small></div>
           {d.bolehUbah && form !== 'order' && <button className="tombol hitam" onClick={() => buka('order')}>+ Tambah Order</button>}</div>
+        <datalist id="ds-pelempar">{[...new Set([...(d.pilihan.studioLain ?? []).map(x => x.nama), ...d.order.map(o => o.pelempar).filter(Boolean)])].map(n => <option key={n} value={n} />)}</datalist>
         {form === 'order' && (
           <form className="ds-form" onSubmit={kirim}>
             <div className="dua">
               <label>Tanggal masuk<input type="date" value={f.tanggal} onChange={ubah('tanggal')} required /></label>
               <label>Akun jualan<select value={f.akunId} onChange={ubah('akunId')} required><option value="">— pilih —</option>{d.pilihan.akun.map(a => <option key={a.id} value={a.id}>{a.nama} · {a.platform}</option>)}<option value="INTERNAL">PH LTK (order lemparan studio lain)</option></select></label>
-              {f.akunId === 'INTERNAL' && <label>Studio yang melempar<select value={f.studioPelemparId} onChange={ubah('studioPelemparId')} required><option value="">— pilih studio —</option>{(d.pilihan.studioLain ?? []).map(x => <option key={x.id} value={x.id}>{x.nama}</option>)}</select></label>}
+              {f.akunId === 'INTERNAL' && <label>Studio yang melempar<input list="ds-pelempar" value={f.pelempar} onChange={ubah('pelempar')} required maxLength={120} placeholder="ketik nama studio (boleh studio di luar Karsa)" /></label>}
               <label>Nama klien<input value={f.klien} onChange={ubah('klien')} required maxLength={200} /></label>
               <label>Produk / jasa<input value={f.produk} onChange={ubah('produk')} required maxLength={200} placeholder="mis. Chibi full color" /></label>
               <label>Executor (admin pemegang order)<select value={f.executorId} onChange={ubah('executorId')}><option value="">—</option>{d.pilihan.anggota.map(a => <option key={a.id} value={a.id}>{a.nama}</option>)}</select></label>
@@ -284,7 +285,7 @@ function TabInbox({ d, studioId, akunPilih, aksi }) {
             <div className="dua">
               <label>Tanggal masuk<input type="date" value={u.tanggal} onChange={ubahU('tanggal')} required /></label>
               <label>Akun jualan<select value={u.akunId} onChange={ubahU('akunId')} required>{d.pilihan.akun.map(a => <option key={a.id} value={a.id}>{a.nama} · {a.platform}</option>)}{!d.pilihan.akun.some(a => a.id === u.akunId) && u.akunId !== 'INTERNAL' && <option value={u.akunId}>PH LTK (order lemparan studio lain)</option>}{(!u.ph || d.pilihan.akun.some(a => a.id === u.akunId) || u.akunId === 'INTERNAL') && <option value="INTERNAL">PH LTK (order lemparan studio lain)</option>}</select></label>
-              {(u.akunId === 'INTERNAL' || (u.ph && !d.pilihan.akun.some(a => a.id === u.akunId))) && <label>Studio yang melempar<select value={u.studioPelemparId} onChange={ubahU('studioPelemparId')} required><option value="">— pilih studio —</option>{(d.pilihan.studioLain ?? []).map(x => <option key={x.id} value={x.id}>{x.nama}</option>)}</select></label>}
+              {(u.akunId === 'INTERNAL' || (u.ph && !d.pilihan.akun.some(a => a.id === u.akunId))) && <label>Studio yang melempar<input list="ds-pelempar" value={u.pelempar} onChange={ubahU('pelempar')} required maxLength={120} placeholder="ketik nama studio" /></label>}
               <label>Nama klien<input value={u.klien} onChange={ubahU('klien')} required maxLength={200} /></label>
               <label>Produk / jasa<input value={u.produk} onChange={ubahU('produk')} required maxLength={200} /></label>
               <label>Talent 1 (tim)<select value={u.talent1Id} onChange={ubahU('talent1Id')} required={!flAktif}><option value="">{flAktif ? '— tidak ada (dikerjakan freelance) —' : '— pilih —'}</option>{d.pilihan.anggota.map(a => <option key={a.id} value={a.id}>{a.nama}</option>)}</select></label>
