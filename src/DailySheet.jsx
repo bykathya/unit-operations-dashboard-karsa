@@ -458,6 +458,15 @@ function TabPerforma({ studioId, bulanKunci }) {
   const Komisi = ({ v }) => (v == null ? <Pil isi="KEJAR BONUS DULU YA!" jenis="revisi" /> : <Pil isi={formatRp(v)} jenis="bayar-lunas" />)
   const inAngka = (o, jenis, k, lebar = 90) => <input className="ds-angka" style={{ width: lebar }} type="number" min="0" step="any" defaultValue={o[k] || ''} placeholder="0" disabled={dis} onBlur={simpanOrang(o, jenis, k)} />
   const kursRp = d.setelan.kurs
+  // Model PRODUCER (22 Des 2026, khusus studio yang diatur Kepala Circle): admin + producer dengan target studio
+  const prod = d.model === 'PRODUCER'
+  const tStudio = d.setelan.targetStudioUsd ?? 0
+  const BonusProd = ({ o }) => (o.statusBonus === 'SEMANGAT' ? <><Pil isi="SEMANGAT" jenis="bayar-dp" /><div className="redup kecil">Rp 0</div></>
+    : o.statusBonus === 'MENUNGGU_STUDIO' ? <Pil isi="BONUS CAIR SETELAH TARGET STUDIO TERCAPAI" jenis="revisi" /> : <Pil isi={formatRp(o.bonus)} jenis="bayar-lunas" />)
+  const Kelipatan = ({ o }) => (o.statusBonus === 'SEMANGAT' ? <span className="redup kecil">—</span>
+    : o.statusBonus === 'MENUNGGU_STUDIO' ? <span className="redup kecil">{o.kelipatan} kelipatan, menunggu target studio</span>
+    : <><Pil isi={formatRp(o.komisi ?? 0)} jenis="bayar-lunas" /><div className="redup kecil">{o.kelipatan} × {formatRp(d.setelan.bonusKelipatan)}</div></>)
+  const Tercapai = ({ p, t }) => (t > 0 ? <div style={{ minWidth: 130 }}><b>{usd(p)} / {usd(t)}</b><div className="kp-meter" style={{ marginTop: 4 }}><i style={{ width: `${Math.min(100, (p / t) * 100)}%` }} /></div><div className="redup kecil">{Math.round((p / t) * 100)}% dari target</div></div> : <span className="redup kecil">Isi target dulu</span>)
   const belumAdmin = d.anggota.filter(a => !d.admin.some(x => x.userId === a.id))
   const setujui = (l) => {
     const v = nilai[l.id] ?? (l.nilaiUsulan ?? '')
@@ -474,21 +483,42 @@ function TabPerforma({ studioId, bulanKunci }) {
       {dis && <div className="ok-info" style={{ marginBottom: 12 }}>Kamu hanya bisa melihat. Target, bonus, dan komisi diubah Koordinator.</div>}
       <div className="panel" style={{ marginBottom: 14 }}>
         <h3 className="judul-bagian">Cara hitung</h3>
+        {prod ? (
+        <div className="ds-rumus">
+          <div className="redup kecil">Kurs $1 = {formatRp(kursRp)} · Target studio {usd(tStudio)} per bulan · Target 0 = belum diisi · PH LTK tidak dihitung ke target.</div>
+          <div><b>Admin</b> · <Pil isi="BONUS" jenis="bayar-lunas" /> Belum capai target → "SEMANGAT". Sudah capai → dana bonus admin × persentase (target admin ÷ total target tim admin).
+            {' '}<Pil isi="KOMISI" jenis="revisi" /> (Pendapatan − target) × {d.setelan.komisiPersen}% × kurs. Belum lewat target → "KEJAR BONUS DULU YA!". Total = Bonus + Komisi.</div>
+          <div><b>Producer</b> · <Pil isi="BONUS" jenis="bayar-lunas" /> Cair kalau produksi ≥ target <b>dan</b> total studio ≥ {usd(tStudio)}: dana bonus producer × persentase.
+            {' '}<Pil isi="KELIPATAN" jenis="revisi" /> Tiap {usd(d.setelan.kelipatanUsd)} di atas target → + {formatRp(d.setelan.bonusKelipatan)} (dibulatkan ke bawah), syarat cair sama. Total = Bonus + Bonus kelipatan.</div>
+          <div className="redup kecil">Pendapatan admin = uang order bulan ini (lunas, DP, tip). Produksi producer = nilai order yang sudah dikirim final (Done) bulan ini, DP belum dihitung.</div>
+        </div>
+        ) : (
         <div className="ds-rumus">
           <div><Pil isi="BONUS" jenis="bayar-lunas" /> Belum capai target → "SEMANGAT". Sudah capai → dana bonus × persentase. Persentase = target orang itu ÷ total target timnya.</div>
           <div><Pil isi="KOMISI" jenis="revisi" /> (Pendapatan − target) × {d.setelan.komisiPersen}% × kurs. Kalau belum lewat target → "KEJAR BONUS DULU YA!".</div>
           <div className="redup kecil">Pendapatan = uang order bulan ini (lunas, DP, tip). Target 0 = belum diisi.</div>
         </div>
+        )}
         <div className="isian-sebaris" style={{ display: 'flex', gap: 12, flexWrap: 'wrap', marginTop: 10 }}>
           <label>Komisi (%)<input type="number" min="0" max="100" step="any" defaultValue={d.setelan.komisiPersen} disabled={dis} onBlur={simpanSetelan('komisiPersen')} style={{ width: 90 }} /></label>
           <label>Kurs (Rp per 1 USD)<input type="number" min="1000" step="1" defaultValue={kursRp} disabled={dis} onBlur={simpanSetelan('kurs')} style={{ width: 120 }} /></label>
         </div>
       </div>
 
+      {prod && (
+        <div className="panel" style={{ marginBottom: 14 }}>
+          <div className="toolbar"><h3 className="judul-bagian" style={{ margin: 0 }}>Target studio bulan ini <span className="ds-arti">uang masuk semua akun, tanpa PH LTK</span></h3>
+            <span style={{ marginLeft: 'auto' }}><Pil isi={d.studioUsd >= tStudio ? 'TARGET STUDIO TERCAPAI' : `KURANG ${usd(Math.max(0, tStudio - d.studioUsd))}`} jenis={d.studioUsd >= tStudio ? 'bayar-lunas' : 'bayar-dp'} /></span></div>
+          <b style={{ fontSize: 22 }}>{usd(d.studioUsd)} / {usd(tStudio)}</b>
+          <div className="kp-meter" style={{ marginTop: 6 }}><i style={{ width: `${Math.min(100, tStudio ? (d.studioUsd / tStudio) * 100 : 0)}%` }} /></div>
+          <div className="redup kecil" style={{ marginTop: 4 }}>{tStudio ? Math.round((d.studioUsd / tStudio) * 100) : 0}% · {formatRp(d.studioUsd * kursRp)}</div>
+        </div>
+      )}
+
       <div className="panel" style={{ marginBottom: 14 }}>
         <div className="toolbar"><h3 className="judul-bagian" style={{ margin: 0 }}>Performa admin marketing <span className="ds-arti">pendapatan dari akun yang dipegang · total persentase {Math.round(sum(d.admin))}% (otomatis dari target)</span></h3>
           <label className="kecil" style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 6 }}>Dana bonus admin (Rp)<input type="number" min="0" step="1000" defaultValue={d.setelan.poolAdmin || ''} placeholder="0" disabled={dis} onBlur={simpanSetelan('poolAdmin')} style={{ width: 130 }} /></label></div>
-        <Tabel kolom={[['Nama admin'], ['Akun yang dipegang'], ['Pendapatan', 1], ['Target ($)', 1], ['Tercapai'], ['Porsi bonus (%)', 1], ['Bonus'], [`Komisi (${d.setelan.komisiPersen}%)`]]} jumlah={d.admin.length} kosong="Belum ada admin. Atur penanggung jawab di menu Akun jualan.">
+        <Tabel kolom={[['Nama admin'], ['Akun yang dipegang'], ['Pendapatan', 1], ['Target ($)', 1], ['Tercapai'], ['Porsi bonus (%)', 1], ['Bonus'], [`Komisi (${d.setelan.komisiPersen}%)`], ...(prod ? [['Total bonus', 1]] : [])]} jumlah={d.admin.length} kosong="Belum ada admin. Atur penanggung jawab di menu Akun jualan.">
           {d.admin.map(o => (
             <tr key={o.userId}>
               <Sel l="Nama admin"><b>{o.nama}</b></Sel>
@@ -500,6 +530,7 @@ function TabPerforma({ studioId, bulanKunci }) {
               <Sel l="Porsi bonus (%)" kanan><b title="Otomatis: target orang ini ÷ total target semua admin">{Number(o.persen || 0).toLocaleString('id-ID', { maximumFractionDigits: 1 })}%</b></Sel>
               <Sel l="Bonus"><Bonus v={o.bonus} /></Sel>
               <Sel l="Komisi"><Komisi v={o.komisi} /></Sel>
+              {prod && <Sel l="Total bonus" kanan><b>{formatRp((o.bonus ?? 0) + (o.komisi ?? 0))}</b></Sel>}
             </tr>
           ))}
         </Tabel>
@@ -507,6 +538,24 @@ function TabPerforma({ studioId, bulanKunci }) {
       </div>
 
       <div className="panel" style={{ marginBottom: 14 }}>
+        {prod ? (<>
+        <div className="toolbar"><h3 className="judul-bagian" style={{ margin: 0 }}>Performa producer <span className="ds-arti">produksi = order yang sudah dikirim final bulan ini (dibagi rata kalau berdua) · total persentase {Math.round(sum(d.artis))}%</span></h3>
+          <label className="kecil" style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 6 }}>Dana bonus producer (Rp)<input type="number" min="0" step="1000" defaultValue={d.setelan.poolArtis || ''} placeholder="0" disabled={dis} onBlur={simpanSetelan('poolArtis')} style={{ width: 130 }} /></label></div>
+        <Tabel kolom={[['Nama producer'], ['Peran'], ['Order final', 1], ['Produksi', 1], ['Target ($)', 1], ['Tercapai'], ['Porsi bonus (%)', 1], ['Bonus'], ['Bonus kelipatan'], ['Total bonus', 1]]} jumlah={d.artis.length} kosong="Belum ada producer yang mengerjakan order bulan ini.">
+          {d.artis.map(o => (
+            <tr key={o.userId}>
+              <Sel l="Nama producer"><b>{o.nama}</b></Sel><Sel l="Peran">{o.peran ?? '—'}</Sel><Sel l="Order final" kanan>{o.jumlahOrder}</Sel>
+              <Sel l="Produksi" kanan>{usd(o.pendapatanUsd)}<div className="redup kecil">{formatRp(o.pendapatanUsd * kursRp)}</div></Sel>
+              <Sel l="Target ($)" kanan>{inAngka(o, 'ARTIS', 'targetUsd')}</Sel>
+              <Sel l="Tercapai"><Tercapai p={o.pendapatanUsd} t={o.targetUsd} /></Sel>
+              <Sel l="Porsi bonus (%)" kanan><b title="Otomatis: target orang ini ÷ total target semua producer">{Number(o.persen || 0).toLocaleString('id-ID', { maximumFractionDigits: 1 })}%</b></Sel>
+              <Sel l="Bonus"><BonusProd o={o} /></Sel>
+              <Sel l="Bonus kelipatan"><Kelipatan o={o} /></Sel>
+              <Sel l="Total bonus" kanan><b>{formatRp((o.bonus ?? 0) + (o.komisi ?? 0))}</b></Sel>
+            </tr>
+          ))}
+        </Tabel>
+        </>) : (<>
         <div className="toolbar"><h3 className="judul-bagian" style={{ margin: 0 }}>Performa artist produksi <span className="ds-arti">pendapatan dari order yang dikerjakan (dibagi rata kalau berdua) · total persentase {Math.round(sum(d.artis))}% (otomatis dari target)</span></h3>
           <label className="kecil" style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 6 }}>Dana bonus artist (Rp)<input type="number" min="0" step="1000" defaultValue={d.setelan.poolArtis || ''} placeholder="0" disabled={dis} onBlur={simpanSetelan('poolArtis')} style={{ width: 130 }} /></label></div>
         <Tabel kolom={[['Nama artist'], ['Peran'], ['Order', 1], ['Pendapatan', 1], ['Target ($)', 1], ['Porsi bonus (%)', 1], ['Bonus'], [`Komisi (${d.setelan.komisiPersen}%)`]]} jumlah={d.artis.length} kosong="Belum ada yang mengerjakan order bulan ini.">
@@ -521,7 +570,8 @@ function TabPerforma({ studioId, bulanKunci }) {
             </tr>
           ))}
         </Tabel>
-        {!dis && <div className="toolbar" style={{ marginTop: 12 }}><button className="btn utama" onClick={kirimSlip}>Masukkan bonus & komisi ke slip gaji</button><span className="redup kecil">Mengisi slip gaji bulan ini yang masih draft. Boleh diulang.</span></div>}
+        </>)}
+        {!dis && <div className="toolbar" style={{ marginTop: 12 }}><button className="btn utama" onClick={kirimSlip}>{prod ? 'Masukkan bonus ke slip gaji' : 'Masukkan bonus & komisi ke slip gaji'}</button><span className="redup kecil">Mengisi slip gaji bulan ini yang masih draft. Boleh diulang.</span></div>}
       </div>
 
       <div className="panel">
