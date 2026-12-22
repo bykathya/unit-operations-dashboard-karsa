@@ -27,7 +27,8 @@ import InfoKalender from './InfoKalender'
 import CariMenu, { TombolCari, TombolPasang } from './CariMenu'
 import Manifest from './Manifest'
 import Sop from './Sop'
-import Workspace from './Workspace'
+import Workspace, { mintaBuka } from './Workspace'
+import { Timeline, OrderPh, Arsip, Gaya, KabarCard } from './WorkspaceLain'
 import Kpi from './Kpi' // KPI Admin (9 Des 2026)
 import DailySheet from './DailySheet' // menggantikan Pemasukan (27 Nov 2026); Pemasukan.jsx disimpan
 import Ltk from './Ltk' // menu LTK disembunyikan 10 Nov 2026 (masukan tim: yang dicatat hanya order deal; lempar ada di produksi). Fitur & data utuh — kembalikan dengan menambah ['ltk', 'Lempar-Terima (LTK)'] ke daftar tab
@@ -113,6 +114,14 @@ export default function App() {
   useSegarkan(muatBelumDibaca, ['diskusi'])
   useEffect(() => { if (!user) return; mulaiRealtime(); return () => hentikanRealtime() }, [user?.id]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (!user) return; muatBelumDibaca(); const t = setInterval(muatBelumDibaca, 60000); return () => clearInterval(t) }, [user, muatBelumDibaca])
+  // Link card dari pesan WA Timeline (?kartu=id) → buka Workspace dengan card itu (22 Des 2026)
+  useEffect(() => {
+    if (!user) return
+    const id = new URLSearchParams(window.location.search).get('kartu')
+    if (!id || !/^[\w-]{10,40}$/.test(id)) return
+    mintaBuka(id); setTab('ws')
+    window.history.replaceState(null, '', window.location.pathname)
+  }, [user?.id]) // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!siap) return <div className="redup tengah">Memuat…</div>
   if (!user) return <Login identitas={identitas} onMasuk={() => muatSaya()} />
@@ -149,7 +158,7 @@ export default function App() {
   // Tahap 7 (30 Nov 2026): Analitik/Kinerja saya membaca alur tugas lama (selalu kosong) → diganti Order saya.
   const TAB_DISEMBUNYIKAN = ['analitik', 'penugasan', 'klien', 'updateklien', 'diskusi', 'marketing', 'tagihan', 'hadir', 'papan', 'tugas', 'laporan', 'alur', 'setoran', 'pembayaran', 'keuangan', 'kas', 'tim']
   // Workspace PM & PH (22 Des 2026): hanya studio yang menyalakan Workspace (Sorai dulu)
-  const tabWorkspace = studio?.fiturWorkspace && !keuangan ? [['ws', 'Workspace'], ['wstugas', 'Tugas illustrator']] : []
+  const tabWorkspace = studio?.fiturWorkspace && !keuangan ? [['ws', 'Workspace'], ['wstugas', 'Tugas illustrator'], ...(kelola ? [['wstimeline', 'Timeline hari ini'], ['wsorder', 'Order PH']] : []), ['wsarsip', 'Archive'], ['wsgaya', 'Art Style Guidelines']] : []
   const daftarTab = [...daftarTab1.filter(([k]) => lihatSaja || k !== 'updateklien'), ...tabWorkspace, ...(saya?.atasan ? [['manajemen', 'Manajemen']] : []), ['slip', 'Slip saya'], ['ordersaya', 'Order saya'], ...(studio?.kpi ? [['kpi', 'KPI Admin']] : []), ['kru', 'Tim'], ['manifest', 'Manifest'], ['sop', 'SOP & Aturan'], ['profil', 'Profil saya'], tabDiskusi]
     .filter(([k]) => !TAB_DISEMBUNYIKAN.includes(k))
   const tabAktif = daftarTab.some(([k]) => k === tab) ? tab : daftarTab[0][0]
@@ -198,6 +207,7 @@ export default function App() {
         {studioId && tabAktif === 'buku' && <BukuBesar unit={(saya?.studios ?? []).filter(s => s.mode === 'kelola')} superAdmin={!!saya?.superAdmin} unitAwal={studioId} />}
         {studioId && tabAktif === 'penugasan' && <Penugasan unit={(saya?.studios ?? []).filter(s => s.mode === 'kelola')} />}
         {studioId && tabAktif === 'hadir' && <Kehadiran key={studioId} studioId={studioId} manajer={kelola && !adminMarket} lihatSaja={lihatSaja} userId={user.id} />}
+        {studioId && tabAktif === 'beranda' && studio?.fiturWorkspace && <KabarCard key={studioId + 'kb'} studioId={studioId} buka={(id) => { mintaBuka(id); setTab('ws') }} />}
         {studioId && tabAktif === 'beranda' && <Beranda key={studioId} studioId={studioId} pindah={setTab} bisa={(k) => daftarTab.some(([x]) => x === k)} onOrder={() => setTab(kelola || marketer ? 'papan' : 'tugas')} />}
         {studioId && tabAktif === 'laporan' && <Laporan key={studioId} studioId={studioId} manajer={kelola} />}
         {studioId && tabAktif === 'ltk' && <Ltk key={studioId} studioId={studioId} onOrder={() => setTab('papan')} />}
@@ -227,6 +237,10 @@ export default function App() {
         {studioId && tabAktif === 'sop' && <Sop key={studioId} studioId={studioId} />}
         {studioId && tabAktif === 'ws' && <Workspace key={studioId + 'ws'} studioId={studioId} mode="papan" />}
         {studioId && tabAktif === 'wstugas' && <Workspace key={studioId + 'wt'} studioId={studioId} mode="tugas" />}
+        {studioId && tabAktif === 'wstimeline' && <Timeline key={studioId + 'tl'} studioId={studioId} />}
+        {studioId && tabAktif === 'wsorder' && <OrderPh key={studioId + 'op'} studioId={studioId} />}
+        {studioId && tabAktif === 'wsarsip' && <Arsip key={studioId + 'ar'} studioId={studioId} />}
+        {studioId && tabAktif === 'wsgaya' && <Gaya key={studioId + 'gy'} studioId={studioId} />}
         {studioId && tabAktif === 'kpi' && <Kpi key={studioId} studioId={studioId} />}
         {studioId && tabAktif === 'pemasukan' && <DailySheet key={studioId} studioId={studioId} lingkup={lingkup} pindah={setTab} namaStudio={studio?.nama?.trim()} />}
         {studioId && tabAktif === 'arus' && <ArusKas key={studioId} studioId={studioId} />}

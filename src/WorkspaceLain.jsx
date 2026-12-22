@@ -1,0 +1,321 @@
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { api, ambilToken } from './api'
+import { NAMA_TAHAP, tglPendek, Gambar, mintaBuka, DetailIlus, bersihMd } from './Workspace'
+
+// Workspace tahap 3 (22 Des 2026, konsep "Konsep PM & PH Sorai"): Timeline hari ini, Order PH (link form & pantau),
+// Archive, Art Style Guidelines, Kabar card di Beranda, serta halaman publik Form Order PH & Pantau status.
+const HARI = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu']
+const hariIni = () => new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 10)
+const tglWa = (t) => { const d = new Date(t + 'T00:00:00Z'); return `${HARI[d.getUTCDay()]} ${String(d.getUTCDate()).padStart(2, '0')}/${String(d.getUTCMonth() + 1).padStart(2, '0')}/${d.getUTCFullYear()}` }
+const salin = async (t) => { try { await navigator.clipboard.writeText(t); return true } catch { return false } }
+const asalWeb = () => window.location.origin
+
+// ── Timeline hari ini ────────────────────────────────────────────────────────────────────────────────────────────
+export function Timeline({ studioId }) {
+  const [tanggal, setTanggal] = useState(hariIni()), [d, setD] = useState(null), [lajur, setLajur] = useState({}), [galat, setGalat] = useState(''), [ket, setKet] = useState(''), [ubah, setUbah] = useState(false), [seret, setSeret] = useState(null), [atas, setAtas] = useState(null)
+  const muat = useCallback(() => api(`/api/circle/ws/timeline?studioId=${studioId}&tanggal=${tanggal}`).then(x => {
+    setD(x); setUbah(false)
+    const l = Object.fromEntries(x.tim.map(t => [t.id, []]))
+    for (const k of x.kartu) for (const j of k.jadwal) (l[j.userId] ??= []).push({ kartuId: k.id, target: j.target ?? '', urutan: j.urutan })
+    for (const id in l) l[id].sort((a, b) => a.urutan - b.urutan)
+    setLajur(l); setGalat('')
+  }).catch(e => setGalat(e.message)), [studioId, tanggal])
+  useEffect(() => { muat() }, [muat])
+  if (!d) return <div className={galat ? 'galat' : 'redup'}>{galat || 'Memuat…'}</div>
+  const judul = Object.fromEntries(d.kartu.map(k => [k.id, k.judul]))
+  const dipakai = new Set(Object.values(lajur).flat().map(x => x.kartuId))
+  const belum = d.kartu.filter(k => !dipakai.has(k.id))
+  const orangTampil = d.tim.filter(t => (lajur[t.id]?.length ?? 0) > 0 || d.kartu.some(k => k.illustratorId === t.id))
+  const set = (l) => { setLajur(l); setUbah(true) }
+  const pindah = (kartuId, dari, ke, pos) => {
+    const l = Object.fromEntries(Object.entries(lajur).map(([k, v]) => [k, [...v]]))
+    let item = { kartuId, target: '' }
+    if (dari) { const i = l[dari].findIndex(x => x.kartuId === kartuId); if (i >= 0) [item] = l[dari].splice(i, 1) }
+    if (ke) { (l[ke] ??= []).splice(pos ?? l[ke].length, 0, item) }
+    set(l)
+  }
+  const simpan = async () => {
+    setGalat(''); setKet('')
+    try { await api('/api/circle/ws/timeline', { method: 'PUT', body: { studioId, tanggal, baris: Object.entries(lajur).flatMap(([userId, v]) => v.map((x, i) => ({ kartuId: x.kartuId, userId, target: x.target, urutan: i }))) } }); setKet('Timeline tersimpan. Card muncul di Tugas illustrator masing-masing.'); await muat() } catch (er) { setGalat(er.message) }
+  }
+  const salinKemarin = async () => {
+    try {
+      const r = await api('/api/circle/ws/timeline/salin', { method: 'POST', body: { studioId, tanggal } })
+      const l = Object.fromEntries(Object.entries(lajur).map(([k, v]) => [k, [...v]]))
+      let n = 0
+      for (const b of r.baris) { if (Object.values(l).flat().some(x => x.kartuId === b.kartuId)) continue; (l[b.userId] ??= []).push({ kartuId: b.kartuId, target: b.target ?? '' }); n++ }
+      set(l); setKet(n ? `${n} card dari kemarin dimasukkan. Cek targetnya lalu Simpan.` : 'Tidak ada card kemarin yang belum selesai.')
+    } catch (er) { setGalat(er.message) }
+  }
+  const pesan = () => {
+    let t = `Selamat pagi semuanya, aku izin share untuk target penyelesaian timeline team yang harus diselesaikan hari ini, ${tglWa(tanggal)}\n`
+    for (const o of d.tim) {
+      const isi = lajur[o.id] ?? []; if (!isi.length) continue
+      t += `\nTIMELINE ${o.nama.split(' ')[0].toUpperCase()} @${o.nama}\n`
+      isi.forEach((x, i) => { t += `${i + 1}. ${judul[x.kartuId] ?? ''}${x.target ? ` - ${x.target}` : ''} (${asalWeb()}/?kartu=${x.kartuId})\n` })
+    }
+    return t + '\nMohon komitmennya untuk menyelesaikan seluruh timeline di atas hari ini ya, apabila ada kendala teknis boleh segera mengabari. Terima kasih atas kerja samanya teman-teman 🙏💗'
+  }
+  const Kartu = ({ x, dari, i }) => (
+    <div className="ws-tk" draggable={d.kelola} onDragStart={e => { setSeret({ kartuId: x.kartuId, dari }); e.dataTransfer.effectAllowed = 'move' }} onDragOver={e => d.kelola && e.preventDefault()} onDrop={e => { e.preventDefault(); e.stopPropagation(); setAtas(null); if (seret) pindah(seret.kartuId, seret.dari, dari, i) ; setSeret(null) }}>
+      <div className="baris" style={{ gap: 6, flexWrap: 'nowrap', alignItems: 'flex-start' }}>{dari && <b className="ws-no">{i + 1}.</b>}<b className="kecil" style={{ flex: 1 }}>{judul[x.kartuId]}</b></div>
+      {dari && <input value={x.target} disabled={!d.kelola} onChange={e => set({ ...lajur, [dari]: lajur[dari].map((y, j) => j === i ? { ...y, target: e.target.value } : y) })} placeholder="Target hari ini, mis. SK 2 Potraits" aria-label={`Target untuk ${judul[x.kartuId]}`} />}
+      {dari && d.kelola && <div className="ws-chip">{[['SK', 'Sketch'], ['LA', 'Line Art'], ['BS', 'Base Color'], ['RD', 'Rendering'], ['Rev', 'Revision'], ['100%', '']].map(([c, n]) => <button key={c} type="button" title={n || undefined} onClick={() => set({ ...lajur, [dari]: lajur[dari].map((y, j) => j === i ? { ...y, target: (y.target ? y.target + ' ' : '') + c } : y) })}>{c}</button>)}</div>}
+      {d.kelola && <select value={dari ?? ''} onChange={e => pindah(x.kartuId, dari, e.target.value || null)} aria-label={`Illustrator untuk ${judul[x.kartuId]}`}><option value="">— belum dijadwalkan</option>{d.tim.map(t => <option key={t.id} value={t.id}>{t.nama}</option>)}</select>}
+    </div>
+  )
+  const lajurProps = (id) => d.kelola ? { onDragOver: e => { e.preventDefault(); setAtas(id ?? '-') }, onDragLeave: () => setAtas(null), onDrop: e => { e.preventDefault(); setAtas(null); if (seret) pindah(seret.kartuId, seret.dari, id); setSeret(null) } } : {}
+  return (
+    <div className="ws">
+      <p className="sub" style={{ marginTop: 0 }}>Admin geser card ke kolom illustrator, isi target hari ini, simpan, lalu kirim pesannya ke grup WA.</p>
+      {galat && <div className="galat" style={{ marginBottom: 8 }}>{galat}</div>}
+      <div className="panel baris ws-atas" style={{ padding: '10px 14px' }}>
+        <label className="ws-baris kecil"><b>Tanggal</b> <input type="date" value={tanggal} onChange={e => setTanggal(e.target.value)} style={{ width: 'auto' }} /></label>
+        <span className="redup kecil">Singkatan: <b>SK</b> Sketch · <b>LA</b> Line Art · <b>BS</b> Base Color · <b>RD</b> Rendering · <b>Rev</b> Revision</span>
+        {d.kelola && <span className="ws-saring"><button type="button" className="btn kecil" onClick={salinKemarin}>↺ Salin dari kemarin</button><button type="button" className="btn kecil utama" disabled={!ubah} onClick={simpan}>{ubah ? 'Simpan timeline' : 'Tersimpan'}</button></span>}
+      </div>
+      {ket && <p className="redup kecil">{ket}</p>}
+      <div className="ws-tl">
+        {d.kelola && <section className={'ws-lajur' + (atas === '-' ? ' sasaran' : '')} {...lajurProps(null)}><h4><span>Card belum dijadwalkan</span><span>{belum.length}</span></h4>{belum.map(k => <Kartu key={k.id} x={{ kartuId: k.id, target: '' }} dari={null} i={0} />)}</section>}
+        {orangTampil.map(o => <section key={o.id} className={'ws-lajur' + (atas === o.id ? ' sasaran' : '')} {...lajurProps(o.id)}><h4><span>{o.nama}</span><span>{lajur[o.id]?.length ?? 0}</span></h4>{(lajur[o.id] ?? []).map((x, i) => <Kartu key={x.kartuId} x={x} dari={o.id} i={i} />)}</section>)}
+      </div>
+      <div className="panel" style={{ marginTop: 14 }}>
+        <div className="baris" style={{ justifyContent: 'space-between' }}><h3 style={{ margin: 0 }}>Pesan untuk grup WA</h3><span className="redup kecil">Terisi otomatis dari timeline di atas</span></div>
+        <div className="ws-wa">{pesan()}</div>
+        <div className="baris" style={{ marginTop: 10 }}>
+          <button type="button" className="btn utama kecil" onClick={async () => setKet((await salin(pesan())) ? 'Pesan tersalin. Tempel di grup WA.' : 'Tidak bisa menyalin otomatis. Blok teksnya lalu salin manual.')}>Salin pesan</button>
+          <button type="button" className="btn kecil" onClick={() => window.open('https://wa.me/?text=' + encodeURIComponent(pesan()), '_blank', 'noopener')}>Buka WhatsApp</button>
+          {ubah && <span className="redup kecil">Jangan lupa Simpan timeline dulu supaya muncul di Tugas illustrator.</span>}
+        </div>
+        <p className="redup kecil" style={{ marginBottom: 0 }}>Link di pesan membuka card di Workspace. Target hari ini juga muncul di card Tugas illustrator.</p>
+      </div>
+    </div>
+  )
+}
+
+// ── Order PH: link form untuk studio luar + daftar order PH dengan link pantau ─────────────────────────────────────
+export function OrderPh({ studioId }) {
+  const [d, setD] = useState(null), [galat, setGalat] = useState(''), [ket, setKet] = useState('')
+  const muat = useCallback(() => api(`/api/circle/ws/order-ph?studioId=${studioId}`).then(setD).catch(e => setGalat(e.message)), [studioId])
+  useEffect(() => { muat() }, [muat])
+  if (!d) return <div className={galat ? 'galat' : 'redup'}>{galat || 'Memuat…'}</div>
+  const linkForm = `${asalWeb()}/order/${d.kodeForm}`
+  return (
+    <div className="ws">
+      <p className="sub" style={{ marginTop: 0 }}>Satu link untuk semua studio luar. Siapa pun yang punya link bisa mengisi tanpa login. Order masuk Workspace dengan label <span className="ws-p kuning">Perlu dicek</span>.</p>
+      {galat && <div className="galat">{galat}</div>}
+      <div className="panel">
+        <h3 className="ws-h0">Link Form Order PH</h3>
+        <div className="baris"><code className="ws-kode">{linkForm}</code><button type="button" className="btn utama kecil" onClick={async () => setKet((await salin(linkForm)) ? 'Link tersalin.' : 'Blok link-nya lalu salin manual.')}>Salin link</button><a className="btn kecil" href={linkForm} target="_blank" rel="noopener noreferrer">Lihat form</a>
+          <button type="button" className="btn kecil" onClick={async () => { if (!window.confirm('Ganti link? Link lama langsung tidak bisa dipakai.')) return; try { await api('/api/circle/ws/order-ph/ganti-link', { method: 'POST', body: { studioId } }); await muat(); setKet('Link baru dibuat. Link lama sudah mati.') } catch (er) { setGalat(er.message) } }}>Ganti link</button></div>
+        {ket && <p className="redup kecil">{ket}</p>}
+        <p className="redup kecil" style={{ marginBottom: 0 }}>Studio luar mengisi circle, studio, PIC, kontak, brief, dan gambar referensi. Gambar referensi langsung jadi moodboard card. Setelah dicek, catat ordernya di Daily Sheet lalu hubungkan card lewat Edit brief.</p>
+      </div>
+      <div className="panel" style={{ marginTop: 14 }}>
+        <h3 className="ws-h0">Order PH & link pantau</h3>
+        {!d.kartu.length ? <p className="redup kecil">Belum ada order PH.</p> : (
+          <div className="ws-tabel">
+            {d.kartu.map(k => {
+              const link = `${asalWeb()}/pantau/${k.kodePantau}`
+              return (
+                <div key={k.id} className="ws-tabel-baris">
+                  <div style={{ minWidth: 0 }}><b className="kecil">{k.judul}</b><div className="redup kecil">{k.pelemparNama}{k.pelemparCircle ? ` · ${k.pelemparCircle}` : ''}{k.picNama ? ` · PIC ${k.picNama}` : ''} · deadline {tglPendek(k.deadline)}</div></div>
+                  <span className={'ws-p ' + (k.perluDicek ? 'kuning' : k.tahap === 'DONE' ? 'hijau' : 'abu')}>{k.perluDicek ? 'Perlu dicek' : NAMA_TAHAP[k.tahap]}</span>
+                  <button type="button" className="btn kecil" onClick={async () => setKet((await salin(link)) ? `Link pantau ${k.pelemparNama} tersalin. Kirim ke studionya.` : link)}>Salin link pantau</button>
+                </div>
+              )
+            })}
+          </div>
+        )}
+        <p className="redup kecil" style={{ marginBottom: 0 }}>Studio pelempar hanya melihat status tahap dan gambar terakhir yang sudah di-approve. Revisi dan notes internal tidak tampil.</p>
+      </div>
+    </div>
+  )
+}
+
+// ── Archive ──────────────────────────────────────────────────────────────────────────────────────────────────────
+export function Arsip({ studioId }) {
+  const [d, setD] = useState(null), [jenis, setJenis] = useState(''), [cari, setCari] = useState(''), [halaman, setHalaman] = useState(1), [galat, setGalat] = useState(''), [buka, setBuka] = useState(null), [papan, setPapan] = useState(null)
+  useEffect(() => { const t = setTimeout(() => api(`/api/circle/ws/arsip?studioId=${studioId}&jenis=${encodeURIComponent(jenis)}&cari=${encodeURIComponent(cari)}&halaman=${halaman}`).then(setD).catch(e => setGalat(e.message)), 250); return () => clearTimeout(t) }, [studioId, jenis, cari, halaman])
+  useEffect(() => { api(`/api/circle/ws?studioId=${studioId}`).then(setPapan).catch(() => {}) }, [studioId])
+  if (!d) return <div className={galat ? 'galat' : 'redup'}>{galat || 'Memuat…'}</div>
+  const totalSemua = d.jenis.reduce((a, j) => a + j.jumlah, 0)
+  return (
+    <div className="ws">
+      <p className="sub" style={{ marginTop: 0 }}>Card yang sudah Mark as Done otomatis masuk ke sini dalam 24 jam, dikelompokkan sesuai jenis pekerjaannya.</p>
+      <div className="ws-tab" role="group" aria-label="Jenis pekerjaan">
+        <button type="button" className={!jenis ? 'on' : ''} aria-pressed={!jenis} onClick={() => { setJenis(''); setHalaman(1) }}>Semua <span className="redup">{totalSemua}</span></button>
+        {d.jenis.map(j => <button key={j.jenis ?? '-'} type="button" className={jenis === (j.jenis ?? '-') ? 'on' : ''} aria-pressed={jenis === (j.jenis ?? '-')} onClick={() => { setJenis(j.jenis ?? '-'); setHalaman(1) }}>{j.jenis ?? 'Lainnya'} <span className="redup">{j.jumlah}</span></button>)}
+      </div>
+      <input className="ws-cari" value={cari} onChange={e => { setCari(e.target.value); setHalaman(1) }} placeholder="Cari judul card…" aria-label="Cari card archive" />
+      {!d.kartu.length ? <div className="panel redup">Belum ada card di archive.</div> : (
+        <div className="ws-arsip">
+          {d.kartu.map(k => (
+            <button key={k.id} type="button" className="ws-arsip-item" onClick={() => setBuka(k.id)}>
+              {k.cover ? <Gambar id={k.cover} className="ws-arsip-cover" /> : <span className="ws-arsip-cover ws-arsip-kosong">{(k.jenis ?? '?').slice(0, 2)}</span>}
+              <b className="kecil">{k.judul}</b>
+              <span className="redup kecil">{[k.pelemparNama ? `PH ${k.pelemparNama}` : k.akunNama, k.illustrator, tglPendek(k.selesaiPada)].filter(Boolean).join(' · ')}</span>
+              <span className="ws-pil">{k.jenis && <span className="ws-p biru">{k.jenis}</span>}{k.revisi > 0 && <span className="ws-p abu">{k.revisi} revisi</span>}{k.trelloUrl && <span className="ws-p abu">Trello</span>}</span>
+            </button>
+          ))}
+        </div>
+      )}
+      {d.total > d.per && <div className="baris" style={{ marginTop: 12 }}><button type="button" className="btn kecil" disabled={halaman <= 1} onClick={() => setHalaman(halaman - 1)}>← Sebelumnya</button><span className="redup kecil">Halaman {halaman} dari {Math.ceil(d.total / d.per)}</span><button type="button" className="btn kecil" disabled={halaman * d.per >= d.total} onClick={() => setHalaman(halaman + 1)}>Berikutnya →</button></div>}
+      {buka && papan && <DetailIlus id={buka} papan={papan} tutup={() => setBuka(null)} />}
+    </div>
+  )
+}
+
+// ── Art Style Guidelines ─────────────────────────────────────────────────────────────────────────────────────────
+const cacheGaya = new Map()
+function GambarGaya({ id, alt }) {
+  const [src, setSrc] = useState(null)
+  useEffect(() => {
+    let hidup = true
+    if (!cacheGaya.has(id)) cacheGaya.set(id, fetch(`/api/circle/ws/gaya-gambar/${id}`, { headers: { Authorization: `Bearer ${ambilToken()}` }, credentials: 'include' }).then(r => (r.ok ? r.blob() : Promise.reject(new Error('x')))).then(b => URL.createObjectURL(b)).catch(e => { cacheGaya.delete(id); throw e }))
+    cacheGaya.get(id).then(u => hidup && setSrc(u)).catch(() => {})
+    return () => { hidup = false }
+  }, [id])
+  return <span className="ws-gaya-gambar">{src ? <img src={src} alt={alt} loading="lazy" /> : null}</span>
+}
+export function Gaya({ studioId }) {
+  const [d, setD] = useState(null), [galat, setGalat] = useState(''), [form, setForm] = useState(null), [sibuk, setSibuk] = useState(false)
+  const pilih = useRef({})
+  const muat = useCallback(() => api(`/api/circle/ws/gaya?studioId=${studioId}`).then(setD).catch(e => setGalat(e.message)), [studioId])
+  useEffect(() => { muat() }, [muat])
+  const jalan = async (fn) => { setSibuk(true); setGalat(''); try { await fn(); await muat() } catch (er) { setGalat(er.message) } finally { setSibuk(false) } }
+  const unggah = (id, files) => jalan(async () => {
+    const fd = new FormData(); for (const f of files) fd.append('gambar', f)
+    const r = await fetch(`/api/circle/ws/gaya/${id}/gambar`, { method: 'POST', body: fd, headers: { Authorization: `Bearer ${ambilToken()}` }, credentials: 'include' })
+    const j = await r.json().catch(() => ({})); if (!r.ok || j.success === false) throw new Error(j.message || 'Gagal mengunggah')
+  })
+  if (!d) return <div className={galat ? 'galat' : 'redup'}>{galat || 'Memuat…'}</div>
+  return (
+    <div className="ws">
+      <p className="sub" style={{ marginTop: 0 }}>Panduan gaya gambar studio. {d.kelola ? 'Kamu bisa mengubah panduan ini.' : 'Hanya admin dan koordinator yang bisa mengubah, illustrator membaca saja.'}</p>
+      {galat && <div className="galat" style={{ marginBottom: 8 }}>{galat}</div>}
+      {d.kelola && !form && <button type="button" className="btn utama" style={{ marginBottom: 12 }} onClick={() => setForm({ judul: '', isi: '' })}>+ Tambah bagian</button>}
+      {form && (
+        <form className="panel" style={{ marginBottom: 14 }} onSubmit={e => { e.preventDefault(); jalan(async () => { if (form.id) await api(`/api/circle/ws/gaya/${form.id}`, { method: 'PUT', body: form }); else await api('/api/circle/ws/gaya', { method: 'POST', body: { ...form, studioId } }); setForm(null) }) }}>
+          <h3 className="ws-h0">{form.id ? 'Ubah bagian' : 'Bagian baru'}</h3>
+          <label>Judul<input value={form.judul} onChange={e => setForm({ ...form, judul: e.target.value })} required maxLength={160} placeholder="Contoh: Proporsi wajah" /></label>
+          <label>Isi panduan<textarea rows={6} value={form.isi ?? ''} onChange={e => setForm({ ...form, isi: e.target.value })} maxLength={8000} /></label>
+          <div className="modal-aksi"><button type="button" className="btn" onClick={() => setForm(null)}>Batal</button><button className="btn utama" disabled={sibuk}>Simpan</button></div>
+        </form>
+      )}
+      {!d.bagian.length ? <div className="panel redup">Belum ada panduan.{d.kelola ? ' Klik + Tambah bagian, atau impor dari Trello di Workspace (list GUIDELINES ikut masuk).' : ''}</div> : (
+        <div className="ws-gaya">
+          {d.bagian.map(b => (
+            <div key={b.id} className="panel">
+              <div className="baris" style={{ justifyContent: 'space-between', flexWrap: 'nowrap' }}><h3 className="ws-h0" style={{ margin: 0 }}>{b.judul}</h3>
+                {d.kelola && <span className="baris" style={{ gap: 4, flexWrap: 'nowrap' }}><button type="button" className="ws-ikon-btn" title="Ubah" aria-label={`Ubah ${b.judul}`} onClick={() => setForm({ id: b.id, judul: b.judul, isi: b.isi ?? '' })}>✎</button><button type="button" className="ws-ikon-btn" title="Hapus" aria-label={`Hapus ${b.judul}`} disabled={sibuk} onClick={() => { if (window.confirm(`Hapus bagian "${b.judul}"?`)) jalan(() => api(`/api/circle/ws/gaya/${b.id}`, { method: 'DELETE' })) }}>×</button></span>}</div>
+              {b.isi && <div className="ws-teks" style={{ marginTop: 6 }}>{bersihMd(b.isi)}</div>}
+              {b.gambar.some(g => g.adaBerkas) && <div className="ws-gaya-galeri">{b.gambar.filter(g => g.adaBerkas).map(g => <span key={g.id} style={{ position: 'relative' }}><GambarGaya id={g.id} alt={g.nama} />{d.kelola && <button type="button" className="ws-hapus" aria-label={`Hapus ${g.nama}`} onClick={() => jalan(() => api(`/api/circle/ws/gaya-gambar/${g.id}`, { method: 'DELETE' }))}>×</button>}</span>)}</div>}
+              {b.gambar.some(g => !g.adaBerkas) && <p className="redup kecil" style={{ margin: '6px 0 0' }}>{b.gambar.filter(g => !g.adaBerkas).map((g, i) => <span key={g.id}>{i > 0 && ' · '}<a href={g.url} target="_blank" rel="noopener noreferrer">{g.nama}</a></span>)}</p>}
+              {d.kelola && <><button type="button" className="btn kecil" style={{ marginTop: 8 }} disabled={sibuk} onClick={() => pilih.current[b.id]?.click()}>＋ Tambah gambar</button><input ref={el => { pilih.current[b.id] = el }} type="file" accept="image/jpeg,image/png,image/webp,image/gif" multiple hidden onChange={e => { unggah(b.id, e.target.files); e.target.value = '' }} /></>}
+              <p className="redup kecil" style={{ margin: '6px 0 0' }}>Diubah {b.olehNama ?? ''} · {tglPendek(b.updatedAt)}</p>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
+
+// ── Kabar card di Beranda ────────────────────────────────────────────────────────────────────────────────────────
+const LABEL_KABAR = { BARU: ['Card baru', 'biru'], REVISI: ['Revisi', 'merah'], NOTES: ['Notes baru', 'kuning'], BRIEF: ['Brief diubah', 'kuning'], APPROVE: ['Approve', 'hijau'], JADWAL: ['Timeline', 'biru'], KIRIM: ['Dikirim', 'kuning'], DONE: ['Done', 'hijau'], MULAI: ['Mulai', 'abu'] }
+export function KabarCard({ studioId, buka }) {
+  const [d, setD] = useState(null)
+  const kunci = `ws-kabar-dilihat:${studioId}`
+  const [dilihat] = useState(() => { try { return Number(localStorage.getItem(kunci)) || 0 } catch { return 0 } })
+  useEffect(() => { api(`/api/circle/ws/kabar?studioId=${studioId}`).then(x => { setD(x); try { localStorage.setItem(kunci, String(Date.now())) } catch { /* abaikan */ } }).catch(() => {}) }, [studioId, kunci])
+  if (!d?.aktif) return null
+  const baru = d.kabar.filter(k => new Date(k.waktu).getTime() > dilihat).length
+  return (
+    <div className="panel ws" style={{ marginBottom: 12 }}>
+      <div className="baris" style={{ justifyContent: 'space-between' }}><h3 className="ws-h0" style={{ margin: 0 }}>Kabar card</h3>{baru > 0 && <span className="ws-p merah">{baru} baru</span>}</div>
+      {!d.kabar.length ? <p className="redup kecil" style={{ marginBottom: 0 }}>Belum ada kabar 7 hari terakhir.</p> : (
+        <div className="ws-kabar">
+          {d.kabar.slice(0, 8).map(k => {
+            const [l, w] = LABEL_KABAR[k.jenis] ?? ['Kabar', 'abu']
+            return (
+              <button key={k.id} type="button" className={new Date(k.waktu).getTime() > dilihat ? 'baru' : ''} onClick={() => buka(k.kartuId)}>
+                <span className={'ws-p ' + w}>{l}</span>
+                <span className="ws-kabar-isi"><b>{k.judul}</b> · {k.teks}{k.oleh ? ` (${k.oleh})` : ''}</span>
+                <small className="redup">{new Date(k.waktu).toLocaleString('id-ID', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</small>
+              </button>
+            )
+          })}
+        </div>
+      )}
+    </div>
+  )
+}
+export const bukaCard = (id, setTab) => { mintaBuka(id); setTab('ws') }
+
+// ── Halaman publik (tanpa login) ─────────────────────────────────────────────────────────────────────────────────
+export function Publik() {
+  const [, jenis, kode] = window.location.pathname.split('/')
+  return <div className="ws-publik">{jenis === 'order' ? <FormPublik kode={kode} /> : <PantauPublik kode={kode} />}</div>
+}
+function FormPublik({ kode }) {
+  const [studio, setStudio] = useState(null), [galat, setGalat] = useState(''), [kirim, setKirim] = useState(false), [hasil, setHasil] = useState(null), [files, setFiles] = useState([])
+  useEffect(() => { fetch(`/api/circle/ws/publik/form/${encodeURIComponent(kode ?? '')}`).then(r => r.json()).then(j => (j.success ? setStudio(j.data.studio) : setGalat(j.message))).catch(() => setGalat('Form tidak bisa dibuka')) }, [kode])
+  const submit = async (e) => {
+    e.preventDefault(); setKirim(true); setGalat('')
+    const fd = new FormData(e.currentTarget); fd.delete('gambar'); for (const f of files) fd.append('gambar', f)
+    try { const r = await fetch(`/api/circle/ws/publik/form/${encodeURIComponent(kode)}`, { method: 'POST', body: fd }); const j = await r.json().catch(() => ({})); if (!r.ok || !j.success) throw new Error(j.message || 'Gagal mengirim'); setHasil(j.data.kodePantau) } catch (er) { setGalat(er.message) } finally { setKirim(false) }
+  }
+  if (hasil) {
+    const link = `${window.location.origin}/pantau/${hasil}`
+    return <div className="panel"><h2>Order terkirim ✓</h2><p>Terima kasih. Admin {studio} akan mengecek order-mu. Simpan link ini untuk memantau progresnya:</p><p><a href={link}>{link}</a></p><button type="button" className="btn kecil" onClick={() => salin(link)}>Salin link pantau</button></div>
+  }
+  if (!studio) return <div className={galat ? 'galat' : 'redup'}>{galat || 'Memuat…'}</div>
+  return (
+    <form className="panel" onSubmit={submit}>
+      <h2 style={{ marginTop: 0 }}>Form Order PH · {studio}</h2>
+      <p className="redup kecil">Isi brief pekerjaan yang ingin kamu lempar ke {studio}. Setelah dikirim, kamu mendapat link untuk memantau progres.</p>
+      {galat && <div className="galat">{galat}</div>}
+      <div className="dua">
+        <label>Dari circle<input name="circle" maxLength={120} placeholder="Nama circle" /></label>
+        <label>Dari studio *<input name="studio" required maxLength={120} placeholder="Nama studio" /></label>
+        <label>Nama PIC *<input name="pic" required maxLength={120} /></label>
+        <label>Kontak (WhatsApp atau Discord) *<input name="kontak" required maxLength={160} /></label>
+        <label>Jenis pekerjaan<input name="jenis" maxLength={80} placeholder="Contoh: VTuber Model" /></label>
+        <label>Deadline yang diinginkan<input name="deadline" type="date" /></label>
+      </div>
+      <label>Detail brief *<textarea name="brief" rows={5} required maxLength={6000} placeholder="Apa yang harus digambar, gaya, jumlah ekspresi, kegunaan, dll." /></label>
+      <label>Size artboard (opsional)<input name="size" maxLength={200} placeholder="Contoh: 4000 × 6000 px" /></label>
+      <label>Gambar referensi (JPG, PNG, WebP, maks 5 MB, maks 6 gambar)<input name="gambar" type="file" accept="image/jpeg,image/png,image/webp,image/gif" multiple onChange={e => setFiles([...e.target.files].filter(f => f.size <= 5 * 1024 * 1024).slice(0, 6))} /></label>
+      <label>Link referensi tambahan (opsional, mis. Pinterest, pisahkan dengan spasi)<input name="linkRef" maxLength={2000} placeholder="https://…" /></label>
+      <button className="btn utama" disabled={kirim}>{kirim ? 'Mengirim…' : 'Kirim order'}</button>
+    </form>
+  )
+}
+const URUT_PUBLIK = ['TODO', 'SKETCH', 'LINEART', 'BASE', 'RENDER', 'DONE']
+function PantauPublik({ kode }) {
+  const [d, setD] = useState(null), [galat, setGalat] = useState('')
+  useEffect(() => { fetch(`/api/circle/ws/publik/pantau/${encodeURIComponent(kode ?? '')}`).then(r => r.json()).then(j => (j.success ? setD(j.data) : setGalat(j.message))).catch(() => setGalat('Link pantau tidak bisa dibuka')) }, [kode])
+  if (!d) return <div className={galat ? 'galat' : 'redup'}>{galat || 'Memuat…'}</div>
+  const tahap = d.tahap === 'TUNGGU' || d.tahap === 'REVISI' ? d.tahapKerja : d.tahap === 'APPROVED' ? 'DONE' : d.tahap
+  const pos = URUT_PUBLIK.indexOf(tahap)
+  return (
+    <div className="panel">
+      <p className="redup kecil" style={{ margin: 0 }}>Status order PH di {d.studio}</p>
+      <h2 style={{ margin: '4px 0 10px' }}>{d.judul}</h2>
+      {d.perluDicek ? <div className="ws-kotak kuning">Order sudah diterima dan sedang dicek admin.</div> : (
+        <>
+          <div className="ws-track" aria-label="Kemajuan">{URUT_PUBLIK.map((t, i) => <i key={t} className={i < pos ? 'ok' : i === pos ? 'kini' : ''} />)}</div>
+          <div className="redup kecil">{URUT_PUBLIK.map((t, i) => <span key={t}>{i > 0 && ' · '}{i === pos ? <b>{t === 'TODO' ? 'Antre' : NAMA_TAHAP[t]} (sekarang)</b> : t === 'TODO' ? 'Antre' : NAMA_TAHAP[t]}</span>)}</div>
+        </>
+      )}
+      <div className="ws-angka" style={{ marginTop: 12 }}>
+        <div><span className="redup">Status</span><b>{d.perluDicek ? 'Dicek admin' : tahap === 'TODO' ? 'Antre' : NAMA_TAHAP[tahap]}</b></div>
+        <div><span className="redup">Deadline</span><b>{tglPendek(d.deadline)}</b></div>
+        {d.antrean != null && <div><span className="redup">Antrean illustrator</span><b>{d.antrean} order</b></div>}
+      </div>
+      {d.gambar && <div style={{ marginTop: 12 }}><b className="kecil">Progres terakhir · {NAMA_TAHAP[d.gambar.tahap]} · {tglPendek(d.gambar.waktu)}</b><img className="ws-pantau-img" src={`/api/circle/ws/publik/pantau/${encodeURIComponent(kode)}/gambar`} alt="Progres terakhir" /></div>}
+      <p className="redup kecil" style={{ marginBottom: 0 }}>Halaman ini hanya menampilkan status dan gambar terakhir yang sudah di-approve.</p>
+    </div>
+  )
+}
