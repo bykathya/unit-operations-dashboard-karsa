@@ -7,6 +7,7 @@ export const KATEGORI = [
   ['ADMIN', 'SOP Kerja Admin & Koordinator', 'Alur chat klien, serah terima shift, jadwal laporan harian/mingguan'],
   ['AKUN', 'SOP Menjalankan Akun', 'Cara menjalankan VGen, Ko-fi, Artistree, dan keamanan akun'],
   ['ATURAN', "Aturan Studio (Do's & Don'ts)", 'Kedisiplinan, kualitas QC, kerahasiaan NDA, tata tertib'],
+  ['PRODUKSI', 'SOP Kerja Art Director & Producer', 'Alur produksi, quality control, standar file, arahan kreatif & aset visual'],
 ]
 
 export default function Sop({ studioId }) {
