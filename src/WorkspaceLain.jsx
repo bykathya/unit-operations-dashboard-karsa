@@ -12,7 +12,7 @@ const asalWeb = () => window.location.origin
 
 // ── Timeline hari ini ────────────────────────────────────────────────────────────────────────────────────────────
 export function Timeline({ studioId }) {
-  const [tanggal, setTanggal] = useState(hariIni()), [d, setD] = useState(null), [lajur, setLajur] = useState({}), [galat, setGalat] = useState(''), [ket, setKet] = useState(''), [ubah, setUbah] = useState(false), [seret, setSeret] = useState(null), [atas, setAtas] = useState(null)
+  const [tanggal, setTanggal] = useState(hariIni()), [pilihUntuk, setPilihUntuk] = useState(null), [orangExtra, setOrangExtra] = useState([]), [d, setD] = useState(null), [lajur, setLajur] = useState({}), [galat, setGalat] = useState(''), [ket, setKet] = useState(''), [ubah, setUbah] = useState(false), [seret, setSeret] = useState(null), [atas, setAtas] = useState(null)
   const muat = useCallback(() => api(`/api/circle/ws/timeline?studioId=${studioId}&tanggal=${tanggal}`).then(x => {
     setD(x); setUbah(false)
     const l = Object.fromEntries(x.tim.map(t => [t.id, []]))
@@ -23,9 +23,9 @@ export function Timeline({ studioId }) {
   useEffect(() => { muat() }, [muat])
   if (!d) return <div className={galat ? 'galat' : 'redup'}>{galat || 'Memuat…'}</div>
   const judul = Object.fromEntries(d.kartu.map(k => [k.id, k.judul]))
-  const dipakai = new Set(Object.values(lajur).flat().map(x => x.kartuId))
-  const belum = d.kartu.filter(k => !dipakai.has(k.id))
-  const orangTampil = d.tim.filter(t => (lajur[t.id]?.length ?? 0) > 0 || d.kartu.some(k => k.illustratorId === t.id))
+  const orangTampil = d.tim.filter(t => (lajur[t.id]?.length ?? 0) > 0 || d.kartu.some(k => k.illustratorId === t.id) || orangExtra.includes(t.id))
+  // Card yang dipilih masuk ke kolom orang ini (dan keluar dari kolom orang lain untuk tanggal ini); yang tidak dicentang lagi keluar
+  const terapkan = (uid, tambah, lepas) => { const l = Object.fromEntries(Object.entries(lajur).map(([k, v]) => [k, v.filter(x => k === uid ? !lepas.includes(x.kartuId) : !tambah.includes(x.kartuId))])); l[uid] = [...(l[uid] ?? []), ...tambah.map(id => ({ kartuId: id, target: '' }))]; set(l) }
   const set = (l) => { setLajur(l); setUbah(true) }
   const pindah = (kartuId, dari, ke, pos) => {
     const l = Object.fromEntries(Object.entries(lajur).map(([k, v]) => [k, [...v]]))
@@ -67,7 +67,7 @@ export function Timeline({ studioId }) {
   const lajurProps = (id) => d.kelola ? { onDragOver: e => { e.preventDefault(); setAtas(id ?? '-') }, onDragLeave: () => setAtas(null), onDrop: e => { e.preventDefault(); setAtas(null); if (seret) pindah(seret.kartuId, seret.dari, id); setSeret(null) } } : {}
   return (
     <div className="ws">
-      <p className="sub" style={{ marginTop: 0 }}>Admin geser card ke kolom illustrator, isi target hari ini, simpan, lalu kirim pesannya ke grup WA.</p>
+      <p className="sub" style={{ marginTop: 0 }}>Klik <b>＋ Pilih card</b> di kolom illustrator, centang card dari Workspace, isi target hari ini, simpan, lalu kirim pesannya ke grup WA.</p>
       {galat && <div className="galat" style={{ marginBottom: 8 }}>{galat}</div>}
       <div className="panel baris ws-atas" style={{ padding: '10px 14px' }}>
         <label className="ws-baris kecil"><b>Tanggal</b> <input type="date" value={tanggal} onChange={e => setTanggal(e.target.value)} style={{ width: 'auto' }} /></label>
@@ -76,9 +76,13 @@ export function Timeline({ studioId }) {
       </div>
       {ket && <p className="redup kecil">{ket}</p>}
       <div className="ws-tl">
-        {d.kelola && <section className={'ws-lajur' + (atas === '-' ? ' sasaran' : '')} {...lajurProps(null)}><h4><span>Card belum dijadwalkan</span><span>{belum.length}</span></h4>{belum.map(k => <Kartu key={k.id} x={{ kartuId: k.id, target: '' }} dari={null} i={0} />)}</section>}
-        {orangTampil.map(o => <section key={o.id} className={'ws-lajur' + (atas === o.id ? ' sasaran' : '')} {...lajurProps(o.id)}><h4><span>{o.nama}</span><span>{lajur[o.id]?.length ?? 0}</span></h4>{(lajur[o.id] ?? []).map((x, i) => <Kartu key={x.kartuId} x={x} dari={o.id} i={i} />)}</section>)}
+        {orangTampil.map(o => <section key={o.id} className={'ws-lajur' + (atas === o.id ? ' sasaran' : '')} {...lajurProps(o.id)}><h4><span>{o.nama}</span><span>{lajur[o.id]?.length ?? 0}</span></h4>
+          {(lajur[o.id] ?? []).map((x, i) => <Kartu key={x.kartuId} x={x} dari={o.id} i={i} />)}
+          {d.kelola && <button type="button" className="btn kecil ws-pilih-btn" onClick={() => setPilihUntuk(o.id)}>＋ Pilih card</button>}
+        </section>)}
+        {d.kelola && d.tim.some(t => !orangTampil.includes(t)) && <section className="ws-lajur ws-lajur-tambah"><label className="kecil">Tambah kolom illustrator<select value="" onChange={e => e.target.value && setOrangExtra([...orangExtra, e.target.value])}><option value="">Pilih orang…</option>{d.tim.filter(t => !orangTampil.includes(t)).map(t => <option key={t.id} value={t.id}>{t.nama}</option>)}</select></label></section>}
       </div>
+      {pilihUntuk && <PilihCard kartu={d.kartu} tim={d.tim} lajur={lajur} untuk={pilihUntuk} tutup={() => setPilihUntuk(null)} simpan={(tambah, lepas) => { terapkan(pilihUntuk, tambah, lepas); setPilihUntuk(null) }} />}
       <div className="panel" style={{ marginTop: 14 }}>
         <div className="baris" style={{ justifyContent: 'space-between' }}><h3 style={{ margin: 0 }}>Pesan untuk grup WA</h3><span className="redup kecil">Terisi otomatis dari timeline di atas</span></div>
         <div className="ws-wa">{pesan()}</div>
@@ -88,6 +92,36 @@ export function Timeline({ studioId }) {
           {ubah && <span className="redup kecil">Jangan lupa Simpan timeline dulu supaya muncul di Tugas illustrator.</span>}
         </div>
         <p className="redup kecil" style={{ marginBottom: 0 }}>Link di pesan membuka card di Workspace. Target hari ini juga muncul di card Tugas illustrator.</p>
+      </div>
+    </div>
+  )
+}
+
+function PilihCard({ kartu, tim, lajur, untuk, tutup, simpan }) {
+  const awal = new Set((lajur[untuk] ?? []).map(x => x.kartuId))
+  const [pilih, setPilih] = useState(awal), [cari, setCari] = useState(''), [semua, setSemua] = useState(false)
+  const pemegang = {}; for (const [uid, v] of Object.entries(lajur)) for (const x of v) pemegang[x.kartuId] = uid
+  const namaTim = Object.fromEntries(tim.map(t => [t.id, t.nama.split(' ')[0]]))
+  const daftar = kartu.filter(k => (semua || k.illustratorId === untuk || awal.has(k.id) || !k.illustratorId) && (!cari || k.judul.toLowerCase().includes(cari.toLowerCase())))
+  const nama = tim.find(t => t.id === untuk)?.nama ?? ''
+  useEffect(() => { const f = (e) => { if (e.key === 'Escape') tutup() }; window.addEventListener('keydown', f); return () => window.removeEventListener('keydown', f) }, [tutup])
+  return (
+    <div className="modal-latar" onMouseDown={e => { if (e.target === e.currentTarget) tutup() }}>
+      <div className="modal ws-modal" role="dialog" aria-modal="true" aria-label={`Pilih card untuk ${nama}`}>
+        <button type="button" className="ws-tutup" onClick={tutup} aria-label="Tutup">×</button>
+        <h3>Pilih card untuk {nama}</h3>
+        <input value={cari} onChange={e => setCari(e.target.value)} placeholder="Cari judul card…" aria-label="Cari card" autoFocus />
+        <label className="kecil ws-baris" style={{ margin: '8px 0' }}><input type="checkbox" checked={semua} onChange={e => setSemua(e.target.checked)} /> Tampilkan semua card Workspace (termasuk milik illustrator lain)</label>
+        <div className="ws-pilih-daftar">
+          {daftar.length === 0 && <p className="redup kecil">Tidak ada card. Centang "Tampilkan semua card" di atas.</p>}
+          {daftar.map(k => (
+            <label key={k.id} className="ws-cek">
+              <input type="checkbox" checked={pilih.has(k.id)} onChange={e => { const n = new Set(pilih); if (e.target.checked) n.add(k.id); else n.delete(k.id); setPilih(n) }} />
+              <span style={{ flex: 1, minWidth: 0 }}><b className="kecil">{k.judul}</b><span className="redup kecil" style={{ display: 'block' }}>{NAMA_TAHAP[k.tahap]}{k.tahapKerja ? ` (${NAMA_TAHAP[k.tahapKerja]})` : ''} · deadline {tglPendek(k.deadline)}{pemegang[k.id] && pemegang[k.id] !== untuk ? ` · hari ini di ${namaTim[pemegang[k.id]]}` : ''}</span></span>
+            </label>
+          ))}
+        </div>
+        <div className="modal-aksi"><span className="redup kecil" style={{ marginRight: 'auto' }}>{pilih.size} card dipilih</span><button type="button" className="btn" onClick={tutup}>Batal</button><button type="button" className="btn utama" onClick={() => simpan([...pilih].filter(id => !awal.has(id)), [...awal].filter(id => !pilih.has(id)))}>Masukkan ke timeline</button></div>
       </div>
     </div>
   )
