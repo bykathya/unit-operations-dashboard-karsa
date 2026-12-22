@@ -258,20 +258,32 @@ function DaftarCek({ daftar, bisa, kelola, sibuk, jalan }) {
     </label>
   ))
 }
+function TeksPanjang({ teks, baris = 6 }) {
+  const [buka, setBuka] = useState(false)
+  const t = bersihMd(teks), panjang = t.split('\n').length > baris || t.length > 420
+  return (
+    <>
+      <div className={'ws-teks' + (panjang && !buka ? ' tutup' : '')} style={{ '--baris': baris }}>{t}</div>
+      {panjang && <button type="button" className="ws-lagi" onClick={() => setBuka(!buka)} aria-expanded={buka}>{buka ? 'Tutup ▴' : 'Lihat selengkapnya ▾'}</button>}
+    </>
+  )
+}
 function BriefDl({ k, papan }) {
   const talent = k.briefTalent ? bersihMd(k.briefTalent) : [k.illustrator, ...new Set(k.jadwal.filter(j => j.userId !== k.illustratorId).map(j => j.nama))].filter(Boolean).join(', ') || 'Belum ditentukan'
   return (
-    <dl className="ws-dl">
-      <dt>Jenis pekerjaan</dt><dd>{k.jenis ? <span className="ws-p biru">{k.jenis}</span> : '—'}</dd>
-      <dt>Detail brief</dt><dd style={{ whiteSpace: 'pre-wrap' }}>{k.briefDetail ? bersihMd(k.briefDetail) : '—'}</dd>
-      <dt>Size artboard</dt><dd>{k.briefSize ? bersihMd(k.briefSize) : '—'}</dd>
-      <dt>Source files</dt><dd>{k.briefSource ? bersihMd(k.briefSource) : '—'}</dd>
-      <dt>Delivery time</dt><dd>{tglPanjang(k.deadline)}</dd>
-      <dt>Talent</dt><dd style={{ whiteSpace: 'pre-wrap' }}>{talent}{k.jadwal.length > 0 && <span className="redup kecil"> (diatur per hari)</span>}</dd>
-      <dt>Link source files (Drive)</dt><dd>{k.driveUrl ? <a href={k.driveUrl} target="_blank" rel="noopener noreferrer">📁 Buka folder Drive</a> : '—'}</dd>
-      {papan.kelola && <><dt>Daily Sheet</dt><dd>{k.orderId ? 'Terhubung. Progres order ikut tahap card.' : 'Belum terhubung'}</dd></>}
-      {k.trelloUrl && <><dt>Dari Trello</dt><dd><a href={k.trelloUrl} target="_blank" rel="noopener noreferrer">Buka card lama di Trello</a></dd></>}
-    </dl>
+    <div className="ws-brief">
+      <div className="ws-info">
+        <div><span>Jenis pekerjaan</span><b>{k.jenis ?? '—'}</b></div>
+        <div><span>Delivery time</span><b>{tglPanjang(k.deadline)}</b></div>
+        <div><span>Size artboard</span><b>{k.briefSize ? bersihMd(k.briefSize) : '—'}</b></div>
+        <div><span>Source files</span><b>{k.briefSource ? bersihMd(k.briefSource) : '—'}</b></div>
+        <div><span>Talent{k.jadwal.length > 0 ? ' (diatur per hari)' : ''}</span><b style={{ whiteSpace: 'pre-wrap' }}>{talent}</b></div>
+        <div><span>Source files (Drive)</span><b>{k.driveUrl ? <a href={k.driveUrl} target="_blank" rel="noopener noreferrer">📁 Buka folder</a> : '—'}</b></div>
+      </div>
+      <span className="ws-kecil-judul">Detail brief</span>
+      {k.briefDetail ? <TeksPanjang teks={k.briefDetail} /> : <p className="redup kecil" style={{ margin: 0 }}>—</p>}
+      {(papan.kelola || k.trelloUrl) && <p className="redup kecil" style={{ margin: '8px 0 0' }}>{papan.kelola && (k.orderId ? 'Terhubung ke Daily Sheet.' : 'Belum terhubung ke Daily Sheet.')}{k.trelloUrl && <> <a href={k.trelloUrl} target="_blank" rel="noopener noreferrer">Card lama di Trello</a></>}</p>}
+    </div>
   )
 }
 function Moodboard({ k, kelola, kecil, sibuk, jalan, besar }) {

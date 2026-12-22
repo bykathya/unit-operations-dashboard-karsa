@@ -612,3 +612,12 @@ span.ws-gambar { cursor: default; }
 .ws input[type=checkbox] { width: 18px; height: 18px; flex: none; }
 .ws-alur > div { display: block; } .ws-alur > div > b { display: block; margin-bottom: 4px; }
 .ws-jadwal input, .ws-jadwal select { min-width: 0; }
+/* Brief ringkas (22 Des 2026) */
+.ws-info { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 8px 0 12px; }
+.ws-info > div { background: var(--hover-strong); border-radius: var(--radius-sm); padding: 8px 10px; display: grid; gap: 2px; min-width: 0; }
+.ws-info span, .ws-kecil-judul { font-size: 11.5px; color: var(--text-muted); font-weight: 700; }
+.ws-info b { font-size: 13.5px; font-weight: 600; overflow-wrap: anywhere; }
+.ws-teks { white-space: pre-wrap; font-size: 14px; line-height: 1.5; margin-top: 2px; }
+.ws-teks.tutup { display: -webkit-box; -webkit-line-clamp: var(--baris, 6); -webkit-box-orient: vertical; overflow: hidden; }
+.ws-lagi { border: 0; background: none; color: var(--accent-light, var(--text)); font-weight: 700; font-size: 13px; padding: 4px 0; cursor: pointer; text-decoration: underline; }
+@media (max-width: 600px) { .ws-info { grid-template-columns: 1fr; } }
