@@ -663,3 +663,6 @@ span.ws-gambar { cursor: default; }
 @media (max-width: 600px) { .ws-publik .dua { grid-template-columns: 1fr; } }
 .ws-track { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; margin-bottom: 6px; } .ws-track i { height: 8px; border-radius: 4px; background: var(--hover-strong); } .ws-track i.ok { background: var(--accent); } .ws-track i.kini { background: var(--amber); }
 .ws-pantau-img { display: block; max-width: 100%; max-height: 420px; border-radius: 12px; border: 1px solid var(--border); margin-top: 6px; }
+.ws-pilih-btn { width: 100%; border-style: dashed; }
+.ws-lajur-tambah { min-height: 0; background: transparent; border: 1.5px dashed var(--border-hover); }
+.ws-pilih-daftar { max-height: 52vh; overflow-y: auto; border-top: 1px solid var(--border); margin-bottom: 8px; }
