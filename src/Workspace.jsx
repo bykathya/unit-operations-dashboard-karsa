@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { formatRp } from './format'
 import { api, ambilToken } from './api'
 
 // WORKSPACE PM & PH (22 Des 2026, mengikuti artifact "Konsep PM & PH Sorai" yang disetujui pemilik).
@@ -283,6 +284,7 @@ function BriefDl({ k, papan }) {
         <div><span>Jenis pekerjaan</span><b>{k.jenis ?? '—'}</b></div>
         <div><span>Delivery time</span><b>{tglPanjang(k.deadline)}</b></div>
         <div><span>Size artboard</span><b>{k.briefSize ? bersihMd(k.briefSize) : '—'}</b></div>
+        {papan.kelola && k.pelemparNama && <div><span>Harga PH</span><b>{k.hargaPh ? formatRp(k.hargaPh) : '—'}</b></div>}
         <div><span>Source files</span><b>{k.briefSource ? bersihMd(k.briefSource) : '—'}</b></div>
         <div><span>Talent{k.jadwal.length > 0 ? ' (diatur per hari)' : ''}</span><b style={{ whiteSpace: 'pre-wrap' }}>{talent}</b></div>
         <div><span>Source files (Drive)</span><b>{k.driveUrl ? <a href={k.driveUrl} target="_blank" rel="noopener noreferrer">📁 Buka folder</a> : '—'}</b></div>
@@ -425,7 +427,7 @@ export function DetailAdmin({ id, papan, kembali, segarkan }) {
 
           <div className="panel">
             <div className="baris" style={{ gap: 6 }}><h3 className="ws-h0" style={{ margin: 0 }}>Brief</h3>{baruSaja(k.briefDiubahPada) && <span className="ws-p merah">Diubah {tglPendek(k.briefDiubahPada)}</span>}
-              {!edit && <button type="button" className="btn kecil" style={{ marginLeft: 'auto' }} onClick={() => setEdit({ judul: k.judul, jenis: k.jenis ?? '', akunNama: k.akunNama ?? '', illustratorId: k.illustratorId ?? '', deadline: k.deadline ? String(k.deadline).slice(0, 10) : '', briefDetail: bersihMd(k.briefDetail ?? ''), briefSize: bersihMd(k.briefSize ?? ''), briefSource: bersihMd(k.briefSource ?? ''), briefTalent: bersihMd(k.briefTalent ?? ''), driveUrl: k.driveUrl ?? '', orderId: k.orderId ?? '' })}>✎ Edit brief</button>}</div>
+              {!edit && <button type="button" className="btn kecil" style={{ marginLeft: 'auto' }} onClick={() => setEdit({ judul: k.judul, jenis: k.jenis ?? '', akunNama: k.akunNama ?? '', illustratorId: k.illustratorId ?? '', deadline: k.deadline ? String(k.deadline).slice(0, 10) : '', briefDetail: bersihMd(k.briefDetail ?? ''), briefSize: bersihMd(k.briefSize ?? ''), briefSource: bersihMd(k.briefSource ?? ''), briefTalent: bersihMd(k.briefTalent ?? ''), driveUrl: k.driveUrl ?? '', orderId: k.orderId ?? '', ...(k.pelemparNama ? { hargaPh: k.hargaPh ? k.hargaPh.toLocaleString('id-ID') : '' } : {}) })}>✎ Edit brief</button>}</div>
             {edit ? (
               <form onSubmit={e => { e.preventDefault(); jalan(async () => { await api(`/api/circle/ws/kartu/${id}`, { method: 'PUT', body: edit }); setEdit(null) }) }} style={{ marginTop: 8 }}>
                 <label>Judul<input value={edit.judul} onChange={e => setEdit({ ...edit, judul: e.target.value })} required maxLength={200} /></label>
@@ -435,6 +437,7 @@ export function DetailAdmin({ id, papan, kembali, segarkan }) {
                   <label>Illustrator<select value={edit.illustratorId} onChange={e => setEdit({ ...edit, illustratorId: e.target.value })}><option value="">Belum ditentukan</option>{papan.tim.map(t => <option key={t.id} value={t.id}>{t.nama}</option>)}</select></label>
                   <label>Delivery time<input type="date" value={edit.deadline} onChange={e => setEdit({ ...edit, deadline: e.target.value })} /></label>
                   <label>Size artboard<input value={edit.briefSize} onChange={e => setEdit({ ...edit, briefSize: e.target.value })} maxLength={200} /></label>
+                  {edit.hargaPh !== undefined && <label>Harga PH (Rp)<input inputMode="numeric" value={edit.hargaPh} onChange={e => { const n = e.target.value.replace(/\D/g, '').slice(0, 10); setEdit({ ...edit, hargaPh: n ? Number(n).toLocaleString('id-ID') : '' }) }} /></label>}
                   <label>Source files<input value={edit.briefSource} onChange={e => setEdit({ ...edit, briefSource: e.target.value })} maxLength={300} /></label>
                 </div>
                 <label>Detail brief<textarea rows={5} value={edit.briefDetail} onChange={e => setEdit({ ...edit, briefDetail: e.target.value })} maxLength={6000} /></label>
