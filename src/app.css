@@ -621,3 +621,6 @@ span.ws-gambar { cursor: default; }
 .ws-teks.tutup { display: -webkit-box; -webkit-line-clamp: var(--baris, 6); -webkit-box-orient: vertical; overflow: hidden; }
 .ws-lagi { border: 0; background: none; color: var(--accent-light, var(--text)); font-weight: 700; font-size: 13px; padding: 4px 0; cursor: pointer; text-decoration: underline; }
 @media (max-width: 600px) { .ws-info { grid-template-columns: 1fr; } }
+.ws-banner { height: 180px; border-radius: var(--radius-sm); margin: 10px 0; background: var(--hover-strong); }
+.ws-banner img { object-fit: contain; }
+.ws-modal .ws-banner { margin: 0 46px 12px 0; }

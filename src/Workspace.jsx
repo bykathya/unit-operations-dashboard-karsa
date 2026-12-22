@@ -379,12 +379,13 @@ function NotesTambahan({ k, kelola, sibuk, jalan }) {
 // ── Halaman Detail card (admin) ───────────────────────────────────────────────────────────────────────────────────────
 export function DetailAdmin({ id, papan, kembali, segarkan }) {
   const { k, galat, setGalat, sibuk, jalan, aksi, unggah } = useKartu(id, segarkan)
-  const [edit, setEdit] = useState(null), [rev, setRev] = useState(null), [cekBaru, setCekBaru] = useState(''), [jadwal, setJadwal] = useState(null), [besar, setBesar] = useState(null)
+  const [edit, setEdit] = useState(null), [rev, setRev] = useState(null), [cekBaru, setCekBaru] = useState(''), [jadwal, setJadwal] = useState(null), [besar, setBesar] = useState(null), [semuaLampir, setSemuaLampir] = useState(false)
   if (!k) return <div className="ws"><button type="button" className="btn kecil" onClick={kembali}>← Kembali ke Workspace</button><div className={galat ? 'galat' : 'redup'} style={{ marginTop: 10 }}>{galat || 'Memuat…'}</div></div>
   const info = infoCard(k)
   const tahapSkr = k.tahap === 'TUNGGU' ? k.tahapKerja : TAHAP_KERJA.includes(k.tahap) ? k.tahap : k.tahap === 'APPROVED' ? 'RENDER' : null
   const sisaRev = (t) => papan.maksRevisi - k.revisiDaftar.filter(r => r.tahap === t).length
   const hasil = k.lampiranDaftar.filter(l => l.jenis === 'HASIL' && l.adaBerkas)
+  const lampir = k.lampiranDaftar.filter(l => l.jenis !== 'MOODBOARD'), RINGKAS = 10, lampirTampil = semuaLampir || lampir.length <= RINGKAS ? lampir : lampir.slice(0, 4)
   const asal = [k.pelemparNama ? `PH LTK dari ${k.pelemparNama}` : k.akunNama ? `Akun ${k.akunNama}` : null, `Illustrator ${k.illustrator ?? 'belum ditentukan'}`, `Deadline ${tglPanjang(k.deadline)}`].filter(Boolean).join(' · ')
   const kirimRevisi = async (e) => {
     e.preventDefault()
@@ -395,6 +396,7 @@ export function DetailAdmin({ id, papan, kembali, segarkan }) {
   return (
     <div className="ws">
       <button type="button" className="btn kecil" onClick={kembali}>← Kembali ke Workspace</button>
+      {k.cover && <Gambar id={k.cover} className="ws-banner" onClick={() => setBesar(k.cover)} alt="Cover card" />}
       <h2 className="ws-judul">{k.judul}</h2>
       <p className="sub" style={{ marginTop: 0 }}>{asal}</p>
       <Tahapan k={k} info={info} />
@@ -475,7 +477,7 @@ export function DetailAdmin({ id, papan, kembali, segarkan }) {
             <h3 className="ws-h0">📎 Attachments ({k.lampiranDaftar.length})</h3>
             <ZonaUnggah label="Add" sibuk={sibuk} onPilih={f => unggah(f, { jenis: 'LAMPIRAN' })} />
             <div className="ws-lampir">
-              {k.lampiranDaftar.filter(l => l.jenis !== 'MOODBOARD').slice(0, 40).map(l => (
+              {lampirTampil.map(l => (
                 <div key={l.id} className="baris">
                   {l.adaBerkas ? <Gambar id={l.id} className="ws-thumb" onClick={() => setBesar(l.id)} alt={l.nama} /> : <span className="ws-thumb ws-link">🔗</span>}
                   <div style={{ minWidth: 0, flex: 1 }}><b className="kecil" style={{ wordBreak: 'break-all' }}>{l.url ? <a href={l.url} target="_blank" rel="noopener noreferrer">{l.nama}</a> : l.nama}</b><div className="redup kecil">{tglLokal(l.createdAt)} · {l.olehNama ?? ''}{l.jenis === 'HASIL' ? ` · hasil ${NAMA_TAHAP[l.tahap] ?? ''}` : l.jenis === 'REVISI' ? ' · coretan revisi' : ''} {l.cover && <span className="ws-p hijau">Cover</span>}</div></div>
@@ -484,6 +486,7 @@ export function DetailAdmin({ id, papan, kembali, segarkan }) {
                 </div>
               ))}
             </div>
+            {lampir.length > RINGKAS && <button type="button" className="btn kecil" onClick={() => setSemuaLampir(!semuaLampir)} aria-expanded={semuaLampir}>{semuaLampir ? 'Ringkas lagi ▴' : `Lihat semua attachment (${lampir.length - 4} lainnya) ▾`}</button>}
             <p className="redup kecil" style={{ marginBottom: 0 }}>Gambar terbaru dari illustrator otomatis jadi cover. Admin bisa pilih cover lain.{k.lampiranDaftar.some(l => l.olehNama === 'Trello') ? ' Lampiran dari Trello dibuka di Trello (perlu login Trello).' : ''}</p>
           </div>
 
@@ -537,6 +540,7 @@ export function DetailIlus({ id, papan, tutup, segarkan }) {
   const asal = k.pelemparNama ? <span className="ws-p biru">PH · {k.pelemparNama}</span> : <span className="ws-p hijau">{k.akunNama ? k.akunNama : 'Order langsung'}</span>
   return (
     <Modal judul={k.judul} tutup={tutup} lebar>
+      {k.cover && <Gambar id={k.cover} className="ws-banner" onClick={() => setBesar(k.cover)} alt="Cover card" />}
       <div className="baris" style={{ gap: 6, flexWrap: 'wrap', paddingRight: 46 }}>
         {k.tahap === 'REVISI' && <span className="ws-p merah">REVISI</span>}
         {k.tahap === 'APPROVED' && <span className="ws-p hijau">FINAL DI-APPROVE</span>}
