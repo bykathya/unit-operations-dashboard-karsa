@@ -557,3 +557,58 @@ input:focus, select:focus, textarea:focus { border-color: var(--line); outline: 
 .ws label.ws-cek { flex-direction: row; align-items: center; margin: 0; font-size: 14px; font-weight: 500; color: var(--text); }
 .ws label.ws-baris { flex-direction: row; align-items: center; gap: 6px; margin: 0; }
 .ws-p.panjang { white-space: normal; }
+/* Workspace: tampilan mengikuti konsep (22 Des 2026) */
+.ws-atas { gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 12px; }
+.ws-saring { margin-left: auto; display: inline-flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.ws-kartu.urgent { border-color: var(--red); box-shadow: 0 0 0 2px var(--red-subtle); }
+.ws-p.biru { background: color-mix(in srgb, var(--cyan) 22%, transparent); color: var(--text); }
+.ws-label { color: #111; }
+.ws-gambar { display: block; padding: 0; border: 0; background: var(--hover-strong); overflow: hidden; cursor: pointer; }
+span.ws-gambar { cursor: default; }
+.ws-gambar img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.ws-gambar-kosong { display: block; width: 100%; height: 100%; min-height: 40px; }
+.ws-cover { height: 110px; border-radius: 10px; border: 1.5px solid var(--line, var(--border)); margin: -2px -2px 2px; }
+.ws-dua > div > .panel + .panel { margin-top: 14px; }
+.ws-judul { margin: 12px 0 2px; font-size: 28px; }
+.ws-h0 { margin: 0 0 8px; font-size: 16px; }
+.ws-garis { border-top: 1.5px solid var(--border); margin-top: 14px; padding-top: 12px; }
+.ws-alur { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; }
+.ws-alur > div { border: 1.5px solid var(--border); border-radius: var(--radius-sm); padding: 10px 12px; font-size: 13px; display: grid; gap: 4px; align-content: start; }
+.ws-hari { display: grid; gap: 6px; }
+.ws-hari > div { display: grid; grid-template-columns: 70px minmax(0, 1fr) minmax(0, 1fr); gap: 8px; border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 7px 10px; font-size: 13.5px; }
+.ws-hari > div.kini { border-color: var(--accent); background: var(--accent-subtle); }
+.ws-hari > button { justify-self: start; }
+.ws-unggah { display: grid; gap: 4px; margin: 8px 0; }
+.ws-zona { min-height: 64px; border: 1.5px dashed var(--border-hover); border-radius: var(--radius-sm); background: var(--hover-strong); color: var(--text); font-weight: 700; font-size: 13px; cursor: pointer; }
+.ws-zona:hover:not(:disabled) { border-color: var(--accent); }
+.ws-mood { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: 70px; gap: 6px; margin: 8px 0; }
+.ws-mood.kecil { grid-auto-rows: 48px; }
+.ws-mood figure { margin: 0; position: relative; border-radius: 12px; overflow: hidden; border: 1.5px solid var(--line, var(--border)); }
+.ws-mood figure .ws-gambar { width: 100%; height: 100%; }
+.ws-mood figure.b { grid-column: span 2; grid-row: span 2; } .ws-mood figure.t { grid-row: span 2; } .ws-mood figure.l { grid-column: span 4; }
+.ws-mood figcaption { position: absolute; left: 6px; right: 6px; bottom: 6px; background: rgba(17,17,17,.78); color: #fff; font-size: 11px; font-weight: 700; border-radius: 8px; padding: 3px 7px; line-height: 1.3; pointer-events: none; }
+.ws-mood-alat { position: absolute; top: 4px; right: 4px; display: flex; gap: 2px; opacity: 0; transition: opacity .15s; }
+.ws-mood figure:hover .ws-mood-alat, .ws-mood figure:focus-within .ws-mood-alat { opacity: 1; }
+.ws-mood-alat button { width: 28px; height: 28px; border-radius: 8px; border: 0; background: rgba(17,17,17,.8); color: #fff; cursor: pointer; font-size: 12px; }
+@media (hover: none) { .ws-mood-alat { opacity: 1; } }
+.ws-palet { display: flex; gap: 8px; flex-wrap: wrap; margin: 6px 0; }
+.ws-palet span { display: grid; justify-items: center; gap: 2px; font-size: 10px; color: var(--text-muted); }
+.ws-palet i { width: 32px; height: 32px; border-radius: 10px; border: 1.5px solid var(--line, var(--border)); }
+.ws-revgb { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 4px; }
+.ws-revgb figure, .ws-pratinjau figure { margin: 0; display: grid; gap: 3px; position: relative; }
+.ws-revgb .ws-gambar, .ws-pratinjau .ws-gambar { width: 84px; height: 84px; border-radius: 10px; border: 1.5px solid var(--line, var(--border)); }
+.ws-pratinjau { display: flex; gap: 8px; flex-wrap: wrap; margin: 6px 0; }
+.ws-hapus { position: absolute; top: 3px; right: 3px; width: 26px; height: 26px; border-radius: 50%; border: 0; background: rgba(17,17,17,.8); color: #fff; cursor: pointer; }
+.ws-lampir { display: grid; gap: 8px; margin: 6px 0; }
+.ws-lampir > .baris { gap: 10px; align-items: center; flex-wrap: nowrap; border-bottom: 1px solid var(--border); padding-bottom: 8px; }
+.ws-thumb { width: 64px; height: 50px; flex: none; border-radius: 8px; border: 1.5px solid var(--line, var(--border)); display: grid; place-items: center; }
+.ws-kotak.hijau { background: var(--green-subtle); }
+.ws-besar { z-index: 40; } .ws-besar img { max-width: 92vw; max-height: 88vh; border-radius: 12px; }
+.ws-besar .ws-tutup { position: fixed; top: 16px; right: 16px; }
+.ws .baris { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.ws .ws-lampir > .baris { flex-wrap: nowrap; }
+.ws-atas select { width: auto; min-width: 150px; }
+.ws label.ws-baris select { width: auto; }
+.ws input[type=checkbox] { width: 18px; height: 18px; flex: none; }
+.ws-alur > div { display: block; } .ws-alur > div > b { display: block; margin-bottom: 4px; }
+.ws-jadwal input, .ws-jadwal select { min-width: 0; }
