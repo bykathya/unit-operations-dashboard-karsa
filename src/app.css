@@ -624,3 +624,9 @@ span.ws-gambar { cursor: default; }
 .ws-banner { height: 180px; border-radius: var(--radius-sm); margin: 10px 0; background: var(--hover-strong); }
 .ws-banner img { object-fit: contain; }
 .ws-modal .ws-banner { margin: 0 46px 12px 0; }
+.ws-lampir-baris { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto auto; gap: 10px; align-items: center; padding: 4px 0; border-bottom: 1px solid var(--border); }
+.ws-lampir-baris .ws-thumb { width: 44px; height: 34px; border-radius: 6px; font-size: 14px; }
+.ws-lampir-isi { display: grid; min-width: 0; }
+.ws-lampir-nama { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ws-ikon-btn { width: 32px; height: 32px; border-radius: 8px; border: 1px solid var(--border-hover); background: var(--bg-card); color: var(--text); cursor: pointer; font-size: 14px; }
+.ws-lampir { gap: 0; }

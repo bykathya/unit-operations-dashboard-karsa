@@ -61,6 +61,10 @@ function ZonaUnggah({ label, onPilih, sibuk }) {
     </div>
   )
 }
+function TombolUnggah({ onPilih, sibuk, label = '＋ Add' }) {
+  const ref = useRef(null)
+  return <><button type="button" className="btn kecil" disabled={sibuk} onClick={() => ref.current?.click()} style={{ margin: '6px 0' }}>{sibuk ? 'Mengunggah…' : label}</button><input ref={ref} type="file" accept="image/jpeg,image/png,image/webp,image/gif" multiple hidden onChange={e => { onPilih(e.target.files); e.target.value = '' }} /></>
+}
 function LihatBesar({ id, tutup }) {
   const [src, setSrc] = useState(null)
   useEffect(() => { urlGambar(id).then(setSrc).catch(() => {}) }, [id])
@@ -469,20 +473,20 @@ export function DetailAdmin({ id, papan, kembali, segarkan }) {
           <div className="panel">
             <h3 className="ws-h0">Moodboard</h3>
             <p className="redup kecil">Disusun dari referensi klien (Form PH atau chat). Atur urutan dengan ◀ ▶, beri catatan dengan ✎, lalu ambil warna utama.</p>
-            <ZonaUnggah label="＋ Tambah gambar referensi" sibuk={sibuk} onPilih={f => unggah(f, { jenis: 'MOODBOARD' })} />
+            <TombolUnggah label="＋ Tambah gambar" sibuk={sibuk} onPilih={f => unggah(f, { jenis: 'MOODBOARD' })} />
             <Moodboard k={k} kelola sibuk={sibuk} jalan={jalan} besar={setBesar} />
           </div>
 
           <div className="panel">
-            <h3 className="ws-h0">📎 Attachments ({k.lampiranDaftar.length})</h3>
-            <ZonaUnggah label="Add" sibuk={sibuk} onPilih={f => unggah(f, { jenis: 'LAMPIRAN' })} />
+            <div className="baris" style={{ justifyContent: 'space-between' }}><h3 className="ws-h0" style={{ margin: 0 }}>📎 Attachments ({lampir.length})</h3></div>
+            <TombolUnggah sibuk={sibuk} onPilih={f => unggah(f, { jenis: 'LAMPIRAN' })} />
             <div className="ws-lampir">
               {lampirTampil.map(l => (
-                <div key={l.id} className="baris">
-                  {l.adaBerkas ? <Gambar id={l.id} className="ws-thumb" onClick={() => setBesar(l.id)} alt={l.nama} /> : <span className="ws-thumb ws-link">🔗</span>}
-                  <div style={{ minWidth: 0, flex: 1 }}><b className="kecil" style={{ wordBreak: 'break-all' }}>{l.url ? <a href={l.url} target="_blank" rel="noopener noreferrer">{l.nama}</a> : l.nama}</b><div className="redup kecil">{tglLokal(l.createdAt)} · {l.olehNama ?? ''}{l.jenis === 'HASIL' ? ` · hasil ${NAMA_TAHAP[l.tahap] ?? ''}` : l.jenis === 'REVISI' ? ' · coretan revisi' : ''} {l.cover && <span className="ws-p hijau">Cover</span>}</div></div>
-                  {l.adaBerkas && !l.cover && <button type="button" className="btn kecil" disabled={sibuk} onClick={() => jalan(() => api(`/api/circle/ws/lampiran/${l.id}`, { method: 'PUT', body: { cover: true } }))}>Jadikan cover</button>}
-                  <button type="button" className="btn kecil" disabled={sibuk} aria-label={`Hapus ${l.nama}`} onClick={() => { if (window.confirm(`Hapus ${l.nama}?`)) jalan(() => api(`/api/circle/ws/lampiran/${l.id}`, { method: 'DELETE' })) }}>×</button>
+                <div key={l.id} className="ws-lampir-baris">
+                  {l.adaBerkas ? <Gambar id={l.id} className="ws-thumb" onClick={() => setBesar(l.id)} alt={l.nama} /> : <span className="ws-thumb ws-link" aria-hidden="true">🔗</span>}
+                  <div className="ws-lampir-isi"><span className="ws-lampir-nama" title={l.nama}>{l.url ? <a href={l.url} target="_blank" rel="noopener noreferrer">{l.nama}</a> : l.nama}</span><span className="redup kecil">{tglPendek(l.createdAt)} · {l.olehNama ?? ''}{l.jenis === 'HASIL' ? ` · hasil ${NAMA_TAHAP[l.tahap] ?? ''}` : l.jenis === 'REVISI' ? ' · coretan revisi' : ''}{l.cover ? ' · Cover' : ''}</span></div>
+                  {l.adaBerkas && !l.cover && <button type="button" className="ws-ikon-btn" disabled={sibuk} title="Jadikan cover" aria-label={`Jadikan ${l.nama} cover`} onClick={() => jalan(() => api(`/api/circle/ws/lampiran/${l.id}`, { method: 'PUT', body: { cover: true } }))}>🖼</button>}
+                  <button type="button" className="ws-ikon-btn" disabled={sibuk} title="Hapus" aria-label={`Hapus ${l.nama}`} onClick={() => { if (window.confirm(`Hapus ${l.nama}?`)) jalan(() => api(`/api/circle/ws/lampiran/${l.id}`, { method: 'DELETE' })) }}>×</button>
                 </div>
               ))}
             </div>
