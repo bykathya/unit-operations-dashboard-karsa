@@ -27,6 +27,7 @@ import InfoKalender from './InfoKalender'
 import CariMenu, { TombolCari, TombolPasang } from './CariMenu'
 import Manifest from './Manifest'
 import Sop from './Sop'
+import JenjangKarier from './JenjangKarier'
 import Workspace, { mintaBuka } from './Workspace'
 import { Timeline, OrderPh, Arsip, Gaya, KabarCard } from './WorkspaceLain'
 import Kpi from './Kpi' // KPI Admin (9 Des 2026)
@@ -159,7 +160,7 @@ export default function App() {
   const TAB_DISEMBUNYIKAN = ['analitik', 'penugasan', 'klien', 'updateklien', 'diskusi', 'marketing', 'tagihan', 'hadir', 'papan', 'tugas', 'laporan', 'alur', 'setoran', 'pembayaran', 'keuangan', 'kas', 'tim']
   // Workspace PM & PH (22 Des 2026): hanya studio yang menyalakan Workspace (Sorai dulu)
   const tabWorkspace = studio?.fiturWorkspace && !keuangan ? [['ws', 'Workspace'], ['wstugas', 'Tugas illustrator'], ...(kelola ? [['wstimeline', 'Timeline hari ini'], ['wsorder', 'Order PH']] : []), ['wsarsip', 'Archive'], ['wsgaya', 'Art Style Guidelines']] : []
-  const daftarTab = [...daftarTab1.filter(([k]) => lihatSaja || k !== 'updateklien'), ...tabWorkspace, ...(saya?.atasan ? [['manajemen', 'Manajemen']] : []), ['slip', 'Slip saya'], ['ordersaya', 'Order saya'], ...(studio?.kpi ? [['kpi', 'KPI Admin']] : []), ['kru', 'Tim'], ['manifest', 'Manifest'], ['sop', 'SOP & Aturan'], ['profil', 'Profil saya'], tabDiskusi]
+  const daftarTab = [...daftarTab1.filter(([k]) => lihatSaja || k !== 'updateklien'), ...tabWorkspace, ...(saya?.atasan ? [['manajemen', 'Manajemen']] : []), ['slip', 'Slip saya'], ['ordersaya', 'Order saya'], ...(studio?.kpi ? [['kpi', 'KPI Admin']] : []), ['kru', 'Tim'], ['manifest', 'Manifest'], ['sop', 'SOP & Aturan'], ['karier', 'Jenjang karier'], ['profil', 'Profil saya'], tabDiskusi]
     .filter(([k]) => !TAB_DISEMBUNYIKAN.includes(k))
   const tabAktif = daftarTab.some(([k]) => k === tab) ? tab : daftarTab[0][0]
   const perCircle = Object.entries((saya?.studios ?? []).reduce((a, s) => { const k = s.circle?.nama ?? s.rumahUsaha?.nama ?? s.induk?.nama ?? 'Lainnya'; (a[k] ??= []).push(s); return a }, {}))
@@ -235,6 +236,7 @@ export default function App() {
         {studioId && tabAktif === 'info' && <InfoKalender key={studioId} />}
         {studioId && tabAktif === 'manifest' && <Manifest key={studioId} studioId={studioId} namaStudio={studio?.nama?.trim()} namaSaya={user?.nama} />}
         {studioId && tabAktif === 'sop' && <Sop key={studioId} studioId={studioId} />}
+        {tabAktif === 'karier' && <JenjangKarier />}
         {studioId && tabAktif === 'ws' && <Workspace key={studioId + 'ws'} studioId={studioId} mode="papan" />}
         {studioId && tabAktif === 'wstugas' && <Workspace key={studioId + 'wt'} studioId={studioId} mode="tugas" />}
         {studioId && tabAktif === 'wstimeline' && <Timeline key={studioId + 'tl'} studioId={studioId} />}
