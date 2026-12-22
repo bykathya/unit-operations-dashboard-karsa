@@ -32,7 +32,7 @@ export function urlGambar(id) {
     .then(r => (r.ok ? r.blob() : Promise.reject(new Error('Gambar tidak bisa dibuka')))).then(b => URL.createObjectURL(b)).catch(e => { cacheGambar.delete(id); throw e }))
   return cacheGambar.get(id)
 }
-function Gambar({ id, alt = '', className, style, onClick }) {
+export function Gambar({ id, alt = '', className, style, onClick }) {
   const [src, setSrc] = useState(null)
   useEffect(() => { let hidup = true; if (id) urlGambar(id).then(u => hidup && setSrc(u)).catch(() => {}); return () => { hidup = false } }, [id])
   const isi = src ? <img src={src} alt={alt} loading="lazy" /> : <span className="ws-gambar-kosong" aria-hidden="true" />
@@ -101,8 +101,11 @@ function Kartu({ k, hari, orang, bisaSeret, buka }) {
   )
 }
 
+// Buka card dari halaman lain (Beranda, link di pesan WA ?kartu=…)
+let bukaTertunda = null
+export const mintaBuka = (id) => { bukaTertunda = id }
 export default function Workspace({ studioId, mode = 'papan' }) {
-  const [d, setD] = useState(null), [galat, setGalat] = useState(''), [buka, setBuka] = useState(null), [baru, setBaru] = useState(false), [impor, setImpor] = useState(false)
+  const [d, setD] = useState(null), [galat, setGalat] = useState(''), [buka, setBuka] = useState(() => { const x = bukaTertunda; bukaTertunda = null; return x }), [baru, setBaru] = useState(false), [impor, setImpor] = useState(false)
   const [filter, setFilter] = useState(''), [jenisOrder, setJenisOrder] = useState(''), [orang, setOrang] = useState(null), [atas, setAtas] = useState(null)
   const muat = useCallback(() => api(`/api/circle/ws?studioId=${studioId}`).then(x => { setD(x); setGalat('') }).catch(e => setGalat(e.message)), [studioId])
   useEffect(() => { muat() }, [muat])
@@ -683,12 +686,18 @@ export function ubahTrello(json, akunStudio) {
   return hasil
 }
 
+// List GUIDELINES di Trello → Art Style Guidelines
+export function ambilGuidelines(json) {
+  const ids = new Set((json.lists ?? []).filter(l => !l.closed && /GUIDELINE/i.test(l.name ?? '')).map(l => l.id))
+  return (json.cards ?? []).filter(c => ids.has(c.idList) && !c.closed).sort((a, b) => a.pos - b.pos)
+    .map(c => ({ trelloId: c.id, judul: String(c.name ?? '').slice(0, 160), isi: bersihMd(c.desc) || null, lampiran: (c.attachments ?? []).slice(0, 20).map(a => ({ nama: a.name, url: a.url })) }))
+}
 function ImporTrello({ studioId, papan, tutup }) {
-  const [daftar, setDaftar] = useState(null), [ikutArsip, setIkutArsip] = useState(true), [galat, setGalat] = useState(''), [jalan, setJalan] = useState(null)
+  const [daftar, setDaftar] = useState(null), [ikutArsip, setIkutArsip] = useState(true), [galat, setGalat] = useState(''), [jalan, setJalan] = useState(null), [guide, setGuide] = useState([])
   const baca = (e) => {
     const f = e.target.files?.[0]; if (!f) return
     setGalat(''); setDaftar(null)
-    f.text().then(t => setDaftar(ubahTrello(JSON.parse(t), papan.akun))).catch(() => setGalat('File bukan export JSON Trello yang sah'))
+    f.text().then(t => { const j = JSON.parse(t); setGuide(ambilGuidelines(j)); setDaftar(ubahTrello(j, papan.akun)) }).catch(() => setGalat('File bukan export JSON Trello yang sah'))
   }
   const aktif = daftar?.filter(x => !x.arsip) ?? [], arsip = daftar?.filter(x => x.arsip) ?? []
   const mulai = async () => {
@@ -700,6 +709,7 @@ function ImporTrello({ studioId, papan, tutup }) {
         const r = await api('/api/circle/ws/impor', { method: 'POST', body: { studioId, kartu: kirim.slice(i, i + 25) } })
         baru += r.baru; lewat += r.lewat; diperbarui += r.diperbarui ?? 0; setJalan({ selesai: Math.min(i + 25, kirim.length), total: kirim.length })
       }
+      if (guide.length) await api('/api/circle/ws/gaya/impor', { method: 'POST', body: { studioId, bagian: guide } }).catch(() => {})
       setJalan({ selesai: kirim.length, total: kirim.length, baru, lewat, diperbarui })
     } catch (er) { setGalat(er.message); setJalan(null) }
   }
@@ -715,6 +725,7 @@ function ImporTrello({ studioId, papan, tutup }) {
       {daftar && !jalan && (
         <div className="panel" style={{ margin: '10px 0' }}>
           <div><b>{aktif.length}</b> card yang masih jalan masuk ke Workspace.</div>
+          {guide.length > 0 && <div><b>{guide.length}</b> card Guidelines masuk ke Art Style Guidelines.</div>}
           <label className="kecil ws-baris" style={{ marginTop: 6 }}><input type="checkbox" checked={ikutArsip} onChange={e => setIkutArsip(e.target.checked)} /> Ikutkan <b>{arsip.length}</b> card archive (masuk Archive)</label>
           <p className="redup kecil" style={{ margin: '6px 0 0' }}>Template, Guidelines, dan card yang sudah dihapus di Trello dilewati. Gambar ikut sebagai link ke Trello. Impor ulang aman: card yang sudah masuk tidak dobel, dan brief yang belum diubah dirapikan ulang.</p>
         </div>
