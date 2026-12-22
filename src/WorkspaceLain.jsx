@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { api, ambilToken } from './api'
+import { formatRp } from './format'
 import { NAMA_TAHAP, tglPendek, Gambar, mintaBuka, DetailIlus, bersihMd } from './Workspace'
 
 // Workspace tahap 3 (22 Des 2026, konsep "Konsep PM & PH Sorai"): Timeline hari ini, Order PH (link form & pantau),
@@ -153,7 +154,7 @@ export function OrderPh({ studioId }) {
               const link = `${asalWeb()}/pantau/${k.kodePantau}`
               return (
                 <div key={k.id} className="ws-tabel-baris">
-                  <div style={{ minWidth: 0 }}><b className="kecil">{k.judul}</b><div className="redup kecil">{k.pelemparNama}{k.pelemparCircle ? ` · ${k.pelemparCircle}` : ''}{k.picNama ? ` · PIC ${k.picNama}` : ''} · deadline {tglPendek(k.deadline)}</div></div>
+                  <div style={{ minWidth: 0 }}><b className="kecil">{k.judul}</b><div className="redup kecil">{k.pelemparNama}{k.pelemparCircle ? ` · ${k.pelemparCircle}` : ''}{k.picNama ? ` · PIC ${k.picNama}` : ''}{k.hargaPh ? ` · ${formatRp(k.hargaPh)}` : ''} · deadline {tglPendek(k.deadline)}</div></div>
                   <span className={'ws-p ' + (k.perluDicek ? 'kuning' : k.tahap === 'DONE' ? 'hijau' : 'abu')}>{k.perluDicek ? 'Perlu dicek' : NAMA_TAHAP[k.tahap]}</span>
                   <button type="button" className="btn kecil" onClick={async () => setKet((await salin(link)) ? `Link pantau ${k.pelemparNama} tersalin. Kirim ke studionya.` : link)}>Salin link pantau</button>
                 </div>
@@ -293,7 +294,7 @@ export function Publik() {
   return <div className="ws-publik">{jenis === 'order' ? <FormPublik kode={kode} /> : <PantauPublik kode={kode} />}</div>
 }
 function FormPublik({ kode }) {
-  const [studio, setStudio] = useState(null), [galat, setGalat] = useState(''), [kirim, setKirim] = useState(false), [hasil, setHasil] = useState(null), [files, setFiles] = useState([])
+  const [studio, setStudio] = useState(null), [galat, setGalat] = useState(''), [kirim, setKirim] = useState(false), [hasil, setHasil] = useState(null), [files, setFiles] = useState([]), [harga, setHarga] = useState('')
   useEffect(() => { fetch(`/api/circle/ws/publik/form/${encodeURIComponent(kode ?? '')}`).then(r => r.json()).then(j => (j.success ? setStudio(j.data.studio) : setGalat(j.message))).catch(() => setGalat('Form tidak bisa dibuka')) }, [kode])
   const submit = async (e) => {
     e.preventDefault(); setKirim(true); setGalat('')
@@ -317,6 +318,7 @@ function FormPublik({ kode }) {
         <label>Kontak (WhatsApp atau Discord) *<input name="kontak" required maxLength={160} /></label>
         <label>Jenis pekerjaan<input name="jenis" maxLength={80} placeholder="Contoh: VTuber Model" /></label>
         <label>Deadline yang diinginkan<input name="deadline" type="date" /></label>
+        <label>Harga (Rp) *<input name="harga" required inputMode="numeric" value={harga} onChange={e => { const n = e.target.value.replace(/\D/g, '').slice(0, 10); setHarga(n ? Number(n).toLocaleString('id-ID') : '') }} placeholder="Contoh: 1.500.000" /></label>
       </div>
       <label>Detail brief *<textarea name="brief" rows={5} required maxLength={6000} placeholder="Apa yang harus digambar, gaya, jumlah ekspresi, kegunaan, dll." /></label>
       <label>Size artboard (opsional)<input name="size" maxLength={200} placeholder="Contoh: 4000 × 6000 px" /></label>
