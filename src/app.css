@@ -687,3 +687,15 @@ span.ws-gambar { cursor: default; }
 .jk-lajur-isi .jk-simpul { flex: 0 1 140px; }
 .jk-aturan { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 14px 24px; font-size: 14px; }
 .jk-daftar { margin: 0; padding-left: 20px; } .jk-daftar li { margin-bottom: 4px; }
+.jk-hero { background: var(--accent); color: var(--on-accent); border: 1.5px solid var(--text); border-radius: 20px; padding: 16px 20px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 28px; margin-bottom: 14px; }
+.jk-hero-judul { font-family: var(--font-judul); font-size: 22px; line-height: 1.2; }
+.jk-hero .btn { background: var(--bg-card); color: var(--text); }
+.jk-garis.on { background: var(--text); }
+.jk-label { font-size: 11px; font-weight: 700; border-radius: 99px; padding: 1px 8px; border: 1px solid var(--text); }
+.jk-simpul.now .jk-ikon { background: var(--accent); color: var(--on-accent); box-shadow: 0 0 0 5px var(--accent-glow); }
+.jk-simpul.done .jk-ikon { background: var(--text); color: var(--accent); }
+.jk-simpul.next .jk-ikon { border-style: dashed; }
+.jk-tim { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 8px 16px; }
+.jk .jk-tim-baris { display: flex; flex-direction: row; align-items: center; justify-content: space-between; gap: 10px; border-bottom: 1px solid var(--border); padding: 4px 0; }
+.jk-tim-baris span { flex: 1; min-width: 0; font-weight: 600; }
+.jk-tim-baris select { width: auto; max-width: 60%; }

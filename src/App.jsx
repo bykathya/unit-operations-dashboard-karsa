@@ -236,7 +236,7 @@ export default function App() {
         {studioId && tabAktif === 'info' && <InfoKalender key={studioId} />}
         {studioId && tabAktif === 'manifest' && <Manifest key={studioId} studioId={studioId} namaStudio={studio?.nama?.trim()} namaSaya={user?.nama} />}
         {studioId && tabAktif === 'sop' && <Sop key={studioId} studioId={studioId} />}
-        {tabAktif === 'karier' && <JenjangKarier />}
+        {tabAktif === 'karier' && <JenjangKarier key={studioId ?? '-'} studioId={studioId} />}
         {studioId && tabAktif === 'ws' && <Workspace key={studioId + 'ws'} studioId={studioId} mode="papan" />}
         {studioId && tabAktif === 'wstugas' && <Workspace key={studioId + 'wt'} studioId={studioId} mode="tugas" />}
         {studioId && tabAktif === 'wstimeline' && <Timeline key={studioId + 'tl'} studioId={studioId} />}
