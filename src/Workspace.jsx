@@ -50,7 +50,7 @@ async function unggahGambar(kartuId, files, data) {
 }
 const MAKS_MB = 5
 // Source file (23 Des 2026): PSD dkk maks 500 MB, unggah dengan progres, unduh lewat tautan sementara dari server
-export const EKST_SUMBER = '.psd,.psb,.clip,.csp,.sai,.sai2,.kra,.procreate,.ai,.tif,.tiff,.zip,.rar,.7z,.pdf'
+export const EKST_SUMBER = '.psd,.psb,.clip,.csp,.sai,.sai2,.kra,.procreate,.ai,.tif,.tiff,.zip,.rar,.7z'
 export const MAKS_SUMBER_MB = 500
 export const ukuranTeks = (b) => (b >= 1024 ** 3 ? `${(b / 1024 ** 3).toFixed(1)} GB` : b >= 1024 ** 2 ? `${Math.round(b / 1024 ** 2)} MB` : `${Math.max(1, Math.round(b / 1024))} KB`)
 export function kirimDenganProgres(url, fd, onProgres, token) {
@@ -324,10 +324,42 @@ function TeksPanjang({ teks, baris = 6 }) {
     </>
   )
 }
+// PDF brief (23 Des 2026): dibuka di tab baru lewat blob (perlu token)
+async function bukaPdf(id) {
+  const w = window.open('', '_blank')
+  try {
+    const r = await fetch(urlGambar(id), { headers: { Authorization: `Bearer ${ambilToken()}` }, credentials: 'include' })
+    if (!r.ok) throw new Error('PDF tidak bisa dibuka')
+    const u = URL.createObjectURL(await r.blob()); if (w) w.location.href = u; else window.location.href = u
+  } catch (e) { w?.close(); alert(e.message) }
+}
+function BriefPdf({ k }) {
+  const pdf = k.lampiranDaftar.filter(l => l.jenis === 'BRIEF' && l.adaBerkas)
+  if (!pdf.length) return null
+  return <div className="ws-brief-pdf">{pdf.map(l => <button key={l.id} type="button" className="btn kecil" onClick={() => bukaPdf(l.id)} title={l.nama}>📄 Buka brief PDF{pdf.length > 1 ? `: ${l.nama}` : ''}</button>)}</div>
+}
+function TombolBriefPdf({ k, jalan, sibuk }) {
+  const ref = useRef(null), [ket, setKet] = useState('')
+  const pilih = async (f) => {
+    if (!f) return
+    if (f.size > 20 * 1024 * 1024) { setKet('PDF maksimal 20 MB.'); return }
+    const fd = new FormData(); fd.append('berkas', f); setKet('Membaca PDF…')
+    try {
+      let h; await jalan(async () => { h = await kirimDenganProgres(`/api/circle/ws/kartu/${k.id}/brief-pdf`, fd, null, ambilToken()) })
+      setKet(h ? (!h.dukung ? 'PDF tersimpan, tapi server belum bisa membaca isinya.' : `Selesai: ${h.adaTeks ? 'teks masuk Detail brief' : 'tidak ada teks'}, ${h.gambar} gambar masuk moodboard. Cek dan rapikan lewat Edit brief.`) : '')
+    } catch (e) { setKet(e.message) } finally { if (ref.current) ref.current.value = '' }
+  }
+  return <>
+    <input ref={ref} type="file" accept="application/pdf,.pdf" hidden onChange={e => pilih(e.target.files?.[0])} />
+    <button type="button" className="btn kecil" disabled={sibuk} onClick={() => ref.current?.click()}>⬆ Brief PDF</button>
+    {ket && <span className="redup kecil" style={{ flexBasis: '100%' }}>{ket}</span>}
+  </>
+}
 function BriefDl({ k, papan }) {
   const talent = k.briefTalent ? bersihMd(k.briefTalent) : [k.illustrator, ...new Set(k.jadwal.filter(j => j.userId !== k.illustratorId).map(j => j.nama))].filter(Boolean).join(', ') || 'Belum ditentukan'
   return (
     <div className="ws-brief">
+      <BriefPdf k={k} />
       <div className="ws-info">
         <div><span>Jenis pekerjaan</span><b>{k.jenis ?? '—'}</b></div>
         <div><span>Delivery time</span><b>{tglPanjang(k.deadline)}</b></div>
@@ -442,7 +474,7 @@ export function DetailAdmin({ id, papan, kembali, segarkan }) {
   const tahapSkr = k.tahap === 'TUNGGU' ? k.tahapKerja : TAHAP_KERJA.includes(k.tahap) ? k.tahap : k.tahap === 'APPROVED' ? 'RENDER' : null
   const sisaRev = (t) => papan.maksRevisi - k.revisiDaftar.filter(r => r.tahap === t).length
   const hasil = k.lampiranDaftar.filter(l => l.jenis === 'HASIL' && l.adaBerkas)
-  const lampir = k.lampiranDaftar.filter(l => l.jenis !== 'MOODBOARD' && l.jenis !== 'SUMBER'), RINGKAS = 10, lampirTampil = semuaLampir || lampir.length <= RINGKAS ? lampir : lampir.slice(0, 4)
+  const lampir = k.lampiranDaftar.filter(l => !['MOODBOARD', 'SUMBER', 'BRIEF'].includes(l.jenis)), RINGKAS = 10, lampirTampil = semuaLampir || lampir.length <= RINGKAS ? lampir : lampir.slice(0, 4)
   const asal = [k.pelemparNama ? `PH LTK dari ${k.pelemparNama}` : k.akunNama ? `Akun ${k.akunNama}` : null, `Illustrator ${k.illustrator ?? 'belum ditentukan'}`, `Deadline ${tglPanjang(k.deadline)}`].filter(Boolean).join(' · ')
   const kirimRevisi = async (e) => {
     e.preventDefault()
@@ -476,7 +508,7 @@ export function DetailAdmin({ id, papan, kembali, segarkan }) {
 
           <div className="panel">
             <div className="baris" style={{ gap: 6 }}><h3 className="ws-h0" style={{ margin: 0 }}>Brief</h3>{baruSaja(k.briefDiubahPada) && <span className="ws-p merah">Diubah {tglPendek(k.briefDiubahPada)}</span>}
-              {!edit && <button type="button" className="btn kecil" style={{ marginLeft: 'auto' }} onClick={() => setEdit({ judul: k.judul, jenis: k.jenis ?? '', akunNama: k.akunNama ?? '', illustratorId: k.illustratorId ?? '', deadline: k.deadline ? String(k.deadline).slice(0, 10) : '', briefDetail: bersihMd(k.briefDetail ?? ''), briefSize: bersihMd(k.briefSize ?? ''), briefSource: bersihMd(k.briefSource ?? ''), briefTalent: bersihMd(k.briefTalent ?? ''), driveUrl: k.driveUrl ?? '', orderId: k.orderId ?? '', ...(k.pelemparNama ? { hargaPh: k.hargaPh ? k.hargaPh.toLocaleString('id-ID') : '' } : {}) })}>✎ Edit brief</button>}</div>
+              {!edit && <button type="button" className="btn kecil" style={{ marginLeft: 'auto' }} onClick={() => setEdit({ judul: k.judul, jenis: k.jenis ?? '', akunNama: k.akunNama ?? '', illustratorId: k.illustratorId ?? '', deadline: k.deadline ? String(k.deadline).slice(0, 10) : '', briefDetail: bersihMd(k.briefDetail ?? ''), briefSize: bersihMd(k.briefSize ?? ''), briefSource: bersihMd(k.briefSource ?? ''), briefTalent: bersihMd(k.briefTalent ?? ''), driveUrl: k.driveUrl ?? '', orderId: k.orderId ?? '', ...(k.pelemparNama ? { hargaPh: k.hargaPh ? k.hargaPh.toLocaleString('id-ID') : '' } : {}) })}>✎ Edit brief</button>}{!edit && <TombolBriefPdf k={k} jalan={jalan} sibuk={sibuk} />}</div>
             {edit ? (
               <form onSubmit={e => { e.preventDefault(); jalan(async () => { await api(`/api/circle/ws/kartu/${id}`, { method: 'PUT', body: edit }); setEdit(null) }) }} style={{ marginTop: 8 }}>
                 <label>Judul<input value={edit.judul} onChange={e => setEdit({ ...edit, judul: e.target.value })} required maxLength={200} /></label>
