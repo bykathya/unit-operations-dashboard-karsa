@@ -410,7 +410,8 @@ export function DetailAdmin({ id, papan, kembali, segarkan }) {
       <p className="sub" style={{ marginTop: 0 }}>{asal}</p>
       <Tahapan k={k} info={info} />
       {galat && <div className="galat" style={{ marginBottom: 10 }} role="alert">{galat} <button type="button" className="btn kecil" onClick={() => setGalat('')}>Tutup</button></div>}
-      {k.perluDicek && <div className="ws-kotak kuning">Order ini masuk dari form dan belum dicek. Cek isinya, lalu klik <b>Sudah dicek</b>. Kalau isian iseng, hapus card ini. <button type="button" className="btn kecil utama" disabled={sibuk} onClick={() => jalan(() => api(`/api/circle/ws/kartu/${id}`, { method: 'PUT', body: { perluDicek: false } }))}>Sudah dicek</button></div>}
+      {k.perluDicek && <div className="ws-kotak kuning">Order ini masuk dari form dan belum dicek. Cek isinya, pilih illustrator di <b>Dikerjakan oleh</b>, lalu klik <b>Sudah dicek</b>. Order otomatis masuk Daily Sheet. Kalau isian iseng, hapus card ini. <button type="button" className="btn kecil utama" disabled={sibuk} onClick={() => jalan(() => api(`/api/circle/ws/kartu/${id}/daily-sheet`, { method: 'POST' }))}>Sudah dicek</button> <button type="button" className="btn kecil" disabled={sibuk} onClick={() => jalan(() => api(`/api/circle/ws/kartu/${id}`, { method: 'PUT', body: { perluDicek: false } }))}>Dicek, tanpa Daily Sheet</button></div>}
+      {!k.perluDicek && k.pelemparNama && !k.orderId && <div className="ws-kotak">Order PH ini belum ada di Daily Sheet. <button type="button" className="btn kecil utama" disabled={sibuk} onClick={() => jalan(() => api(`/api/circle/ws/kartu/${id}/daily-sheet`, { method: 'POST' }))}>Masukkan ke Daily Sheet</button></div>}
       <div className="ws-dua">
         <div>
           <div className="panel">
