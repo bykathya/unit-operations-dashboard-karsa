@@ -28,6 +28,10 @@ export default function NotifPush() {
       setStatus('aktif')
     } catch (e) { setPesan(e.message || 'Gagal menyalakan notifikasi') }
   }
+  const tes = async () => {
+    setPesan('')
+    try { await api('/api/circle/push/tes', { method: 'POST' }); setPesan('Tes dikirim. Notifikasi muncul dalam beberapa detik.') } catch (e) { setPesan(e.message) }
+  }
   const matikan = async () => {
     try {
       const s = await (await navigator.serviceWorker.ready).pushManager.getSubscription()
@@ -38,11 +42,11 @@ export default function NotifPush() {
   if (status === 'cek') return null
   return (
     <div className="notif-push">
-      {status === 'aktif' ? <><span className="kecil">🔔 Notifikasi di perangkat ini menyala</span><button type="button" className="btn kecil" onClick={matikan}>Matikan</button></>
+      {status === 'aktif' ? <><span className="kecil">🔔 Notifikasi di perangkat ini menyala</span><span className="baris" style={{ gap: 6 }}><button type="button" className="btn kecil" onClick={tes}>Kirim tes</button><button type="button" className="btn kecil" onClick={matikan}>Matikan</button></span></>
         : status === 'denied' ? <span className="kecil redup">Notifikasi diblokir browser. Buka pengaturan situs, izinkan Notifikasi, lalu muat ulang.</span>
         : status === 'tidak' ? <span className="kecil redup">{iOS() ? 'Untuk notifikasi di iPhone: Bagikan › Tambah ke Layar Utama, lalu buka web dari ikon itu.' : 'Browser ini belum mendukung notifikasi.'}</span>
         : <><span className="kecil">Dapat kabar card langsung di HP atau laptop</span><button type="button" className="btn kecil utama" onClick={nyalakan}>🔔 Nyalakan notifikasi</button></>}
-      {pesan && <span className="kecil merah">{pesan}</span>}
+      {pesan && <span className="kecil notif-pesan">{pesan}</span>}
     </div>
   )
 }
