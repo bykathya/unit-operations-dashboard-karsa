@@ -385,6 +385,31 @@ function MdRingan({ md }) {
   }
   return out
 }
+// Panduan di dalam tiap menu Produksi (23 Des 2026). Server memilih isi sesuai peran; satu kali ambil per studio.
+const cachePanduan = new Map()
+function ambilPanduan(studioId) {
+  if (!cachePanduan.has(studioId)) cachePanduan.set(studioId, api(`/api/circle/ws/panduan?studioId=${studioId}`).catch(e => { cachePanduan.delete(studioId); throw e }))
+  return cachePanduan.get(studioId)
+}
+function potongBagian(md, judul) {
+  const b = md.replace(/\r/g, '').split('\n'), i = b.findIndex(x => x.trim() === `## ${judul}`)
+  if (i < 0) return ''
+  let j = i + 1; while (j < b.length && !b[j].startsWith('## ')) j++
+  return b.slice(i + 1, j).join('\n').trim()
+}
+export function PanduanTab({ studioId, bagian }) {
+  const [md, setMd] = useState('')
+  const kunci = `panduan-tutup:${bagian}`
+  const [buka, setBuka] = useState(() => { try { return localStorage.getItem(kunci) !== '1' } catch { return true } })
+  useEffect(() => { ambilPanduan(studioId).then(d => setMd([potongBagian(d.md, bagian), bagian === 'Workspace' ? (potongBagian(d.md, 'Hal yang perlu diingat') || potongBagian(d.md, 'Tips')) : ''].filter(Boolean).join('\n\n**Perlu diingat**\n\n'))).catch(() => {}) }, [studioId, bagian])
+  if (!md) return null
+  return (
+    <details className="panduan-tab" open={buka} onToggle={e => { const o = e.currentTarget.open; setBuka(o); try { localStorage.setItem(kunci, o ? '0' : '1') } catch { /* abaikan */ } }}>
+      <summary>📖 Cara pakai {bagian}</summary>
+      <div className="panduan-ws"><MdRingan md={md} /></div>
+    </details>
+  )
+}
 export function PanduanWs({ studioId }) {
   const [d, setD] = useState(null), [galat, setGalat] = useState('')
   useEffect(() => { api(`/api/circle/ws/panduan?studioId=${studioId}`).then(setD).catch(e => setGalat(e.message)) }, [studioId])

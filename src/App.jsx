@@ -29,7 +29,7 @@ import Manifest from './Manifest'
 import Sop from './Sop'
 import JenjangKarier from './JenjangKarier'
 import Workspace, { mintaBuka } from './Workspace'
-import { Timeline, OrderPh, Arsip, Gaya, KabarCard, PanduanWs } from './WorkspaceLain'
+import { Timeline, OrderPh, Arsip, Gaya, KabarCard, PanduanTab } from './WorkspaceLain'
 import Kpi from './Kpi' // KPI Admin (9 Des 2026)
 import DailySheet from './DailySheet' // menggantikan Pemasukan (27 Nov 2026); Pemasukan.jsx disimpan
 import Ltk from './Ltk' // menu LTK disembunyikan 10 Nov 2026 (masukan tim: yang dicatat hanya order deal; lempar ada di produksi). Fitur & data utuh — kembalikan dengan menambah ['ltk', 'Lempar-Terima (LTK)'] ke daftar tab
@@ -159,7 +159,7 @@ export default function App() {
   // Tahap 7 (30 Nov 2026): Analitik/Kinerja saya membaca alur tugas lama (selalu kosong) → diganti Order saya.
   const TAB_DISEMBUNYIKAN = ['analitik', 'penugasan', 'klien', 'updateklien', 'diskusi', 'marketing', 'tagihan', 'hadir', 'papan', 'tugas', 'laporan', 'alur', 'setoran', 'pembayaran', 'keuangan', 'kas', 'tim']
   // Workspace PM & PH (22 Des 2026): hanya studio yang menyalakan Workspace (Sorai dulu)
-  const tabWorkspace = studio?.fiturWorkspace && !keuangan ? [['ws', 'Workspace'], ['wstugas', 'Tugas illustrator'], ...(kelola ? [['wstimeline', 'Timeline hari ini'], ['wsorder', 'Order PH']] : []), ['wsarsip', 'Archive'], ['wsgaya', 'Art Style Guidelines'], ['wspanduan', 'Panduan']] : []
+  const tabWorkspace = studio?.fiturWorkspace && !keuangan ? [['ws', 'Workspace'], ['wstugas', 'Tugas illustrator'], ...(kelola ? [['wstimeline', 'Timeline hari ini'], ['wsorder', 'Order PH']] : []), ['wsarsip', 'Archive'], ['wsgaya', 'Art Style Guidelines']] : []
   const daftarTab = [...daftarTab1.filter(([k]) => lihatSaja || k !== 'updateklien'), ...tabWorkspace, ...(saya?.atasan ? [['manajemen', 'Manajemen']] : []), ['slip', 'Slip saya'], ['ordersaya', 'Order saya'], ...(studio?.kpi ? [['kpi', 'KPI Admin']] : []), ['kru', 'Tim'], ['manifest', 'Manifest'], ['sop', 'SOP & Aturan'], ['karier', 'Jenjang karier'], ['profil', 'Profil saya'], tabDiskusi]
     .filter(([k]) => !TAB_DISEMBUNYIKAN.includes(k))
   const tabAktif = daftarTab.some(([k]) => k === tab) ? tab : daftarTab[0][0]
@@ -237,13 +237,12 @@ export default function App() {
         {studioId && tabAktif === 'manifest' && <Manifest key={studioId} studioId={studioId} namaStudio={studio?.nama?.trim()} namaSaya={user?.nama} />}
         {studioId && tabAktif === 'sop' && <Sop key={studioId} studioId={studioId} />}
         {tabAktif === 'karier' && <JenjangKarier key={studioId ?? '-'} studioId={studioId} />}
-        {studioId && tabAktif === 'ws' && <Workspace key={studioId + 'ws'} studioId={studioId} mode="papan" />}
-        {studioId && tabAktif === 'wstugas' && <Workspace key={studioId + 'wt'} studioId={studioId} mode="tugas" />}
-        {studioId && tabAktif === 'wstimeline' && <Timeline key={studioId + 'tl'} studioId={studioId} />}
-        {studioId && tabAktif === 'wsorder' && <OrderPh key={studioId + 'op'} studioId={studioId} />}
-        {studioId && tabAktif === 'wsarsip' && <Arsip key={studioId + 'ar'} studioId={studioId} />}
-        {studioId && tabAktif === 'wsgaya' && <Gaya key={studioId + 'gy'} studioId={studioId} />}
-        {studioId && tabAktif === 'wspanduan' && <PanduanWs key={studioId + 'pd'} studioId={studioId} />}
+        {studioId && tabAktif === 'ws' && <><PanduanTab studioId={studioId} bagian="Workspace" /><Workspace key={studioId + 'ws'} studioId={studioId} mode="papan" /></>}
+        {studioId && tabAktif === 'wstugas' && <><PanduanTab studioId={studioId} bagian="Tugas illustrator" /><Workspace key={studioId + 'wt'} studioId={studioId} mode="tugas" /></>}
+        {studioId && tabAktif === 'wstimeline' && <><PanduanTab studioId={studioId} bagian="Timeline hari ini" /><Timeline key={studioId + 'tl'} studioId={studioId} /></>}
+        {studioId && tabAktif === 'wsorder' && <><PanduanTab studioId={studioId} bagian="Order PH" /><OrderPh key={studioId + 'op'} studioId={studioId} /></>}
+        {studioId && tabAktif === 'wsarsip' && <><PanduanTab studioId={studioId} bagian="Archive" /><Arsip key={studioId + 'ar'} studioId={studioId} /></>}
+        {studioId && tabAktif === 'wsgaya' && <><PanduanTab studioId={studioId} bagian="Art Style Guidelines" /><Gaya key={studioId + 'gy'} studioId={studioId} /></>}
         {studioId && tabAktif === 'kpi' && <Kpi key={studioId} studioId={studioId} />}
         {studioId && tabAktif === 'pemasukan' && <DailySheet key={studioId} studioId={studioId} lingkup={lingkup} pindah={setTab} namaStudio={studio?.nama?.trim()} />}
         {studioId && tabAktif === 'arus' && <ArusKas key={studioId} studioId={studioId} />}
