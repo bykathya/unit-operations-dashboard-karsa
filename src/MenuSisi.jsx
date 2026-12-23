@@ -7,12 +7,12 @@ const IKON = {
   marketing: Megaphone, updateklien: MessageSquareText, klien: Contact, tagihan: FileText, pembayaran: CreditCard, bayarfreelance: BadgeDollarSign, setoran: HandCoins,
   penjualan: TrendingUp, keuangan: Wallet, kas: Coins, buku: BookCheck, gaji: Banknote, slip: Receipt,
   analitik: ChartColumn, kaizen: Lightbulb, tim: Users, penugasan: UserCog, freelancer: UserRoundSearch, manajemen: Building2,
-  akun: Store, alur: Workflow, manifest: Lightbulb, sop: BookCheck, pemasukan: ClipboardList, arus: Wallet, kru: Users, profil: UserCog, ordersaya: ListChecks, kpi: ClipboardCheck, ws: LayoutDashboard, wstugas: Brush, wstimeline: CalendarRange, wsorder: Inbox, wsarsip: Archive, wsgaya: Palette, wspanduan: BookCheck, karier: TrendingUp,
+  akun: Store, alur: Workflow, manifest: Lightbulb, sop: BookCheck, pemasukan: ClipboardList, arus: Wallet, kru: Users, profil: UserCog, ordersaya: ListChecks, kpi: ClipboardCheck, ws: LayoutDashboard, wstugas: Brush, wstimeline: CalendarRange, wsorder: Inbox, wsarsip: Archive, wsgaya: Palette, karier: TrendingUp,
 }
 const KELOMPOK = [
   ['', ['beranda', 'info', 'mulai']],
   ['Kerja harian', ['hadir', 'tugas', 'papan', 'laporan', 'diskusi']],
-  ['Produksi', ['ws', 'wstugas', 'wstimeline', 'wsorder', 'wsarsip', 'wsgaya', 'wspanduan']], // Workspace PM & PH (22 Des 2026) // urutan hari kerja (13 Nov 2026, masukan tim): presensi dulu, lalu tugas, papan, laporan
+  ['Produksi', ['ws', 'wstugas', 'wstimeline', 'wsorder', 'wsarsip', 'wsgaya']], // Workspace PM & PH (22 Des 2026) // urutan hari kerja (13 Nov 2026, masukan tim): presensi dulu, lalu tugas, papan, laporan
   ['Penjualan & klien', ['marketing', 'updateklien', 'klien', 'tagihan', 'pembayaran', 'setoran']],
   ['Uang', ['pemasukan', 'penjualan', 'arus', 'keuangan', 'kas', 'bayarfreelance', 'buku', 'gaji', 'slip']],
   ['Tim & kinerja', ['kpi', 'ordersaya', 'kru', 'manifest', 'sop', 'karier', 'profil', 'analitik', 'kaizen', 'tim', 'penugasan', 'freelancer', 'manajemen']],

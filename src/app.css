@@ -707,3 +707,7 @@ span.ws-gambar { cursor: default; }
 .panduan-ws .pd-daftar { padding-left: 22px; margin: 6px 0 12px; }
 .panduan-ws .pd-daftar li { margin-bottom: 4px; }
 .panduan-ws .tabel-wrap { overflow-x: auto; margin: 8px 0 14px; }
+.panduan-tab { background: var(--bg-card); border: 1.5px dashed var(--border-hover); border-radius: var(--radius); padding: 10px 16px; margin-bottom: 12px; }
+.panduan-tab > summary { cursor: pointer; font-weight: 700; list-style-position: inside; }
+.panduan-tab[open] > summary { margin-bottom: 6px; }
+.panduan-tab .panduan-ws { max-width: 900px; }
