@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { api, ambilToken } from './api'
 import { formatRp } from './format'
+import NotifPush from './NotifPush'
 import { NAMA_TAHAP, tglPendek, Gambar, mintaBuka, DetailIlus, bersihMd } from './Workspace'
 
 // Workspace tahap 3 (22 Des 2026, konsep "Konsep PM & PH Sorai"): Timeline hari ini, Order PH (link form & pantau),
@@ -269,6 +270,7 @@ export function KabarCard({ studioId, buka }) {
   return (
     <div className="panel ws" style={{ marginBottom: 12 }}>
       <div className="baris" style={{ justifyContent: 'space-between' }}><h3 className="ws-h0" style={{ margin: 0 }}>Kabar card</h3>{baru > 0 && <span className="ws-p merah">{baru} baru</span>}</div>
+      <NotifPush />
       {!d.kabar.length ? <p className="redup kecil" style={{ marginBottom: 0 }}>Belum ada kabar 7 hari terakhir.</p> : (
         <div className="ws-kabar">
           {d.kabar.slice(0, 8).map(k => {

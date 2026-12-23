@@ -699,3 +699,6 @@ span.ws-gambar { cursor: default; }
 .jk .jk-tim-baris { display: flex; flex-direction: row; align-items: center; justify-content: space-between; gap: 10px; border-bottom: 1px solid var(--border); padding: 4px 0; }
 .jk-tim-baris span { flex: 1; min-width: 0; font-weight: 600; }
 .jk-tim-baris select { width: auto; max-width: 60%; }
+/* Notifikasi HP/laptop */
+.notif-push { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; margin: 10px 0 4px; padding: 8px 12px; border: 1px dashed var(--border-hover); border-radius: var(--radius-sm); }
+.notif-push .merah { color: var(--red); width: 100%; }
