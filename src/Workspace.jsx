@@ -358,10 +358,15 @@ async function bukaPdf(id) {
     const u = URL.createObjectURL(await r.blob()); if (w) w.location.href = u; else window.location.href = u
   } catch (e) { w?.close(); alert(e.message) }
 }
-function BriefPdf({ k }) {
+function BriefPdf({ k, jalan }) {
   const pdf = k.lampiranDaftar.filter(l => l.jenis === 'BRIEF' && l.adaBerkas)
   if (!pdf.length) return null
-  return <div className="ws-brief-pdf">{pdf.map(l => <button key={l.id} type="button" className="btn kecil" onClick={() => bukaPdf(l.id)} title={l.nama}>📄 Buka brief PDF{pdf.length > 1 ? `: ${l.nama}` : ''}</button>)}</div>
+  return <div className="ws-brief-pdf">{pdf.map(l => (
+    <span key={l.id} className="ws-brief-pdf-item">
+      <button type="button" className="btn kecil" onClick={() => bukaPdf(l.id)} title={l.nama}>📄 Buka brief PDF{pdf.length > 1 ? `: ${l.nama}` : ''}</button>
+      {k.kelola && jalan && <button type="button" className="ws-ikon-btn" aria-label={`Hapus ${l.nama}`} title="Hapus PDF brief" onClick={() => { if (window.confirm(`Hapus PDF brief "${l.nama}"? Teks dan gambar yang sudah masuk card tidak ikut terhapus.`)) jalan(() => api(`/api/circle/ws/lampiran/${l.id}`, { method: 'DELETE' })) }}>×</button>}
+    </span>
+  ))}</div>
 }
 function TombolBriefPdf({ k, jalan, sibuk }) {
   const ref = useRef(null), [ket, setKet] = useState('')
@@ -380,11 +385,11 @@ function TombolBriefPdf({ k, jalan, sibuk }) {
     {ket && <span className="redup kecil" style={{ flexBasis: '100%' }}>{ket}</span>}
   </>
 }
-function BriefDl({ k, papan }) {
+function BriefDl({ k, papan, jalan }) {
   const talent = k.briefTalent ? bersihMd(k.briefTalent) : [k.illustrator, ...new Set(k.jadwal.filter(j => j.userId !== k.illustratorId).map(j => j.nama))].filter(Boolean).join(', ') || 'Belum ditentukan'
   return (
     <div className="ws-brief">
-      <BriefPdf k={k} />
+      <BriefPdf k={k} jalan={jalan} />
       <div className="ws-info">
         <div><span>Jenis pekerjaan</span><b>{k.jenis ?? '—'}</b></div>
         <div><span>Delivery time</span><b>{tglPanjang(k.deadline)}</b></div>
@@ -552,7 +557,7 @@ export function DetailAdmin({ id, papan, kembali, segarkan }) {
                 <label>Order Daily Sheet<select value={edit.orderId} onChange={e => setEdit({ ...edit, orderId: e.target.value })}><option value="">Tidak terhubung</option>{k.orderId && <option value={k.orderId}>Order yang terhubung sekarang</option>}{papan.orderBebas.map(o => <option key={o.id} value={o.id}>{o.label}</option>)}</select></label>
                 <div className="modal-aksi"><button type="button" className="btn" onClick={() => setEdit(null)}>Batal</button><button className="btn utama" disabled={sibuk}>✓ Simpan brief</button></div>
               </form>
-            ) : <BriefDl k={k} papan={papan} />}
+            ) : <BriefDl k={k} papan={papan} jalan={jalan} />}
             <div className="ws-garis"><b>Notes tambahan</b><NotesTambahan k={k} kelola sibuk={sibuk} jalan={jalan} /></div>
           </div>
 
@@ -710,8 +715,8 @@ export function DetailIlus({ id, papan, tutup, segarkan }) {
           )}
         </div>
         <div>
-          <div className="baris" style={{ gap: 6 }}><h4 className="ws-h" style={{ margin: 0 }}>Brief</h4>{baruSaja(k.briefDiubahPada) && <span className="ws-p merah" style={{ marginLeft: 'auto' }}>Brief diubah {tglPendek(k.briefDiubahPada)}</span>}</div>
-          <BriefDl k={k} papan={papan} />
+          <div className="baris" style={{ gap: 6 }}><h4 className="ws-h" style={{ margin: 0 }}>Brief</h4>{k.kelola && <TombolBriefPdf k={k} jalan={jalan} sibuk={sibuk} />}{baruSaja(k.briefDiubahPada) && <span className="ws-p merah" style={{ marginLeft: 'auto' }}>Brief diubah {tglPendek(k.briefDiubahPada)}</span>}</div>
+          <BriefDl k={k} papan={papan} jalan={jalan} />
           {k.notes.length > 0 && <><h4 className="ws-h">Catatan tambahan</h4><NotesTambahan k={k} kelola={false} sibuk={sibuk} jalan={jalan} /></>}
           <h4 className="ws-h">Moodboard dari referensi klien</h4>
           <Moodboard k={k} kecil sibuk={sibuk} jalan={jalan} besar={setBesar} />
