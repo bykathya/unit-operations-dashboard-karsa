@@ -93,7 +93,7 @@ function SumberFile({ k, kelola, bolehUnggah, jalan, sibuk }) {
       </>}
       {persen != null && <div className="ws-progres" role="progressbar" aria-valuenow={persen} aria-valuemin={0} aria-valuemax={100}><i style={{ width: `${persen}%` }} /></div>}
       {galat && <p className="kecil merah" style={{ margin: 0 }}>{galat}</p>}
-      <p className="redup kecil" style={{ margin: 0 }}>Maksimal {MAKS_SUMBER_MB} MB per file. Dihapus otomatis 30 hari setelah card Done, jadi simpan file final ke Drive.</p>
+      <p className="redup kecil" style={{ margin: 0 }}>Maksimal {MAKS_SUMBER_MB} MB per file. Dihapus otomatis 30 hari setelah card Done.</p>
     </div>
   )
 }
