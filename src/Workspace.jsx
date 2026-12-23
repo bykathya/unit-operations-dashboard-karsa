@@ -63,6 +63,32 @@ export function kirimDenganProgres(url, fd, onProgres, token) {
     x.send(fd)
   })
 }
+// Unggah per potongan 8 MB, 4 potongan sekaligus, potongan gagal diulang otomatis (23 Des 2026)
+// mulai() → { id, ukuranPotong, jumlah }; potongan dikirim ke /api/circle/ws/potong/:id/:i (tanpa login, id sesi = kunci)
+export async function unggahPotong(file, mulai, onProgres) {
+  const { id, ukuranPotong, jumlah } = await mulai()
+  const terkirim = new Array(jumlah).fill(0)
+  const lapor = () => onProgres?.(Math.min(99, Math.floor(terkirim.reduce((a, b) => a + b, 0) / file.size * 100)))
+  const kirimSatu = (i) => new Promise((ok, gagal) => {
+    const x = new XMLHttpRequest(); x.open('PUT', `/api/circle/ws/potong/${id}/${i}`)
+    x.upload.onprogress = (e) => { terkirim[i] = e.loaded; lapor() }
+    x.onload = () => { if (x.status >= 200 && x.status < 300) return ok(); let m = ''; try { m = JSON.parse(x.responseText).message } catch { /* abaikan */ } gagal(Object.assign(new Error(m || 'Gagal mengirim potongan'), { status: x.status })) }
+    x.onerror = () => gagal(new Error('Koneksi terputus saat mengunggah. Coba lagi.'))
+    x.send(file.slice(i * ukuranPotong, (i + 1) * ukuranPotong))
+  })
+  let berikut = 0
+  const pekerja = async () => {
+    while (berikut < jumlah) {
+      const i = berikut++
+      for (let coba = 1; ; coba++) {
+        try { await kirimSatu(i); terkirim[i] = Math.min(ukuranPotong, file.size - i * ukuranPotong); lapor(); break }
+        catch (e) { terkirim[i] = 0; if (coba >= 6 || (e.status >= 400 && e.status < 500 && e.status !== 429)) throw e; await new Promise(r => setTimeout(r, 1000 * 2 ** coba)) }
+      }
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(4, jumlah) }, pekerja))
+  return id
+}
 function SumberFile({ k, kelola, bolehUnggah, jalan, sibuk }) {
   const ref = useRef(null)
   const [persen, setPersen] = useState(null), [galat, setGalat] = useState('')
@@ -71,9 +97,8 @@ function SumberFile({ k, kelola, bolehUnggah, jalan, sibuk }) {
     if (!f) return
     setGalat('')
     if (f.size > MAKS_SUMBER_MB * 1024 * 1024) { setGalat(`File terlalu besar. Maksimal ${MAKS_SUMBER_MB} MB.`); return }
-    const fd = new FormData(); fd.append('berkas', f)
     setPersen(0)
-    try { await jalan(() => kirimDenganProgres(`/api/circle/ws/kartu/${k.id}/sumber`, fd, setPersen, ambilToken())) } catch (e) { setGalat(e.message) } finally { setPersen(null); if (ref.current) ref.current.value = '' }
+    try { await jalan(async () => { const id = await unggahPotong(f, () => api('/api/circle/ws/potong/mulai', { method: 'POST', body: { kartuId: k.id, nama: f.name, ukuran: f.size } }), setPersen); await api(`/api/circle/ws/potong/${id}/selesai`, { method: 'POST' }); setPersen(100) }) } catch (e) { setGalat(e.message) } finally { setPersen(null); if (ref.current) ref.current.value = '' }
   }
   const unduh = async (l) => { try { const { url } = await api(`/api/circle/ws/lampiran/${l.id}/tautan-unduh`, { method: 'POST' }); window.location.href = url } catch (e) { setGalat(e.message) } }
   return (

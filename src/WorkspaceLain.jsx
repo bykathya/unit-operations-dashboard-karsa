@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { api, ambilToken } from './api'
 import { formatRp } from './format'
 import NotifPush from './NotifPush'
-import { NAMA_TAHAP, tglPendek, Gambar, mintaBuka, DetailIlus, bersihMd, kirimDenganProgres, EKST_SUMBER, MAKS_SUMBER_MB } from './Workspace'
+import { NAMA_TAHAP, tglPendek, Gambar, mintaBuka, DetailIlus, bersihMd, kirimDenganProgres, unggahPotong, EKST_SUMBER, MAKS_SUMBER_MB } from './Workspace'
 
 // Workspace tahap 3 (22 Des 2026, konsep "Konsep PM & PH Sorai"): Timeline hari ini, Order PH (link form & pantau),
 // Archive, Art Style Guidelines, Kabar card di Beranda, serta halaman publik Form Order PH & Pantau status.
@@ -307,7 +307,17 @@ function FormPublik({ kode }) {
     if (!String(fd.get('brief') ?? '').trim() && !fd.has('briefPdf')) { setGalat('Isi detail brief atau lampirkan PDF brief.'); setKirim(false); return }
     const sumber = fd.get('sumber'); if (!(sumber instanceof File) || !sumber.size) fd.delete('sumber')
     else if (sumber.size > MAKS_SUMBER_MB * 1024 * 1024) { setGalat(`Source file maksimal ${MAKS_SUMBER_MB} MB. Kirim link Google Drive di kolom link referensi.`); setKirim(false); return }
-    try { setPersen(0); const d = await kirimDenganProgres(`/api/circle/ws/publik/form/${encodeURIComponent(kode)}`, fd, setPersen); setHasil(d.kodePantau) } catch (er) { setGalat(er.message) } finally { setKirim(false); setPersen(null) }
+    try {
+      setPersen(0)
+      const s = fd.get('sumber')
+      if (s instanceof File) { // source file dikirim per potongan paralel dulu, form menyusul dengan tokennya
+        fd.delete('sumber')
+        const token = await unggahPotong(s, async () => { const r = await fetch(`/api/circle/ws/publik/potong/${encodeURIComponent(kode)}/mulai`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ nama: s.name, ukuran: s.size }) }); const j = await r.json().catch(() => ({})); if (!r.ok || j.success === false) throw new Error(j.message || 'Gagal memulai unggah'); return j.data }, p => setPersen(Math.round(p * 0.95)))
+        fd.append('sumberToken', token)
+      }
+      const d = await kirimDenganProgres(`/api/circle/ws/publik/form/${encodeURIComponent(kode)}`, fd, p => setPersen(prev => Math.max(prev ?? 0, s instanceof File ? 95 + Math.round(p * 0.05) : p)))
+      setHasil(d.kodePantau)
+    } catch (er) { setGalat(er.message) } finally { setKirim(false); setPersen(null) }
   }
   if (hasil) {
     const link = `${window.location.origin}/pantau/${hasil}`
