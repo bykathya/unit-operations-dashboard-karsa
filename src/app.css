@@ -711,3 +711,7 @@ span.ws-gambar { cursor: default; }
 .panduan-tab > summary { cursor: pointer; font-weight: 700; list-style-position: inside; }
 .panduan-tab[open] > summary { margin-bottom: 6px; }
 .panduan-tab .panduan-ws { max-width: 900px; }
+.ws-sumber { display: grid; gap: 6px; margin: 10px 0; padding: 10px 12px; border: 1px dashed var(--border-hover); border-radius: var(--radius-sm); }
+.ws-sumber .btn { justify-self: start; }
+.ws-progres { height: 8px; border-radius: 99px; background: var(--border); overflow: hidden; }
+.ws-progres i { display: block; height: 100%; background: var(--accent); transition: width .2s; }
