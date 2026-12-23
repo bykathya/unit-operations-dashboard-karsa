@@ -725,6 +725,7 @@ export function DetailIlus({ id, papan, tutup, segarkan }) {
         </div>
       </div>
       <div className="ws-garis"><h4 className="ws-h" style={{ marginTop: 0 }}>Riwayat revisi {k.revisiDaftar.length > 0 && <span className="ws-p abu">{k.revisiDaftar.length} revisi</span>}</h4><RiwayatRevisi k={k} besar={setBesar} /></div>
+      {k.kelola && <div className="ws-garis baris" style={{ justifyContent: 'flex-end' }}><button type="button" className="btn kecil bahaya" disabled={sibuk} onClick={() => { if (window.confirm(`Hapus card "${k.judul}"? Tidak bisa dibatalkan.${k.orderId ? ' Order di Daily Sheet tetap ada.' : ''}`)) jalan(async () => { await api(`/api/circle/ws/kartu/${id}`, { method: 'DELETE' }); tutup(); segarkan?.() }) }}>Hapus card</button></div>}
       {besar && <LihatBesar id={besar} tutup={() => setBesar(null)} />}
     </Modal>
   )
