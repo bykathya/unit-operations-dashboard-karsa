@@ -357,3 +357,38 @@ function PantauPublik({ kode }) {
     </div>
   )
 }
+
+// ── Panduan Produksi (23 Des 2026): server memilih isi sesuai peran (admin/koordinator atau illustrator) ─────────────
+function sebaris(t) { // **tebal** saja
+  return t.split(/(\*\*[^*]+\*\*)/g).map((x, i) => x.startsWith('**') && x.endsWith('**') ? <b key={i}>{x.slice(2, -2)}</b> : x)
+}
+function MdRingan({ md }) {
+  const baris = md.replace(/\r/g, '').split('\n'), out = []
+  for (let i = 0; i < baris.length;) {
+    const b = baris[i]
+    if (!b.trim()) { i++; continue }
+    if (b.startsWith('# ')) { out.push(<h2 key={i} style={{ marginTop: 0 }}>{sebaris(b.slice(2))}</h2>); i++; continue }
+    if (b.startsWith('## ')) { out.push(<h3 key={i}>{sebaris(b.slice(3))}</h3>); i++; continue }
+    if (b.startsWith('|')) {
+      const t = []; while (i < baris.length && baris[i].startsWith('|')) t.push(baris[i++])
+      const sel = (r) => r.replace(/^\||\|$/g, '').split('|').map(x => x.trim())
+      const [kepala, , ...isi] = t
+      out.push(<div key={'t' + i} className="tabel-wrap"><table className="tabel"><thead><tr>{sel(kepala).map((c, j) => <th key={j}>{sebaris(c)}</th>)}</tr></thead><tbody>{isi.map((r, j) => <tr key={j}>{sel(r).map((c, k) => <td key={k}>{sebaris(c)}</td>)}</tr>)}</tbody></table></div>); continue
+    }
+    if (/^(\d+\.|-) /.test(b)) {
+      const urut = /^\d+\./.test(b), l = []
+      while (i < baris.length && /^(\d+\.|-) /.test(baris[i])) l.push(baris[i++].replace(/^(\d+\.|-) /, ''))
+      const El = urut ? 'ol' : 'ul'
+      out.push(<El key={'l' + i} className="pd-daftar">{l.map((x, j) => <li key={j}>{sebaris(x)}</li>)}</El>); continue
+    }
+    out.push(<p key={i}>{sebaris(b)}</p>); i++
+  }
+  return out
+}
+export function PanduanWs({ studioId }) {
+  const [d, setD] = useState(null), [galat, setGalat] = useState('')
+  useEffect(() => { api(`/api/circle/ws/panduan?studioId=${studioId}`).then(setD).catch(e => setGalat(e.message)) }, [studioId])
+  if (galat) return <div className="panel"><p className="merah">{galat}</p></div>
+  if (!d) return <div className="panel"><p className="redup">Memuat panduan…</p></div>
+  return <div className="panel panduan-ws"><MdRingan md={d.md} /></div>
+}
