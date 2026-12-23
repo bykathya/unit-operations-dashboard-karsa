@@ -716,3 +716,4 @@ span.ws-gambar { cursor: default; }
 .ws-progres { height: 8px; border-radius: 99px; background: var(--border); overflow: hidden; }
 .ws-progres i { display: block; height: 100%; background: var(--accent); transition: width .2s; }
 .ws-brief-pdf { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.ws-brief-pdf-item { display: inline-flex; align-items: center; gap: 4px; }
