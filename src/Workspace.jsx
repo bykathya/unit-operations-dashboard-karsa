@@ -531,7 +531,7 @@ export function DetailAdmin({ id, papan, kembali, segarkan }) {
             <label className="redup kecil ws-baris" style={{ marginTop: 10 }}>Pindah tahap manual <select value={k.tahap} disabled={sibuk} onChange={e => aksi('pindah', { tahap: e.target.value })}>{Object.keys(NAMA_TAHAP).map(t => <option key={t} value={t}>{NAMA_TAHAP[t]}</option>)}</select></label>
             <h4 className="ws-h">Riwayat</h4>
             <ul className="ws-list redup">{k.riwayat.map(r => <li key={r.id}>{tglLokal(r.createdAt)} · {r.olehNama ? `${r.olehNama} · ` : ''}{r.teks}</li>)}</ul>
-            {!k.orderId && <button type="button" className="btn kecil bahaya" disabled={sibuk} onClick={() => { if (window.confirm(`Hapus card "${k.judul}"? Tidak bisa dibatalkan.`)) jalan(async () => { await api(`/api/circle/ws/kartu/${id}`, { method: 'DELETE' }); kembali() }) }}>Hapus card</button>}
+            {<button type="button" className="btn kecil bahaya" disabled={sibuk} onClick={() => { if (window.confirm(`Hapus card "${k.judul}"? Tidak bisa dibatalkan.${k.orderId ? ' Order di Daily Sheet tetap ada.' : ''}`)) jalan(async () => { await api(`/api/circle/ws/kartu/${id}`, { method: 'DELETE' }); kembali() }) }}>Hapus card</button>}
           </div>
         </div>
       </div>
