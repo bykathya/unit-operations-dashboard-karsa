@@ -301,6 +301,10 @@ function FormPublik({ kode }) {
   const submit = async (e) => {
     e.preventDefault(); setKirim(true); setGalat('')
     const fd = new FormData(e.currentTarget); fd.delete('gambar'); for (const f of files) fd.append('gambar', f)
+    const pdf = fd.get('briefPdf')
+    if (!(pdf instanceof File) || !pdf.size) fd.delete('briefPdf')
+    else if (pdf.size > 20 * 1024 * 1024) { setGalat('PDF brief maksimal 20 MB.'); setKirim(false); return }
+    if (!String(fd.get('brief') ?? '').trim() && !fd.has('briefPdf')) { setGalat('Isi detail brief atau lampirkan PDF brief.'); setKirim(false); return }
     const sumber = fd.get('sumber'); if (!(sumber instanceof File) || !sumber.size) fd.delete('sumber')
     else if (sumber.size > MAKS_SUMBER_MB * 1024 * 1024) { setGalat(`Source file maksimal ${MAKS_SUMBER_MB} MB. Kirim link Google Drive di kolom link referensi.`); setKirim(false); return }
     try { setPersen(0); const d = await kirimDenganProgres(`/api/circle/ws/publik/form/${encodeURIComponent(kode)}`, fd, setPersen); setHasil(d.kodePantau) } catch (er) { setGalat(er.message) } finally { setKirim(false); setPersen(null) }
@@ -324,10 +328,11 @@ function FormPublik({ kode }) {
         <label>Deadline yang diinginkan<input name="deadline" type="date" /></label>
         <label>Harga (Rp) *<input name="harga" required inputMode="numeric" value={harga} onChange={e => { const n = e.target.value.replace(/\D/g, '').slice(0, 10); setHarga(n ? Number(n).toLocaleString('id-ID') : '') }} placeholder="Contoh: 1.500.000" /></label>
       </div>
-      <label>Detail brief *<textarea name="brief" rows={5} required maxLength={6000} placeholder="Apa yang harus digambar, gaya, jumlah ekspresi, kegunaan, dll." /></label>
+      <label>Brief (PDF, maks 20 MB)<input name="briefPdf" type="file" accept="application/pdf,.pdf" /></label>
+      <label>Detail brief {"(wajib kalau tidak ada PDF)"}<textarea name="brief" rows={5} maxLength={6000} placeholder="Apa yang harus digambar, gaya, jumlah ekspresi, kegunaan, dll. Kalau sudah ada PDF brief, boleh dikosongkan." /></label>
       <label>Size artboard (opsional)<input name="size" maxLength={200} placeholder="Contoh: 4000 × 6000 px" /></label>
       <label>Gambar referensi (JPG, PNG, WebP, maks 5 MB, maks 6 gambar)<input name="gambar" type="file" accept="image/jpeg,image/png,image/webp,image/gif" multiple onChange={e => setFiles([...e.target.files].filter(f => f.size <= 5 * 1024 * 1024).slice(0, 6))} /></label>
-      <label>Source file (opsional: PSD, CLIP, ZIP, PDF, maks {MAKS_SUMBER_MB} MB)<input name="sumber" type="file" accept={EKST_SUMBER} /></label>
+      <label>Source file (opsional: PSD, CLIP, ZIP, maks {MAKS_SUMBER_MB} MB)<input name="sumber" type="file" accept={EKST_SUMBER} /></label>
       <label>Link referensi tambahan (opsional, mis. Pinterest atau Google Drive, pisahkan dengan spasi)<input name="linkRef" maxLength={2000} placeholder="https://…" /></label>
       {persen != null && <div className="ws-progres" role="progressbar" aria-valuenow={persen} aria-valuemin={0} aria-valuemax={100}><i style={{ width: `${persen}%` }} /></div>}
       <button className="btn utama" disabled={kirim}>{kirim ? (persen != null && persen < 100 ? `Mengunggah… ${persen}%` : 'Mengirim…') : 'Kirim order'}</button>
