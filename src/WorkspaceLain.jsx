@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { api, ambilToken } from './api'
 import { formatRp } from './format'
 import NotifPush from './NotifPush'
-import { NAMA_TAHAP, tglPendek, Gambar, mintaBuka, DetailIlus, bersihMd } from './Workspace'
+import { NAMA_TAHAP, tglPendek, Gambar, mintaBuka, DetailIlus, bersihMd, kirimDenganProgres, EKST_SUMBER, MAKS_SUMBER_MB } from './Workspace'
 
 // Workspace tahap 3 (22 Des 2026, konsep "Konsep PM & PH Sorai"): Timeline hari ini, Order PH (link form & pantau),
 // Archive, Art Style Guidelines, Kabar card di Beranda, serta halaman publik Form Order PH & Pantau status.
@@ -145,7 +145,7 @@ export function OrderPh({ studioId }) {
         <div className="baris"><code className="ws-kode">{linkForm}</code><button type="button" className="btn utama kecil" onClick={async () => setKet((await salin(linkForm)) ? 'Link tersalin.' : 'Blok link-nya lalu salin manual.')}>Salin link</button><a className="btn kecil" href={linkForm} target="_blank" rel="noopener noreferrer">Lihat form</a>
           <button type="button" className="btn kecil" onClick={async () => { if (!window.confirm('Ganti link? Link lama langsung tidak bisa dipakai.')) return; try { await api('/api/circle/ws/order-ph/ganti-link', { method: 'POST', body: { studioId } }); await muat(); setKet('Link baru dibuat. Link lama sudah mati.') } catch (er) { setGalat(er.message) } }}>Ganti link</button></div>
         {ket && <p className="redup kecil">{ket}</p>}
-        <p className="redup kecil" style={{ marginBottom: 0 }}>Studio luar mengisi circle, studio, PIC, kontak, brief, dan gambar referensi. Gambar referensi langsung jadi moodboard card. Setelah dicek, catat ordernya di Daily Sheet lalu hubungkan card lewat Edit brief.</p>
+        <p className="redup kecil" style={{ marginBottom: 0 }}>Studio luar mengisi circle, studio, PIC, kontak, brief, dan gambar referensi. Gambar referensi langsung jadi moodboard card, source file (PSD dll.) masuk ke card. Setelah dicek, pilih illustrator lalu klik Sudah dicek supaya order masuk Daily Sheet.</p>
       </div>
       <div className="panel" style={{ marginTop: 14 }}>
         <h3 className="ws-h0">Order PH & link pantau</h3>
@@ -296,12 +296,14 @@ export function Publik() {
   return <div className="ws-publik">{jenis === 'order' ? <FormPublik kode={kode} /> : <PantauPublik kode={kode} />}</div>
 }
 function FormPublik({ kode }) {
-  const [studio, setStudio] = useState(null), [galat, setGalat] = useState(''), [kirim, setKirim] = useState(false), [hasil, setHasil] = useState(null), [files, setFiles] = useState([]), [harga, setHarga] = useState('')
+  const [studio, setStudio] = useState(null), [galat, setGalat] = useState(''), [kirim, setKirim] = useState(false), [hasil, setHasil] = useState(null), [files, setFiles] = useState([]), [harga, setHarga] = useState(''), [persen, setPersen] = useState(null)
   useEffect(() => { fetch(`/api/circle/ws/publik/form/${encodeURIComponent(kode ?? '')}`).then(r => r.json()).then(j => (j.success ? setStudio(j.data.studio) : setGalat(j.message))).catch(() => setGalat('Form tidak bisa dibuka')) }, [kode])
   const submit = async (e) => {
     e.preventDefault(); setKirim(true); setGalat('')
     const fd = new FormData(e.currentTarget); fd.delete('gambar'); for (const f of files) fd.append('gambar', f)
-    try { const r = await fetch(`/api/circle/ws/publik/form/${encodeURIComponent(kode)}`, { method: 'POST', body: fd }); const j = await r.json().catch(() => ({})); if (!r.ok || !j.success) throw new Error(j.message || 'Gagal mengirim'); setHasil(j.data.kodePantau) } catch (er) { setGalat(er.message) } finally { setKirim(false) }
+    const sumber = fd.get('sumber'); if (!(sumber instanceof File) || !sumber.size) fd.delete('sumber')
+    else if (sumber.size > MAKS_SUMBER_MB * 1024 * 1024) { setGalat(`Source file maksimal ${MAKS_SUMBER_MB} MB. Kirim link Google Drive di kolom link referensi.`); setKirim(false); return }
+    try { setPersen(0); const d = await kirimDenganProgres(`/api/circle/ws/publik/form/${encodeURIComponent(kode)}`, fd, setPersen); setHasil(d.kodePantau) } catch (er) { setGalat(er.message) } finally { setKirim(false); setPersen(null) }
   }
   if (hasil) {
     const link = `${window.location.origin}/pantau/${hasil}`
@@ -325,8 +327,10 @@ function FormPublik({ kode }) {
       <label>Detail brief *<textarea name="brief" rows={5} required maxLength={6000} placeholder="Apa yang harus digambar, gaya, jumlah ekspresi, kegunaan, dll." /></label>
       <label>Size artboard (opsional)<input name="size" maxLength={200} placeholder="Contoh: 4000 × 6000 px" /></label>
       <label>Gambar referensi (JPG, PNG, WebP, maks 5 MB, maks 6 gambar)<input name="gambar" type="file" accept="image/jpeg,image/png,image/webp,image/gif" multiple onChange={e => setFiles([...e.target.files].filter(f => f.size <= 5 * 1024 * 1024).slice(0, 6))} /></label>
-      <label>Link referensi tambahan (opsional, mis. Pinterest, pisahkan dengan spasi)<input name="linkRef" maxLength={2000} placeholder="https://…" /></label>
-      <button className="btn utama" disabled={kirim}>{kirim ? 'Mengirim…' : 'Kirim order'}</button>
+      <label>Source file (opsional: PSD, CLIP, ZIP, PDF, maks {MAKS_SUMBER_MB} MB)<input name="sumber" type="file" accept={EKST_SUMBER} /></label>
+      <label>Link referensi tambahan (opsional, mis. Pinterest atau Google Drive, pisahkan dengan spasi)<input name="linkRef" maxLength={2000} placeholder="https://…" /></label>
+      {persen != null && <div className="ws-progres" role="progressbar" aria-valuenow={persen} aria-valuemin={0} aria-valuemax={100}><i style={{ width: `${persen}%` }} /></div>}
+      <button className="btn utama" disabled={kirim}>{kirim ? (persen != null && persen < 100 ? `Mengunggah… ${persen}%` : 'Mengirim…') : 'Kirim order'}</button>
     </form>
   )
 }

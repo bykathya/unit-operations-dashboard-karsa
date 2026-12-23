@@ -49,6 +49,54 @@ async function unggahGambar(kartuId, files, data) {
   return j.data
 }
 const MAKS_MB = 5
+// Source file (23 Des 2026): PSD dkk maks 500 MB, unggah dengan progres, unduh lewat tautan sementara dari server
+export const EKST_SUMBER = '.psd,.psb,.clip,.csp,.sai,.sai2,.kra,.procreate,.ai,.tif,.tiff,.zip,.rar,.7z,.pdf'
+export const MAKS_SUMBER_MB = 500
+export const ukuranTeks = (b) => (b >= 1024 ** 3 ? `${(b / 1024 ** 3).toFixed(1)} GB` : b >= 1024 ** 2 ? `${Math.round(b / 1024 ** 2)} MB` : `${Math.max(1, Math.round(b / 1024))} KB`)
+export function kirimDenganProgres(url, fd, onProgres, token) {
+  return new Promise((ok, gagal) => {
+    const x = new XMLHttpRequest(); x.open('POST', url); x.withCredentials = true
+    if (token) x.setRequestHeader('Authorization', `Bearer ${token}`)
+    x.upload.onprogress = (e) => { if (e.lengthComputable) onProgres?.(Math.round(e.loaded / e.total * 100)) }
+    x.onload = () => { let j = {}; try { j = JSON.parse(x.responseText) } catch { /* abaikan */ } if (x.status >= 200 && x.status < 300 && j.success !== false) ok(j.data); else gagal(new Error(j.message || (x.status === 413 ? 'File terlalu besar. Maksimal 500 MB.' : 'Gagal mengunggah'))) }
+    x.onerror = () => gagal(new Error('Koneksi terputus saat mengunggah. Coba lagi.'))
+    x.send(fd)
+  })
+}
+function SumberFile({ k, kelola, bolehUnggah, jalan, sibuk }) {
+  const ref = useRef(null)
+  const [persen, setPersen] = useState(null), [galat, setGalat] = useState('')
+  const daftar = k.lampiranDaftar.filter(l => l.jenis === 'SUMBER' && l.adaBerkas)
+  const pilih = async (f) => {
+    if (!f) return
+    setGalat('')
+    if (f.size > MAKS_SUMBER_MB * 1024 * 1024) { setGalat(`File terlalu besar. Maksimal ${MAKS_SUMBER_MB} MB.`); return }
+    const fd = new FormData(); fd.append('berkas', f)
+    setPersen(0)
+    try { await jalan(() => kirimDenganProgres(`/api/circle/ws/kartu/${k.id}/sumber`, fd, setPersen, ambilToken())) } catch (e) { setGalat(e.message) } finally { setPersen(null); if (ref.current) ref.current.value = '' }
+  }
+  const unduh = async (l) => { try { const { url } = await api(`/api/circle/ws/lampiran/${l.id}/tautan-unduh`, { method: 'POST' }); window.location.href = url } catch (e) { setGalat(e.message) } }
+  return (
+    <div className="ws-sumber">
+      <b className="kecil">Source file (PSD, CLIP, ZIP, dll.)</b>
+      {daftar.length ? daftar.map(l => (
+        <div key={l.id} className="ws-lampir-baris">
+          <span className="ws-lampir-nama" title={l.nama}>📦 {l.nama}</span>
+          <span className="redup kecil">{l.ukuran ? ukuranTeks(l.ukuran) : ''}{l.olehNama ? ` · ${l.olehNama}` : ''}</span>
+          <button type="button" className="btn kecil" onClick={() => unduh(l)}>Unduh</button>
+          {kelola && <button type="button" className="ws-ikon-btn" disabled={sibuk} aria-label={`Hapus ${l.nama}`} onClick={() => { if (window.confirm(`Hapus ${l.nama}?`)) jalan(() => api(`/api/circle/ws/lampiran/${l.id}`, { method: 'DELETE' })) }}>×</button>}
+        </div>
+      )) : <p className="redup kecil" style={{ margin: '2px 0' }}>Belum ada source file.</p>}
+      {bolehUnggah && <>
+        <input ref={ref} type="file" accept={EKST_SUMBER} hidden onChange={e => pilih(e.target.files?.[0])} />
+        <button type="button" className="btn kecil" disabled={sibuk || persen != null} onClick={() => ref.current?.click()}>{persen != null ? `Mengunggah… ${persen}%` : '⬆ Unggah source file'}</button>
+      </>}
+      {persen != null && <div className="ws-progres" role="progressbar" aria-valuenow={persen} aria-valuemin={0} aria-valuemax={100}><i style={{ width: `${persen}%` }} /></div>}
+      {galat && <p className="kecil merah" style={{ margin: 0 }}>{galat}</p>}
+      <p className="redup kecil" style={{ margin: 0 }}>Maksimal {MAKS_SUMBER_MB} MB per file. Dihapus otomatis 30 hari setelah card Done, jadi simpan file final ke Drive.</p>
+    </div>
+  )
+}
 const saringFile = (list) => { const ok = [...list].filter(f => /^image\/(png|jpe?g|webp|gif)$/i.test(f.type) && f.size <= MAKS_MB * 1024 * 1024); return { ok, ditolak: list.length - ok.length } }
 function ZonaUnggah({ label, onPilih, sibuk }) {
   const ref = useRef(null)
@@ -394,7 +442,7 @@ export function DetailAdmin({ id, papan, kembali, segarkan }) {
   const tahapSkr = k.tahap === 'TUNGGU' ? k.tahapKerja : TAHAP_KERJA.includes(k.tahap) ? k.tahap : k.tahap === 'APPROVED' ? 'RENDER' : null
   const sisaRev = (t) => papan.maksRevisi - k.revisiDaftar.filter(r => r.tahap === t).length
   const hasil = k.lampiranDaftar.filter(l => l.jenis === 'HASIL' && l.adaBerkas)
-  const lampir = k.lampiranDaftar.filter(l => l.jenis !== 'MOODBOARD'), RINGKAS = 10, lampirTampil = semuaLampir || lampir.length <= RINGKAS ? lampir : lampir.slice(0, 4)
+  const lampir = k.lampiranDaftar.filter(l => l.jenis !== 'MOODBOARD' && l.jenis !== 'SUMBER'), RINGKAS = 10, lampirTampil = semuaLampir || lampir.length <= RINGKAS ? lampir : lampir.slice(0, 4)
   const asal = [k.pelemparNama ? `PH LTK dari ${k.pelemparNama}` : k.akunNama ? `Akun ${k.akunNama}` : null, `Illustrator ${k.illustrator ?? 'belum ditentukan'}`, `Deadline ${tglPanjang(k.deadline)}`].filter(Boolean).join(' · ')
   const kirimRevisi = async (e) => {
     e.preventDefault()
@@ -504,7 +552,8 @@ export function DetailAdmin({ id, papan, kembali, segarkan }) {
           <div className="panel">
             <h3 className="ws-h0">File &amp; archive</h3>
             <p style={{ margin: '0 0 4px' }}>{k.driveUrl ? <a href={k.driveUrl} target="_blank" rel="noopener noreferrer">📁 Buka folder Drive card ini</a> : <span className="redup">📁 Link folder Drive belum diisi (isi lewat Edit brief).</span>}</p>
-            <p className="redup kecil">Gambar tiap tahap disimpan di web selama card aktif. Source file (ZIP, PSD, CLIP) disimpan di Drive.</p>
+            <SumberFile k={k} kelola bolehUnggah jalan={jalan} sibuk={sibuk} />
+            <p className="redup kecil">Gambar tiap tahap disimpan di web selama card aktif.</p>
             <b className="kecil">Gambar dari illustrator</b>
             {hasil.length ? <div className="ws-pratinjau">{hasil.slice(0, 12).map(l => <figure key={l.id}><Gambar id={l.id} onClick={() => setBesar(l.id)} alt={l.nama} /><figcaption className="redup kecil">{l.revisiId ? 'Revisi ' : ''}{NAMA_TAHAP[l.tahap] ?? ''} · {tglPendek(l.createdAt)}</figcaption></figure>)}</div> : <p className="redup kecil">Belum ada gambar hasil.</p>}
           </div>
@@ -610,6 +659,7 @@ export function DetailIlus({ id, papan, tutup, segarkan }) {
           <h4 className="ws-h">Moodboard dari referensi klien</h4>
           <Moodboard k={k} kecil sibuk={sibuk} jalan={jalan} besar={setBesar} />
           {k.driveUrl && <p className="redup kecil">📁 <a href={k.driveUrl} target="_blank" rel="noopener noreferrer">Folder kerja di Drive</a></p>}
+          <SumberFile k={k} kelola={false} bolehUnggah={!!k.milikSaya} jalan={jalan} sibuk={sibuk} />
         </div>
       </div>
       <div className="ws-garis"><h4 className="ws-h" style={{ marginTop: 0 }}>Riwayat revisi {k.revisiDaftar.length > 0 && <span className="ws-p abu">{k.revisiDaftar.length} revisi</span>}</h4><RiwayatRevisi k={k} besar={setBesar} /></div>
