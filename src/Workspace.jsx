@@ -10,6 +10,15 @@ export const NAMA_TAHAP = { TODO: 'To Do', SKETCH: 'Sketch', LINEART: 'Line Art'
 const TAHAP_KERJA = ['SKETCH', 'LINEART', 'BASE', 'RENDER']
 const KOLOM = [['TODO'], ['SKETCH'], ['LINEART'], ['BASE'], ['RENDER'], ['TUNGGU', 'tunggu'], ['REVISI', 'revisi'], ['DONE', 'done']]
 const kolomDari = (t) => (t === 'APPROVED' ? 'DONE' : t)
+const tglWib = (d) => new Date(new Date(d).getTime() + 7 * 3600000).toISOString().slice(0, 10)
+// Tugas illustrator: card dari Timeline orang itu yang sudah di-approve admin masuk "Timeline Done" selama 24 jam
+const timelineDone = (k, uid, hari) => {
+  if (!k.approvePada) return false
+  const tgl = tglWib(k.approvePada)
+  if (!k.jadwal.some(j => j.userId === uid && j.tanggal === tgl)) return false
+  return tgl === hari || !k.jadwal.some(j => j.userId === uid && j.tanggal === hari)
+}
+const timelineAktif = (k, uid, hari) => k.jadwal.some(j => j.userId === uid && j.tanggal === hari) && !timelineDone(k, uid, hari)
 const BLN = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des']
 const BLN_PANJANG = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember']
 export const tglPendek = (d) => { if (!d) return '—'; const x = new Date(d); return isNaN(x) ? '—' : `${String(x.getUTCDate()).padStart(2, '0')} ${BLN[x.getUTCMonth()]}` }
@@ -197,7 +206,7 @@ export default function Workspace({ studioId, mode = 'papan' }) {
   const tabOrang = useMemo(() => {
     if (!d) return []
     if (!d.kelola) return [{ id: d.saya, nama: 'Tugas saya' }]
-    const ada = new Set(d.kartu.flatMap(k => k.jadwal.filter(j => j.tanggal === d.hariIni).map(j => j.userId)).filter(Boolean))
+    const ada = new Set(d.kartu.flatMap(k => k.jadwal.filter(j => j.tanggal === d.hariIni || timelineDone(k, j.userId, d.hariIni)).map(j => j.userId)).filter(Boolean))
     return d.tim.filter(t => ada.has(t.id)).map(t => ({ id: t.id, nama: `Tugas ${t.nama.split(' ')[0]}` }))
   }, [d])
   if (!d) return <div className={galat ? 'galat' : 'redup'}>{galat || 'Memuat…'}</div>
@@ -206,7 +215,8 @@ export default function Workspace({ studioId, mode = 'papan' }) {
   const orangAktif = mode === 'tugas' ? (orang && tabOrang.some(t => t.id === orang) ? orang : tabOrang[0]?.id) : null
   let kartu = d.kartu
   // 24 Des 2026: Tugas illustrator hanya berisi card dari Timeline hari ini untuk orang itu; semua card ada di Workspace
-  if (mode === 'tugas') kartu = orangAktif ? kartu.filter(k => k.jadwal.some(j => j.userId === orangAktif && j.tanggal === d.hariIni)) : []
+  const kartuDone = mode === 'tugas' && orangAktif ? d.kartu.filter(k => timelineDone(k, orangAktif, d.hariIni)) : []
+  if (mode === 'tugas') kartu = orangAktif ? kartu.filter(k => timelineAktif(k, orangAktif, d.hariIni)) : []
   else {
     if (filter) kartu = kartu.filter(k => filter === '-' ? !semuaIlus(k).length : milikOrang(k, filter, d.hariIni))
     if (jenisOrder === 'ph') kartu = kartu.filter(k => k.pelemparNama); else if (jenisOrder === 'langsung') kartu = kartu.filter(k => !k.pelemparNama)
@@ -248,7 +258,7 @@ export default function Workspace({ studioId, mode = 'papan' }) {
             <div><span className="redup">Menunggu approval</span><b>{jml.tunggu}</b></div>
             <div><span className="redup">Deadline terdekat</span><b>{tglPendek(terdekat)}</b></div>
           </div>
-          {!kartu.length && <div className="panel redup">Belum ada card di Timeline hari ini. Admin membagi pekerjaan tiap pagi lewat menu Timeline hari ini. Semua card tetap bisa dilihat di Workspace.</div>}
+          {!kartu.length && !kartuDone.length && <div className="panel redup">Belum ada card di Timeline hari ini. Admin membagi pekerjaan tiap pagi lewat menu Timeline hari ini. Semua card tetap bisa dilihat di Workspace.</div>}
         </>
       )}
       <div className="ws-papan">
@@ -262,6 +272,13 @@ export default function Workspace({ studioId, mode = 'papan' }) {
             </section>
           )
         })}
+        {mode === 'tugas' && kartuDone.length > 0 && (
+          <section className="ws-kolom done" aria-label="Timeline Done">
+            <h4><span>Timeline Done</span><span>{kartuDone.length}</span></h4>
+            <p className="redup kecil" style={{ margin: '0 0 8px' }}>Sudah di-approve admin. Hilang dari sini 24 jam setelah approve.</p>
+            {kartuDone.map(k => <Kartu key={k.id} k={k} hari={d.hariIni} orang={orangAktif} bisaSeret={false} buka={setBuka} />)}
+          </section>
+        )}
       </div>
       {mode === 'papan' && (
         <div className="panel" style={{ marginTop: 14 }}>
