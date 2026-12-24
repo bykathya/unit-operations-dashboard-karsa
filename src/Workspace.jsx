@@ -334,9 +334,11 @@ function useKartu(id, segarkan) {
 }
 const infoCard = (k) => {
   const revAktif = k.revisiDaftar.find(r => r.status !== 'SELESAI')
-  const kunciCek = k.tahap === 'REVISI' && revAktif ? 'REV:' + revAktif.id : TAHAP_KERJA.includes(k.tahap) ? k.tahap : k.tahap === 'TODO' ? 'SKETCH' : null
-  const cekAktif = kunciCek ? k.cekDaftar.filter(c => c.tahap === kunciCek) : []
-  const cekLain = k.cekDaftar.filter(c => c.tahap !== kunciCek && !String(c.tahap ?? '').startsWith('REV:'))
+  // 24 Des 2026: satu checklist umum untuk semua card (tanpa poin per tahap); revisi tetap punya checklist sendiri
+  const kunciCek = k.tahap === 'REVISI' && revAktif ? 'REV:' + revAktif.id : null
+  const cekUmum = k.cekDaftar.filter(c => !String(c.tahap ?? '').startsWith('REV:'))
+  const cekAktif = kunciCek ? k.cekDaftar.filter(c => c.tahap === kunciCek) : cekUmum
+  const cekLain = kunciCek ? cekUmum : []
   const hasilIni = k.tahap === 'REVISI' && revAktif ? k.lampiranDaftar.filter(l => l.jenis === 'HASIL' && l.revisiId === revAktif.id) : TAHAP_KERJA.includes(k.tahap) ? k.lampiranDaftar.filter(l => l.jenis === 'HASIL' && l.tahap === k.tahap && !l.revisiId) : []
   const urut = ['TODO', ...TAHAP_KERJA, 'DONE']
   const posisi = urut.indexOf(k.tahap === 'TUNGGU' || k.tahap === 'REVISI' ? k.tahapKerja : k.tahap === 'APPROVED' ? 'DONE' : k.tahap)
@@ -536,15 +538,15 @@ export function DetailAdmin({ id, papan, kembali, segarkan }) {
       <div className="ws-dua">
         <div>
           <div className="panel">
-            <h3 className="ws-h0">{k.tahap === 'REVISI' ? 'Checklist revisi' : info.kunciCek ? `Checklist tahap ${NAMA_TAHAP[info.kunciCek]}` : 'Checklist'}</h3>
-            {info.cekAktif.length ? <DaftarCek daftar={info.cekAktif} bisa kelola sibuk={sibuk} jalan={jalan} /> : <p className="redup kecil">Belum ada poin untuk tahap ini.</p>}
-            {(TAHAP_KERJA.includes(k.tahap) || k.tahap === 'TODO') && (
+            <h3 className="ws-h0">{info.kunciCek ? 'Checklist revisi' : 'Checklist'}</h3>
+            {info.cekAktif.length ? <DaftarCek daftar={info.cekAktif} bisa kelola sibuk={sibuk} jalan={jalan} /> : <p className="redup kecil">Belum ada poin checklist.</p>}
+            {(TAHAP_KERJA.includes(k.tahap) || k.tahap === 'TODO' || info.kunciCek) && (
               <form className="baris" style={{ gap: 6, marginTop: 6 }} onSubmit={e => { e.preventDefault(); const t = cekBaru.trim(); if (t) jalan(async () => { await api(`/api/circle/ws/kartu/${id}/cek`, { method: 'POST', body: { teks: t, tahap: info.kunciCek } }); setCekBaru('') }) }}>
-                <input value={cekBaru} onChange={e => setCekBaru(e.target.value)} placeholder={`Tambah poin ${NAMA_TAHAP[info.kunciCek] ?? ''}`} maxLength={200} style={{ flex: 1 }} aria-label="Poin checklist baru" /><button className="btn kecil" disabled={sibuk}>+ Tambah</button>
+                <input value={cekBaru} onChange={e => setCekBaru(e.target.value)} placeholder="Tambah poin checklist" maxLength={200} style={{ flex: 1 }} aria-label="Poin checklist baru" /><button className="btn kecil" disabled={sibuk}>+ Tambah</button>
               </form>
             )}
-            {info.cekLain.length > 0 && <details className="ws-lain"><summary className="redup kecil">Checklist lain ({info.cekLain.filter(c => c.selesai).length}/{info.cekLain.length})</summary><DaftarCek daftar={info.cekLain} bisa kelola sibuk={sibuk} jalan={jalan} /></details>}
-            {info.cekAktif.length > 0 && <p className="redup kecil" style={{ marginBottom: 0 }}>{info.cekAktif.length - info.kurang}/{info.cekAktif.length} tercentang. Illustrator mengirim hasil setelah semua tercentang.</p>}
+            {info.cekLain.length > 0 && <details className="ws-lain"><summary className="redup kecil">Checklist card ({info.cekLain.filter(c => c.selesai).length}/{info.cekLain.length})</summary><DaftarCek daftar={info.cekLain} bisa kelola sibuk={sibuk} jalan={jalan} /></details>}
+            {info.cekAktif.length > 0 && <p className="redup kecil" style={{ marginBottom: 0 }}>{info.cekAktif.length - info.kurang}/{info.cekAktif.length} tercentang.</p>}
           </div>
 
           <div className="panel">
@@ -669,7 +671,7 @@ export function DetailIlus({ id, papan, tutup, segarkan }) {
   if (!k) return <Modal judul="Card" tutup={tutup} lebar><div className={galat ? 'galat' : 'redup'}>{galat || 'Memuat…'}</div></Modal>
   const info = infoCard(k), kerja = k.kelola || k.milikSaya
   const kurangGambar = (TAHAP_KERJA.includes(k.tahap) || k.tahap === 'REVISI') && info.hasilIni.length === 0
-  const syarat = [info.kurang ? `centang ${info.kurang} poin lagi` : null, kurangGambar ? 'unggah minimal 1 gambar' : null].filter(Boolean)
+  const syarat = [info.kunciCek && info.kurang ? `centang ${info.kurang} poin lagi` : null, kurangGambar ? 'unggah minimal 1 gambar' : null].filter(Boolean)
   const asal = k.pelemparNama ? <span className="ws-p biru">PH · {k.pelemparNama}</span> : <span className="ws-p hijau">{k.akunNama ? k.akunNama : 'Order langsung'}</span>
   return (
     <Modal judul={k.judul} tutup={tutup} lebar>
@@ -706,9 +708,9 @@ export function DetailIlus({ id, papan, tutup, segarkan }) {
             <div className="ws-kotak kuning"><b>Hasil {NAMA_TAHAP[k.tahapKerja]} sudah dikirim.</b> Menunggu dicek admin. Kalau perlu revisi, notes-nya muncul di sini.</div>
           ) : k.tahap === 'DONE' ? <div className="ws-kotak hijau"><b>Card selesai.</b></div> : (
             <>
-              <h4 className="ws-h">{k.tahap === 'REVISI' ? 'Checklist revisi' : k.tahap === 'TODO' ? 'Checklist Sketch (setelah mulai)' : `Checklist ${NAMA_TAHAP[k.tahap]}`}</h4>
-              {info.cekAktif.length ? <DaftarCek daftar={info.cekAktif} bisa={kerja && k.tahap !== 'TODO'} sibuk={sibuk} jalan={jalan} /> : <p className="redup kecil">Tidak ada poin checklist untuk tahap ini.</p>}
-              {info.cekLain.length > 0 && <details className="ws-lain"><summary className="redup kecil">Checklist lain ({info.cekLain.filter(c => c.selesai).length}/{info.cekLain.length})</summary><DaftarCek daftar={info.cekLain} bisa={kerja} sibuk={sibuk} jalan={jalan} /></details>}
+              <h4 className="ws-h">{info.kunciCek ? 'Checklist revisi' : 'Checklist'}</h4>
+              {info.cekAktif.length ? <DaftarCek daftar={info.cekAktif} bisa={kerja && k.tahap !== 'TODO'} sibuk={sibuk} jalan={jalan} /> : <p className="redup kecil">Belum ada poin checklist.</p>}
+              {info.cekLain.length > 0 && <details className="ws-lain"><summary className="redup kecil">Checklist card ({info.cekLain.filter(c => c.selesai).length}/{info.cekLain.length})</summary><DaftarCek daftar={info.cekLain} bisa={kerja} sibuk={sibuk} jalan={jalan} /></details>}
               {k.tahap === 'TODO' ? (
                 <div className="ws-aksi">{kerja && <button type="button" className="btn utama" disabled={sibuk} onClick={() => aksi('mulai')}>▶ Mulai kerjakan</button>}<span className="redup kecil">Klik kalau sudah siap. Card pindah dari To Do ke Sketch, admin tahu kamu sudah mulai.</span></div>
               ) : kerja && (
