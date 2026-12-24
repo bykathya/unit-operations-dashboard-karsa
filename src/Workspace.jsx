@@ -272,10 +272,11 @@ export default function Workspace({ studioId, mode = 'papan' }) {
             </section>
           )
         })}
-        {mode === 'tugas' && kartuDone.length > 0 && (
+        {mode === 'tugas' && orangAktif && (
           <section className="ws-kolom done" aria-label="Timeline Done">
             <h4><span>Timeline Done</span><span>{kartuDone.length}</span></h4>
             <p className="redup kecil" style={{ margin: '0 0 8px' }}>Sudah di-approve admin. Hilang dari sini 24 jam setelah approve.</p>
+            {!kartuDone.length && <p className="redup kecil">Belum ada yang di-approve hari ini.</p>}
             {kartuDone.map(k => <Kartu key={k.id} k={k} hari={d.hariIni} orang={orangAktif} bisaSeret={false} buka={setBuka} />)}
           </section>
         )}
