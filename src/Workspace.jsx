@@ -197,7 +197,7 @@ export default function Workspace({ studioId, mode = 'papan' }) {
   const tabOrang = useMemo(() => {
     if (!d) return []
     if (!d.kelola) return [{ id: d.saya, nama: 'Tugas saya' }]
-    const ada = new Set(d.kartu.flatMap(k => [...semuaIlus(k), ...k.jadwal.filter(j => j.tanggal >= d.hariIni).map(j => j.userId)]).filter(Boolean))
+    const ada = new Set(d.kartu.flatMap(k => k.jadwal.filter(j => j.tanggal === d.hariIni).map(j => j.userId)).filter(Boolean))
     return d.tim.filter(t => ada.has(t.id)).map(t => ({ id: t.id, nama: `Tugas ${t.nama.split(' ')[0]}` }))
   }, [d])
   if (!d) return <div className={galat ? 'galat' : 'redup'}>{galat || 'Memuat…'}</div>
@@ -205,7 +205,8 @@ export default function Workspace({ studioId, mode = 'papan' }) {
   if (buka && d.kelola && mode === 'papan') return <DetailAdmin id={buka} papan={d} kembali={() => { setBuka(null); muat() }} segarkan={muat} />
   const orangAktif = mode === 'tugas' ? (orang && tabOrang.some(t => t.id === orang) ? orang : tabOrang[0]?.id) : null
   let kartu = d.kartu
-  if (mode === 'tugas') kartu = orangAktif ? kartu.filter(k => milikOrang(k, orangAktif, d.hariIni)) : []
+  // 24 Des 2026: Tugas illustrator hanya berisi card dari Timeline hari ini untuk orang itu; semua card ada di Workspace
+  if (mode === 'tugas') kartu = orangAktif ? kartu.filter(k => k.jadwal.some(j => j.userId === orangAktif && j.tanggal === d.hariIni)) : []
   else {
     if (filter) kartu = kartu.filter(k => filter === '-' ? !semuaIlus(k).length : milikOrang(k, filter, d.hariIni))
     if (jenisOrder === 'ph') kartu = kartu.filter(k => k.pelemparNama); else if (jenisOrder === 'langsung') kartu = kartu.filter(k => !k.pelemparNama)
@@ -239,7 +240,7 @@ export default function Workspace({ studioId, mode = 'papan' }) {
         </>
       ) : (
         <>
-          <p className="sub" style={{ marginTop: 0 }}>Yang dilihat illustrator saat login. Hanya card yang dijadwalkan untuknya. Klik card untuk melihat brief dan mengerjakan.</p>
+          <p className="sub" style={{ marginTop: 0 }}>Hanya card dari Timeline hari ini. Card lain ada di Workspace. Klik card untuk melihat brief dan mengerjakan.</p>
           {tabOrang.length > 1 && <div className="ws-tab" role="tablist" aria-label="Pilih illustrator">{tabOrang.map(t => <button key={t.id} type="button" role="tab" aria-selected={t.id === orangAktif} className={t.id === orangAktif ? 'on' : ''} onClick={() => setOrang(t.id)}>{t.nama}</button>)}</div>}
           <div className="ws-angka">
             <div><span className="redup">Card aktif</span><b>{jml.aktif}</b></div>
@@ -247,7 +248,7 @@ export default function Workspace({ studioId, mode = 'papan' }) {
             <div><span className="redup">Menunggu approval</span><b>{jml.tunggu}</b></div>
             <div><span className="redup">Deadline terdekat</span><b>{tglPendek(terdekat)}</b></div>
           </div>
-          {!tabOrang.length && <div className="panel redup">Belum ada card yang dijadwalkan untuk illustrator.</div>}
+          {!kartu.length && <div className="panel redup">Belum ada card di Timeline hari ini. Admin membagi pekerjaan tiap pagi lewat menu Timeline hari ini. Semua card tetap bisa dilihat di Workspace.</div>}
         </>
       )}
       <div className="ws-papan">
