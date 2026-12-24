@@ -549,7 +549,6 @@ export function DetailAdmin({ id, papan, kembali, segarkan }) {
   return (
     <div className="ws">
       <button type="button" className="btn kecil" onClick={kembali}>← Kembali ke Workspace</button>
-      {k.cover && <Gambar id={k.cover} className="ws-banner" onClick={() => setBesar(k.cover)} alt="Cover card" />}
       <h2 className="ws-judul">{k.judul}</h2>
       <p className="sub" style={{ marginTop: 0 }}>{asal}</p>
       <Tahapan k={k} info={info} />
@@ -649,9 +648,6 @@ export function DetailAdmin({ id, papan, kembali, segarkan }) {
             <h3 className="ws-h0">File &amp; archive</h3>
             <p style={{ margin: '0 0 4px' }}>{k.driveUrl ? <a href={k.driveUrl} target="_blank" rel="noopener noreferrer">📁 Buka folder Drive card ini</a> : <span className="redup">📁 Link folder Drive belum diisi (isi lewat Edit brief).</span>}</p>
             <SumberFile k={k} kelola bolehUnggah jalan={jalan} sibuk={sibuk} />
-            <p className="redup kecil">Gambar tiap tahap disimpan di web selama card aktif.</p>
-            <b className="kecil">Gambar dari illustrator</b>
-            {hasil.length ? <div className="ws-pratinjau">{hasil.slice(0, 12).map(l => <figure key={l.id}><Gambar id={l.id} onClick={() => setBesar(l.id)} alt={l.nama} /><figcaption className="redup kecil">{l.revisiId ? 'Revisi ' : ''}{NAMA_TAHAP[l.tahap] ?? ''} · {tglPendek(l.createdAt)}</figcaption></figure>)}</div> : <p className="redup kecil">Belum ada gambar hasil.</p>}
           </div>
 
           <div className="panel">
@@ -696,7 +692,6 @@ export function DetailIlus({ id, papan, tutup, segarkan }) {
   const asal = k.pelemparNama ? <span className="ws-p biru">PH · {k.pelemparNama}</span> : <span className="ws-p hijau">{k.akunNama ? k.akunNama : 'Order langsung'}</span>
   return (
     <Modal judul={k.judul} tutup={tutup} lebar>
-      {k.cover && <Gambar id={k.cover} className="ws-banner" onClick={() => setBesar(k.cover)} alt="Cover card" />}
       <div className="baris" style={{ gap: 6, flexWrap: 'wrap', paddingRight: 46 }}>
         {k.tahap === 'REVISI' && <span className="ws-p merah">REVISI</span>}
         {k.tahap === 'APPROVED' && <span className="ws-p hijau">FINAL DI-APPROVE</span>}
