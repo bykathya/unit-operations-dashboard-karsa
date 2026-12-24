@@ -27,7 +27,10 @@ export function Timeline({ studioId }) {
   const judul = Object.fromEntries(d.kartu.map(k => [k.id, k.judul]))
   const orangTampil = d.tim.filter(t => (lajur[t.id]?.length ?? 0) > 0 || d.kartu.some(k => k.illustratorId === t.id || (k.illustratorLain ?? []).includes(t.id)) || orangExtra.includes(t.id))
   // Card yang dipilih masuk ke kolom orang ini; satu card boleh ada di kolom beberapa illustrator sekaligus. Yang tidak dicentang lagi keluar dari kolom orang ini saja
-  const terapkan = (uid, tambah, lepas) => { const l = Object.fromEntries(Object.entries(lajur).map(([k, v]) => [k, v.filter(x => k !== uid || !lepas.includes(x.kartuId))])); l[uid] = [...(l[uid] ?? []), ...tambah.map(id => ({ kartuId: id, target: '' }))]; set(l) }
+  const terapkan = (uid, tambah, lepas) => { const l = Object.fromEntries(Object.entries(lajur).map(([k, v]) => [k, v.filter(x => k !== uid || !lepas.includes(x.kartuId))])); l[uid] = [...(l[uid] ?? []), ...tambah.map(id => ({ kartuId: id, target: '' }))]
+    // Card dengan dua illustrator otomatis masuk juga ke kolom illustrator lainnya
+    for (const id of tambah) { const k = d.kartu.find(x => x.id === id); for (const u of [k?.illustratorId, ...(k?.illustratorLain ?? [])].filter(u => u && u !== uid)) if (!(l[u] ?? []).some(x => x.kartuId === id)) l[u] = [...(l[u] ?? []), { kartuId: id, target: '' }] }
+    set(l) }
   const set = (l) => { setLajur(l); setUbah(true) }
   const pindah = (kartuId, dari, ke, pos) => {
     const l = Object.fromEntries(Object.entries(lajur).map(([k, v]) => [k, [...v]]))
@@ -102,8 +105,6 @@ export function Timeline({ studioId }) {
 function PilihCard({ kartu, tim, lajur, untuk, tutup, simpan }) {
   const awal = new Set((lajur[untuk] ?? []).map(x => x.kartuId))
   const [pilih, setPilih] = useState(awal), [cari, setCari] = useState(''), [semua, setSemua] = useState(false)
-  const pemegang = {}; for (const [uid, v] of Object.entries(lajur)) for (const x of v) if (uid !== untuk) (pemegang[x.kartuId] ??= []).push(uid)
-  const namaTim = Object.fromEntries(tim.map(t => [t.id, t.nama.split(' ')[0]]))
   const daftar = kartu.filter(k => (semua || k.illustratorId === untuk || (k.illustratorLain ?? []).includes(untuk) || awal.has(k.id) || !k.illustratorId) && (!cari || k.judul.toLowerCase().includes(cari.toLowerCase())))
   const nama = tim.find(t => t.id === untuk)?.nama ?? ''
   useEffect(() => { const f = (e) => { if (e.key === 'Escape') tutup() }; window.addEventListener('keydown', f); return () => window.removeEventListener('keydown', f) }, [tutup])
@@ -119,7 +120,7 @@ function PilihCard({ kartu, tim, lajur, untuk, tutup, simpan }) {
           {daftar.map(k => (
             <label key={k.id} className="ws-cek">
               <input type="checkbox" checked={pilih.has(k.id)} onChange={e => { const n = new Set(pilih); if (e.target.checked) n.add(k.id); else n.delete(k.id); setPilih(n) }} />
-              <span style={{ flex: 1, minWidth: 0 }}><b className="kecil">{k.judul}</b><span className="redup kecil" style={{ display: 'block' }}>{NAMA_TAHAP[k.tahap]}{k.tahapKerja ? ` (${NAMA_TAHAP[k.tahapKerja]})` : ''} · deadline {tglPendek(k.deadline)}{pemegang[k.id] ? ` · hari ini juga di ${pemegang[k.id].map(u => namaTim[u]).join(' & ')}` : ''}</span></span>
+              <span style={{ flex: 1, minWidth: 0 }}><b className="kecil">{k.judul}</b><span className="redup kecil" style={{ display: 'block' }}>{NAMA_TAHAP[k.tahap]}{k.tahapKerja ? ` (${NAMA_TAHAP[k.tahapKerja]})` : ''} · deadline {tglPendek(k.deadline)}</span></span>
             </label>
           ))}
         </div>
