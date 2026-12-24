@@ -25,7 +25,7 @@ export function Timeline({ studioId }) {
   useEffect(() => { muat() }, [muat])
   if (!d) return <div className={galat ? 'galat' : 'redup'}>{galat || 'Memuat…'}</div>
   const judul = Object.fromEntries(d.kartu.map(k => [k.id, k.judul]))
-  const orangTampil = d.tim.filter(t => (lajur[t.id]?.length ?? 0) > 0 || d.kartu.some(k => k.illustratorId === t.id) || orangExtra.includes(t.id))
+  const orangTampil = d.tim.filter(t => (lajur[t.id]?.length ?? 0) > 0 || d.kartu.some(k => k.illustratorId === t.id || (k.illustratorLain ?? []).includes(t.id)) || orangExtra.includes(t.id))
   // Card yang dipilih masuk ke kolom orang ini (dan keluar dari kolom orang lain untuk tanggal ini); yang tidak dicentang lagi keluar
   const terapkan = (uid, tambah, lepas) => { const l = Object.fromEntries(Object.entries(lajur).map(([k, v]) => [k, v.filter(x => k === uid ? !lepas.includes(x.kartuId) : !tambah.includes(x.kartuId))])); l[uid] = [...(l[uid] ?? []), ...tambah.map(id => ({ kartuId: id, target: '' }))]; set(l) }
   const set = (l) => { setLajur(l); setUbah(true) }
@@ -104,7 +104,7 @@ function PilihCard({ kartu, tim, lajur, untuk, tutup, simpan }) {
   const [pilih, setPilih] = useState(awal), [cari, setCari] = useState(''), [semua, setSemua] = useState(false)
   const pemegang = {}; for (const [uid, v] of Object.entries(lajur)) for (const x of v) pemegang[x.kartuId] = uid
   const namaTim = Object.fromEntries(tim.map(t => [t.id, t.nama.split(' ')[0]]))
-  const daftar = kartu.filter(k => (semua || k.illustratorId === untuk || awal.has(k.id) || !k.illustratorId) && (!cari || k.judul.toLowerCase().includes(cari.toLowerCase())))
+  const daftar = kartu.filter(k => (semua || k.illustratorId === untuk || (k.illustratorLain ?? []).includes(untuk) || awal.has(k.id) || !k.illustratorId) && (!cari || k.judul.toLowerCase().includes(cari.toLowerCase())))
   const nama = tim.find(t => t.id === untuk)?.nama ?? ''
   useEffect(() => { const f = (e) => { if (e.key === 'Escape') tutup() }; window.addEventListener('keydown', f); return () => window.removeEventListener('keydown', f) }, [tutup])
   return (

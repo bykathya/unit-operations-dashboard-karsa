@@ -717,3 +717,5 @@ span.ws-gambar { cursor: default; }
 .ws-progres i { display: block; height: 100%; background: var(--accent); transition: width .2s; }
 .ws-brief-pdf { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
 .ws-brief-pdf-item { display: inline-flex; align-items: center; gap: 4px; }
+.ws-pilih-ilus { border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 6px 12px 8px; margin: 0; display: flex; flex-wrap: wrap; gap: 4px 16px; }
+.ws-pilih-ilus legend { font-size: 13px; font-weight: 600; padding: 0 4px; }
