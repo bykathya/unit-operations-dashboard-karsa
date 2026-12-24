@@ -17,7 +17,18 @@ const tglPanjang = (d) => { if (!d) return '—'; const x = new Date(d); return 
 const tglLokal = (d) => (d ? new Date(d).toLocaleString('id-ID', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '')
 const tglLabel = (s) => { const [, m, d] = String(s).split('-').map(Number); return d ? `${d} ${BLN[m - 1]}` : s }
 const baruSaja = (d, jam = 72) => d && Date.now() - new Date(d).getTime() < jam * 3600000
-const milikOrang = (k, uid, hari) => k.illustratorId === uid || k.jadwal.some(j => j.userId === uid && j.tanggal >= hari)
+// Satu card bisa dikerjakan lebih dari satu illustrator (24 Des 2026): illustratorId = utama, illustratorLain = tambahan
+const semuaIlus = (k) => [k.illustratorId, ...(k.illustratorLain ?? [])].filter(Boolean)
+function PilihIlus({ tim, nilai, ubah }) {
+  const ids = semuaIlus(nilai)
+  const klik = (id) => { const baru = ids.includes(id) ? ids.filter(x => x !== id) : [...ids, id]; ubah({ illustratorId: baru[0] ?? '', illustratorLain: baru.slice(1) }) }
+  return (
+    <fieldset className="ws-pilih-ilus"><legend>Illustrator <span className="redup kecil">(bisa lebih dari satu)</span></legend>
+      {tim.map(t => <label key={t.id} className="ws-cek"><input type="checkbox" checked={ids.includes(t.id)} onChange={() => klik(t.id)} /> {t.nama}{ids[0] === t.id && ids.length > 1 ? <span className="redup kecil"> · utama</span> : ''}</label>)}
+    </fieldset>
+  )
+}
+const milikOrang = (k, uid, hari) => semuaIlus(k).includes(uid) || k.jadwal.some(j => j.userId === uid && j.tanggal >= hari)
 const selesai = (k) => ['DONE', 'APPROVED'].includes(k.tahap)
 // Urgent otomatis: deadline ≤ 2 hari, atau card diam 3 hari (konsep)
 const urgent = (k, hari) => !selesai(k) && ((k.deadline && (new Date(k.deadline).getTime() - Date.parse(hari + 'T00:00:00Z')) / 86400000 <= 2) || (k.diubah && Date.now() - new Date(k.diubah).getTime() > 3 * 86400000))
@@ -148,7 +159,7 @@ function LihatBesar({ id, tutup }) {
 
 function Kartu({ k, hari, orang, bisaSeret, buka }) {
   const hariIni = k.jadwal.find(j => j.tanggal === hari && (!orang || j.userId === orang))
-  const mulaiNanti = orang && k.illustratorId !== orang ? k.jadwal.filter(j => j.userId === orang && j.tanggal > hari).map(j => j.tanggal).sort()[0] : null
+  const mulaiNanti = orang && !semuaIlus(k).includes(orang) ? k.jadwal.filter(j => j.userId === orang && j.tanggal > hari).map(j => j.tanggal).sort()[0] : null
   const urg = urgent(k, hari)
   const label = k.pelemparNama ?? k.akunNama
   return (
@@ -186,7 +197,7 @@ export default function Workspace({ studioId, mode = 'papan' }) {
   const tabOrang = useMemo(() => {
     if (!d) return []
     if (!d.kelola) return [{ id: d.saya, nama: 'Tugas saya' }]
-    const ada = new Set(d.kartu.flatMap(k => [k.illustratorId, ...k.jadwal.filter(j => j.tanggal >= d.hariIni).map(j => j.userId)]).filter(Boolean))
+    const ada = new Set(d.kartu.flatMap(k => [...semuaIlus(k), ...k.jadwal.filter(j => j.tanggal >= d.hariIni).map(j => j.userId)]).filter(Boolean))
     return d.tim.filter(t => ada.has(t.id)).map(t => ({ id: t.id, nama: `Tugas ${t.nama.split(' ')[0]}` }))
   }, [d])
   if (!d) return <div className={galat ? 'galat' : 'redup'}>{galat || 'Memuat…'}</div>
@@ -196,7 +207,7 @@ export default function Workspace({ studioId, mode = 'papan' }) {
   let kartu = d.kartu
   if (mode === 'tugas') kartu = orangAktif ? kartu.filter(k => milikOrang(k, orangAktif, d.hariIni)) : []
   else {
-    if (filter) kartu = kartu.filter(k => filter === '-' ? !k.illustratorId : milikOrang(k, filter, d.hariIni))
+    if (filter) kartu = kartu.filter(k => filter === '-' ? !semuaIlus(k).length : milikOrang(k, filter, d.hariIni))
     if (jenisOrder === 'ph') kartu = kartu.filter(k => k.pelemparNama); else if (jenisOrder === 'langsung') kartu = kartu.filter(k => !k.pelemparNama)
   }
   const bisaSeret = d.kelola && mode === 'papan'
@@ -283,7 +294,7 @@ function Modal({ judul, tutup, children, lebar }) {
 }
 
 function CardBaru({ studioId, papan, tutup, selesai: beres }) {
-  const [f, setF] = useState({ judul: '', jenis: '', akunNama: papan.akun[0] ?? '', illustratorId: '', deadline: '', tahap: 'TODO', briefDetail: '', cek: '' }), [galat, setGalat] = useState(''), [kirim, setKirim] = useState(false)
+  const [f, setF] = useState({ judul: '', jenis: '', akunNama: papan.akun[0] ?? '', illustratorId: '', illustratorLain: [], deadline: '', tahap: 'TODO', briefDetail: '', cek: '' }), [galat, setGalat] = useState(''), [kirim, setKirim] = useState(false)
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value })
   const simpan = async (e) => {
     e.preventDefault(); setKirim(true); setGalat('')
@@ -299,7 +310,7 @@ function CardBaru({ studioId, papan, tutup, selesai: beres }) {
         <div className="dua">
           <label>Jenis pekerjaan<input value={f.jenis} onChange={set('jenis')} maxLength={80} placeholder="Contoh: Anime Illustration" /></label>
           <label>Akun<select value={f.akunNama} onChange={set('akunNama')}><option value="">—</option>{papan.akun.map(a => <option key={a}>{a}</option>)}</select></label>
-          <label>Illustrator<select value={f.illustratorId} onChange={set('illustratorId')}><option value="">Belum ditentukan</option>{papan.tim.map(t => <option key={t.id} value={t.id}>{t.nama}</option>)}</select></label>
+          <PilihIlus tim={papan.tim} nilai={f} ubah={v => setF({ ...f, ...v })} />
           <label>Deadline<input type="date" value={f.deadline} onChange={set('deadline')} /></label>
           <label>Mulai di tahap<select value={f.tahap} onChange={set('tahap')}>{['TODO', ...TAHAP_KERJA].map(t => <option key={t} value={t}>{NAMA_TAHAP[t]}</option>)}</select></label>
         </div>
@@ -386,7 +397,7 @@ function TombolBriefPdf({ k, jalan, sibuk }) {
   </>
 }
 function BriefDl({ k, papan, jalan }) {
-  const talent = k.briefTalent ? bersihMd(k.briefTalent) : [k.illustrator, ...new Set(k.jadwal.filter(j => j.userId !== k.illustratorId).map(j => j.nama))].filter(Boolean).join(', ') || 'Belum ditentukan'
+  const talent = k.briefTalent ? bersihMd(k.briefTalent) : [k.illustrator, ...new Set(k.jadwal.filter(j => !semuaIlus(k).includes(j.userId)).map(j => j.nama))].filter(Boolean).join(', ') || 'Belum ditentukan'
   return (
     <div className="ws-brief">
       <BriefPdf k={k} jalan={jalan} />
@@ -538,14 +549,14 @@ export function DetailAdmin({ id, papan, kembali, segarkan }) {
 
           <div className="panel">
             <div className="baris" style={{ gap: 6 }}><h3 className="ws-h0" style={{ margin: 0 }}>Brief</h3>{baruSaja(k.briefDiubahPada) && <span className="ws-p merah">Diubah {tglPendek(k.briefDiubahPada)}</span>}
-              {!edit && <button type="button" className="btn kecil" style={{ marginLeft: 'auto' }} onClick={() => setEdit({ judul: k.judul, jenis: k.jenis ?? '', akunNama: k.akunNama ?? '', illustratorId: k.illustratorId ?? '', deadline: k.deadline ? String(k.deadline).slice(0, 10) : '', briefDetail: bersihMd(k.briefDetail ?? ''), briefSize: bersihMd(k.briefSize ?? ''), briefSource: bersihMd(k.briefSource ?? ''), briefTalent: bersihMd(k.briefTalent ?? ''), driveUrl: k.driveUrl ?? '', orderId: k.orderId ?? '', ...(k.pelemparNama ? { hargaPh: k.hargaPh ? k.hargaPh.toLocaleString('id-ID') : '' } : {}) })}>✎ Edit brief</button>}{!edit && <TombolBriefPdf k={k} jalan={jalan} sibuk={sibuk} />}</div>
+              {!edit && <button type="button" className="btn kecil" style={{ marginLeft: 'auto' }} onClick={() => setEdit({ judul: k.judul, jenis: k.jenis ?? '', akunNama: k.akunNama ?? '', illustratorId: k.illustratorId ?? '', illustratorLain: k.illustratorLain ?? [], deadline: k.deadline ? String(k.deadline).slice(0, 10) : '', briefDetail: bersihMd(k.briefDetail ?? ''), briefSize: bersihMd(k.briefSize ?? ''), briefSource: bersihMd(k.briefSource ?? ''), briefTalent: bersihMd(k.briefTalent ?? ''), driveUrl: k.driveUrl ?? '', orderId: k.orderId ?? '', ...(k.pelemparNama ? { hargaPh: k.hargaPh ? k.hargaPh.toLocaleString('id-ID') : '' } : {}) })}>✎ Edit brief</button>}{!edit && <TombolBriefPdf k={k} jalan={jalan} sibuk={sibuk} />}</div>
             {edit ? (
               <form onSubmit={e => { e.preventDefault(); jalan(async () => { await api(`/api/circle/ws/kartu/${id}`, { method: 'PUT', body: edit }); setEdit(null) }) }} style={{ marginTop: 8 }}>
                 <label>Judul<input value={edit.judul} onChange={e => setEdit({ ...edit, judul: e.target.value })} required maxLength={200} /></label>
                 <div className="dua">
                   <label>Jenis pekerjaan<input value={edit.jenis} onChange={e => setEdit({ ...edit, jenis: e.target.value })} maxLength={80} /></label>
                   <label>Akun<select value={edit.akunNama} onChange={e => setEdit({ ...edit, akunNama: e.target.value })}><option value="">—</option>{[...new Set([...papan.akun, edit.akunNama].filter(Boolean))].map(a => <option key={a}>{a}</option>)}</select></label>
-                  <label>Illustrator<select value={edit.illustratorId} onChange={e => setEdit({ ...edit, illustratorId: e.target.value })}><option value="">Belum ditentukan</option>{papan.tim.map(t => <option key={t.id} value={t.id}>{t.nama}</option>)}</select></label>
+                  <PilihIlus tim={papan.tim} nilai={edit} ubah={v => setEdit({ ...edit, ...v })} />
                   <label>Delivery time<input type="date" value={edit.deadline} onChange={e => setEdit({ ...edit, deadline: e.target.value })} /></label>
                   <label>Size artboard<input value={edit.briefSize} onChange={e => setEdit({ ...edit, briefSize: e.target.value })} maxLength={200} /></label>
                   {edit.hargaPh !== undefined && <label>Harga PH (Rp)<input inputMode="numeric" value={edit.hargaPh} onChange={e => { const n = e.target.value.replace(/\D/g, '').slice(0, 10); setEdit({ ...edit, hargaPh: n ? Number(n).toLocaleString('id-ID') : '' }) }} /></label>}
