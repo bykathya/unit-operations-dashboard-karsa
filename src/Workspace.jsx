@@ -10,15 +10,17 @@ export const NAMA_TAHAP = { TODO: 'To Do', SKETCH: 'Sketch', LINEART: 'Line Art'
 const TAHAP_KERJA = ['SKETCH', 'LINEART', 'BASE', 'RENDER']
 const KOLOM = [['TODO'], ['SKETCH'], ['LINEART'], ['BASE'], ['RENDER'], ['TUNGGU', 'tunggu'], ['REVISI', 'revisi'], ['DONE', 'done']]
 const kolomDari = (t) => (t === 'APPROVED' ? 'DONE' : t)
+// Jadwal untuk orang ini pada tanggal itu. Card dengan dua illustrator: jadwal salah satunya berlaku untuk keduanya
+const dijadwal = (k, uid, tgl) => k.jadwal.some(j => j.tanggal === tgl && (j.userId === uid || [k.illustratorId, ...(k.illustratorLain ?? [])].includes(uid) && [k.illustratorId, ...(k.illustratorLain ?? [])].includes(j.userId)))
 const tglWib = (d) => new Date(new Date(d).getTime() + 7 * 3600000).toISOString().slice(0, 10)
 // Tugas illustrator: card dari Timeline orang itu yang sudah di-approve admin masuk "Timeline Done" selama 24 jam
 const timelineDone = (k, uid, hari) => {
   if (!k.approvePada) return false
   const tgl = tglWib(k.approvePada)
-  if (!k.jadwal.some(j => j.userId === uid && j.tanggal === tgl)) return false
-  return tgl === hari || !k.jadwal.some(j => j.userId === uid && j.tanggal === hari)
+  if (!dijadwal(k, uid, tgl)) return false
+  return tgl === hari || !dijadwal(k, uid, hari)
 }
-const timelineAktif = (k, uid, hari) => k.jadwal.some(j => j.userId === uid && j.tanggal === hari) && !timelineDone(k, uid, hari)
+const timelineAktif = (k, uid, hari) => dijadwal(k, uid, hari) && !timelineDone(k, uid, hari)
 const BLN = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des']
 const BLN_PANJANG = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember']
 export const tglPendek = (d) => { if (!d) return '—'; const x = new Date(d); return isNaN(x) ? '—' : `${String(x.getUTCDate()).padStart(2, '0')} ${BLN[x.getUTCMonth()]}` }
@@ -206,7 +208,7 @@ export default function Workspace({ studioId, mode = 'papan' }) {
   const tabOrang = useMemo(() => {
     if (!d) return []
     if (!d.kelola) return [{ id: d.saya, nama: 'Tugas saya' }]
-    const ada = new Set(d.kartu.flatMap(k => k.jadwal.filter(j => j.tanggal === d.hariIni || timelineDone(k, j.userId, d.hariIni)).map(j => j.userId)).filter(Boolean))
+    const ada = new Set(d.tim.map(t => t.id).filter(u => d.kartu.some(k => timelineAktif(k, u, d.hariIni) || timelineDone(k, u, d.hariIni))))
     return d.tim.filter(t => ada.has(t.id)).map(t => ({ id: t.id, nama: `Tugas ${t.nama.split(' ')[0]}` }))
   }, [d])
   if (!d) return <div className={galat ? 'galat' : 'redup'}>{galat || 'Memuat…'}</div>
