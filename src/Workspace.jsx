@@ -144,7 +144,7 @@ function SumberFile({ k, kelola, bolehUnggah, jalan, sibuk }) {
     </div>
   )
 }
-const saringFile = (list) => { const ok = [...list].filter(f => /^image\/(png|jpe?g|webp|gif)$/i.test(f.type) && f.size <= MAKS_MB * 1024 * 1024); return { ok, ditolak: list.length - ok.length } }
+const saringFile = (list) => { const ok = [...list].filter(f => /^image\/(png|jpe?g|webp|gif)$/i.test(f.type) && f.size > 0 && f.size <= MAKS_MB * 1024 * 1024); return { ok, ditolak: list.length - ok.length } }
 function ZonaUnggah({ label, onPilih, sibuk }) {
   const ref = useRef(null)
   return (
@@ -350,7 +350,7 @@ function useKartu(id, segarkan) {
   useEffect(() => { muat() }, [muat])
   const jalan = async (fn) => { setSibuk(true); setGalat(''); try { const r = await fn(); await muat(); segarkan?.(); return r ?? true } catch (er) { setGalat(er.message); return null } finally { setSibuk(false) } }
   const aksi = (nama, ekstra = {}) => jalan(() => api(`/api/circle/ws/kartu/${id}/aksi`, { method: 'POST', body: { aksi: nama, ...ekstra } }))
-  const unggah = (files, data) => { const { ok, ditolak } = saringFile(files); if (ditolak) setGalat(`${ditolak} file dilewati (bukan gambar atau lebih dari ${MAKS_MB} MB)`); if (!ok.length) return Promise.resolve(null); return jalan(() => unggahGambar(id, ok, data)) }
+  const unggah = (files, data) => { const { ok, ditolak } = saringFile(files); if (ditolak) setGalat(`${ditolak} file dilewati (bukan gambar, file kosong, atau lebih dari ${MAKS_MB} MB). Kalau file dari iCloud, simpan dulu ke iPad lalu pilih ulang`); if (!ok.length) return Promise.resolve(null); return jalan(() => unggahGambar(id, ok, data)) }
   return { k, galat, setGalat, sibuk, jalan, aksi, unggah, muat }
 }
 const infoCard = (k) => {
@@ -721,7 +721,20 @@ export function DetailIlus({ id, papan, tutup, segarkan }) {
               <p className="redup kecil">Card masuk Archive 24 jam setelah Done.</p>
             </>
           ) : k.tahap === 'TUNGGU' ? (
-            <div className="ws-kotak kuning"><b>Hasil {NAMA_TAHAP[k.tahapKerja]} sudah dikirim.</b> Menunggu dicek admin. Kalau perlu revisi, notes-nya muncul di sini.</div>
+            <>
+              <div className="ws-kotak kuning"><b>Hasil {NAMA_TAHAP[k.tahapKerja]} sudah dikirim.</b> Menunggu dicek admin. Kalau perlu revisi, notes-nya muncul di sini.</div>
+              {kerja && (() => {
+                // 24 Des 2026: illustrator boleh menambah atau mengganti gambar hasil selama menunggu approval
+                const hasilTunggu = k.lampiranDaftar.filter(l => l.jenis === 'HASIL' && l.tahap === k.tahapKerja && !l.revisiId)
+                return (
+                  <>
+                    <ZonaUnggah label={`Tambah atau ganti gambar hasil ${NAMA_TAHAP[k.tahapKerja] ?? ''}`} sibuk={sibuk} onPilih={f => unggah(f, { jenis: 'HASIL', tahap: k.tahapKerja })} />
+                    {hasilTunggu.length > 0 && <div className="ws-pratinjau">{hasilTunggu.map(l => <figure key={l.id}><Gambar id={l.id} onClick={() => setBesar(l.id)} alt={l.nama} /><button type="button" className="ws-hapus" aria-label={`Hapus ${l.nama}`} disabled={sibuk} onClick={() => jalan(() => api(`/api/circle/ws/lampiran/${l.id}`, { method: 'DELETE' }))}>×</button></figure>)}</div>}
+                    <p className="redup kecil" style={{ margin: 0 }}>Gambar baru langsung terlihat oleh admin. Hapus gambar lama dengan tombol ×.</p>
+                  </>
+                )
+              })()}
+            </>
           ) : k.tahap === 'DONE' ? <div className="ws-kotak hijau"><b>Card selesai.</b></div> : (
             <>
               <h4 className="ws-h">{info.kunciCek ? 'Checklist revisi' : 'Checklist'}</h4>
