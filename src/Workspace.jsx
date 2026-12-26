@@ -1,3 +1,4 @@
+import { cetakInvoice, Penerbit } from './Tagihan'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { formatRp } from './format'
 import { api, ambilToken } from './api'
@@ -213,7 +214,7 @@ export default function Workspace({ studioId, mode = 'papan' }) {
   }, [d])
   if (!d) return <div className={galat ? 'galat' : 'redup'}>{galat || 'Memuat…'}</div>
   // Admin membuka card dari Workspace → halaman Detail card (konsep)
-  if (buka && d.kelola && mode === 'papan') return <DetailAdmin id={buka} papan={d} kembali={() => { setBuka(null); muat() }} segarkan={muat} />
+  if (buka && d.kelola && mode === 'papan') return <DetailAdmin id={buka} papan={d} studioId={studioId} kembali={() => { setBuka(null); muat() }} segarkan={muat} />
   const orangAktif = mode === 'tugas' ? (orang && tabOrang.some(t => t.id === orang) ? orang : tabOrang[0]?.id) : null
   let kartu = d.kartu
   // 24 Des 2026: Tugas illustrator hanya berisi card dari Timeline hari ini untuk orang itu; semua card ada di Workspace
@@ -530,7 +531,7 @@ function NotesTambahan({ k, kelola, sibuk, jalan }) {
 }
 
 // ── Halaman Detail card (admin) ───────────────────────────────────────────────────────────────────────────────────────
-export function DetailAdmin({ id, papan, kembali, segarkan }) {
+export function DetailAdmin({ id, papan, studioId, kembali, segarkan }) {
   const { k, galat, setGalat, sibuk, jalan, aksi, unggah } = useKartu(id, segarkan)
   const [edit, setEdit] = useState(null), [rev, setRev] = useState(null), [cekBaru, setCekBaru] = useState(''), [jadwal, setJadwal] = useState(null), [besar, setBesar] = useState(null), [semuaLampir, setSemuaLampir] = useState(false)
   if (!k) return <div className="ws"><button type="button" className="btn kecil" onClick={kembali}>← Kembali ke Workspace</button><div className={galat ? 'galat' : 'redup'} style={{ marginTop: 10 }}>{galat || 'Memuat…'}</div></div>
@@ -649,6 +650,8 @@ export function DetailAdmin({ id, papan, kembali, segarkan }) {
             <p style={{ margin: '0 0 4px' }}>{k.driveUrl ? <a href={k.driveUrl} target="_blank" rel="noopener noreferrer">📁 Buka folder Drive card ini</a> : <span className="redup">📁 Link folder Drive belum diisi (isi lewat Edit brief).</span>}</p>
             <SumberFile k={k} kelola bolehUnggah jalan={jalan} sibuk={sibuk} />
           </div>
+
+          {k.pelemparNama && k.tahap === 'DONE' && <InvoicePh k={k} studioId={studioId} />}
 
           <div className="panel">
             <h3 className="ws-h0">Aksi admin</h3>
@@ -894,5 +897,29 @@ function ImporTrello({ studioId, papan, tutup }) {
         {daftar && !jalan && <button type="button" className="btn utama" onClick={mulai} disabled={!aktif.length && !(ikutArsip && arsip.length)}>Mulai pindahkan</button>}
       </div>
     </Modal>
+  )
+}
+
+// Invoice order PH (26 Des 2026): card PH yang sudah Done → invoice siap cetak/PDF. Hanya Koordinator ke atas (dicek server).
+function InvoicePh({ k, studioId }) {
+  const [sibuk, setSibuk] = useState(false), [galat, setGalat] = useState(''), [ket, setKet] = useState(''), [atur, setAtur] = useState(false)
+  const buat = async () => {
+    setSibuk(true); setGalat(''); setKet('')
+    const w = window.open('', '_blank')
+    try { const t = await api(`/api/circle/tagihan/dari-kartu/${k.id}`, { method: 'POST' }); setKet(`${t.baru ? 'Invoice dibuat' : 'Invoice sudah ada'}: ${t.nomor}`); cetakInvoice(t, w) } catch (e) { w?.close(); setGalat(e.message) } finally { setSibuk(false) }
+  }
+  return (
+    <div className="panel">
+      <h3 className="ws-h0">Invoice PH</h3>
+      <p className="redup kecil" style={{ marginTop: 0 }}>Order PH dari {k.pelemparNama} sudah Done. Klik untuk membuat invoice, lalu simpan sebagai PDF dari jendela cetak.</p>
+      {!k.orderId && <p className="redup kecil">Masukkan card ini ke Daily Sheet dulu supaya harganya tercatat.</p>}
+      <div className="baris" style={{ gap: 8 }}>
+        <button type="button" className="btn utama" disabled={sibuk || !k.orderId} onClick={buat}>{sibuk ? 'Menyiapkan…' : '🧾 Buat invoice'}</button>
+        {studioId && <button type="button" className="btn" onClick={() => setAtur(v => !v)}>Nama & rekening di invoice</button>}
+      </div>
+      {ket && <p className="kecil" style={{ marginBottom: 0 }}>{ket}</p>}
+      {galat && <div className="galat" style={{ marginTop: 8 }}>{galat}</div>}
+      {atur && studioId && <div style={{ marginTop: 10 }}><Penerbit studioId={studioId} onTutup={() => setAtur(false)} /></div>}
+    </div>
   )
 }
