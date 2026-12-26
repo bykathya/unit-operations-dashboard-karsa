@@ -1,4 +1,3 @@
-import { cetakInvoice, Penerbit } from './Tagihan'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { formatRp } from './format'
 import { api, ambilToken } from './api'
@@ -651,8 +650,6 @@ export function DetailAdmin({ id, papan, studioId, kembali, segarkan }) {
             <SumberFile k={k} kelola bolehUnggah jalan={jalan} sibuk={sibuk} />
           </div>
 
-          {k.pelemparNama && k.tahap === 'DONE' && <InvoicePh k={k} studioId={studioId} />}
-
           <div className="panel">
             <h3 className="ws-h0">Aksi admin</h3>
             <div className="ws-aksi" style={{ marginTop: 0 }}>
@@ -738,7 +735,7 @@ export function DetailIlus({ id, papan, tutup, segarkan, studioId }) {
                 )
               })()}
             </>
-          ) : k.tahap === 'DONE' ? <><div className="ws-kotak hijau"><b>Card selesai.</b></div>{papan.kelola && k.pelemparNama && studioId && <InvoicePh k={k} studioId={studioId} />}</> : (
+          ) : k.tahap === 'DONE' ? <><div className="ws-kotak hijau"><b>Card selesai.</b></div></> : (
             <>
               <h4 className="ws-h">{info.kunciCek ? 'Checklist revisi' : 'Checklist'}</h4>
               {info.cekAktif.length ? <DaftarCek daftar={info.cekAktif} bisa={kerja && k.tahap !== 'TODO'} sibuk={sibuk} jalan={jalan} /> : <p className="redup kecil">Belum ada poin checklist.</p>}
@@ -900,26 +897,3 @@ function ImporTrello({ studioId, papan, tutup }) {
   )
 }
 
-// Invoice order PH (26 Des 2026): card PH yang sudah Done → invoice siap cetak/PDF. Koordinator, Secondline, dan admin unit (dicek server).
-function InvoicePh({ k, studioId }) {
-  const [sibuk, setSibuk] = useState(false), [galat, setGalat] = useState(''), [ket, setKet] = useState(''), [atur, setAtur] = useState(false)
-  const buat = async () => {
-    setSibuk(true); setGalat(''); setKet('')
-    const w = window.open('', '_blank')
-    try { const t = await api(`/api/circle/tagihan/dari-kartu/${k.id}`, { method: 'POST' }); setKet(`${t.baru ? 'Invoice dibuat' : 'Invoice sudah ada'}: ${t.nomor}`); cetakInvoice(t, w) } catch (e) { w?.close(); setGalat(e.message) } finally { setSibuk(false) }
-  }
-  return (
-    <div className="panel">
-      <h3 className="ws-h0">Invoice PH</h3>
-      <p className="redup kecil" style={{ marginTop: 0 }}>Order PH dari {k.pelemparNama} sudah Done. Klik untuk membuat invoice, lalu simpan sebagai PDF dari jendela cetak.</p>
-      {!k.orderId && <p className="redup kecil">Masukkan card ini ke Daily Sheet dulu supaya harganya tercatat.</p>}
-      <div className="baris" style={{ gap: 8 }}>
-        <button type="button" className="btn utama" disabled={sibuk || !k.orderId} onClick={buat}>{sibuk ? 'Menyiapkan…' : '🧾 Buat invoice'}</button>
-        {studioId && <button type="button" className="btn" onClick={() => setAtur(v => !v)}>Nama & rekening di invoice</button>}
-      </div>
-      {ket && <p className="kecil" style={{ marginBottom: 0 }}>{ket}</p>}
-      {galat && <div className="galat" style={{ marginTop: 8 }}>{galat}</div>}
-      {atur && studioId && <div style={{ marginTop: 10 }}><Penerbit studioId={studioId} onTutup={() => setAtur(false)} /></div>}
-    </div>
-  )
-}
