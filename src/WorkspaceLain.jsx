@@ -198,7 +198,7 @@ export function Arsip({ studioId }) {
         </div>
       )}
       {d.total > d.per && <div className="baris" style={{ marginTop: 12 }}><button type="button" className="btn kecil" disabled={halaman <= 1} onClick={() => setHalaman(halaman - 1)}>← Sebelumnya</button><span className="redup kecil">Halaman {halaman} dari {Math.ceil(d.total / d.per)}</span><button type="button" className="btn kecil" disabled={halaman * d.per >= d.total} onClick={() => setHalaman(halaman + 1)}>Berikutnya →</button></div>}
-      {buka && papan && <DetailIlus id={buka} papan={papan} tutup={() => setBuka(null)} />}
+      {buka && papan && <DetailIlus id={buka} papan={papan} studioId={studioId} tutup={() => setBuka(null)} />}
     </div>
   )
 }

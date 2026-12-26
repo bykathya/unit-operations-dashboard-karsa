@@ -685,7 +685,7 @@ export function DetailAdmin({ id, papan, studioId, kembali, segarkan }) {
 }
 
 // ── Jendela card ala Trello (illustrator, dan semua card di Tugas illustrator) ─────────────────────────────────────────
-export function DetailIlus({ id, papan, tutup, segarkan }) {
+export function DetailIlus({ id, papan, tutup, segarkan, studioId }) {
   const { k, galat, setGalat, sibuk, jalan, aksi, unggah } = useKartu(id, segarkan)
   const [drive, setDrive] = useState(''), [besar, setBesar] = useState(null)
   if (!k) return <Modal judul="Card" tutup={tutup} lebar><div className={galat ? 'galat' : 'redup'}>{galat || 'Memuat…'}</div></Modal>
@@ -738,7 +738,7 @@ export function DetailIlus({ id, papan, tutup, segarkan }) {
                 )
               })()}
             </>
-          ) : k.tahap === 'DONE' ? <div className="ws-kotak hijau"><b>Card selesai.</b></div> : (
+          ) : k.tahap === 'DONE' ? <><div className="ws-kotak hijau"><b>Card selesai.</b></div>{papan.kelola && k.pelemparNama && studioId && <InvoicePh k={k} studioId={studioId} />}</> : (
             <>
               <h4 className="ws-h">{info.kunciCek ? 'Checklist revisi' : 'Checklist'}</h4>
               {info.cekAktif.length ? <DaftarCek daftar={info.cekAktif} bisa={kerja && k.tahap !== 'TODO'} sibuk={sibuk} jalan={jalan} /> : <p className="redup kecil">Belum ada poin checklist.</p>}
