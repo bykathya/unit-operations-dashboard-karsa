@@ -606,8 +606,45 @@ function KartuFreelance({ k, dasar, segarkan, lihat }) {
           {!hasilIni.length && <p className="redup kecil" style={{ margin: '4px 0 0' }}>Unggah minimal 1 gambar dulu sebelum kirim.</p>}
         </>
       )}
+      {k.tahap !== 'TODO' && <SumberFreelance k={k} dasar={dasar} segarkan={segarkan} />}
       {k.tahap === 'TUNGGU' && <p className="redup kecil">Menunggu dicek admin. Kalau perlu revisi, catatannya muncul di sini.</p>}
       {(k.tahap === 'APPROVED' || k.tahap === 'DONE') && <p className="kecil" style={{ color: 'var(--green, inherit)' }}>Selesai. Terima kasih!</p>}
+      {ket && <p className="kecil" style={{ margin: '6px 0 0' }}>{ket}</p>}
+      {galat && <div className="galat" style={{ marginTop: 6 }}>{galat}</div>}
+    </div>
+  )
+}
+
+// Source file dari freelance (26 Des 2026): link Drive atau file (PSD, CLIP, ZIP, dll.) maksimal 500 MB
+const EKST_SUMBER_FL = '.psd,.psb,.clip,.csp,.sai,.sai2,.kra,.procreate,.ai,.tif,.tiff,.zip,.rar,.7z'
+function SumberFreelance({ k, dasar, segarkan }) {
+  const [url, setUrl] = useState(''), [persen, setPersen] = useState(null), [galat, setGalat] = useState(''), [ket, setKet] = useState('')
+  const kirimLink = async () => {
+    setGalat(''); setKet('')
+    try { const r = await fetch(`${dasar}/kartu/${k.id}/aksi`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ aksi: 'drive', url }) }); const j = await r.json(); if (!j.success) throw new Error(j.message); setUrl(''); setKet('Link terkirim'); segarkan() } catch (e) { setGalat(e.message || 'Gagal') }
+  }
+  const unggah = (f) => {
+    if (!f) return
+    setGalat(''); setKet('')
+    if (!f.size) return setGalat('File kosong. Kalau dari iCloud, simpan dulu ke perangkat lalu pilih ulang.')
+    if (f.size > 500 * 1024 * 1024) return setGalat('File terlalu besar. Maksimal 500 MB.')
+    const fd = new FormData(); fd.append('berkas', f)
+    const x = new XMLHttpRequest()
+    x.open('POST', `${dasar}/kartu/${k.id}/sumber`)
+    x.upload.onprogress = e => { if (e.lengthComputable) setPersen(Math.round(e.loaded / e.total * 100)) }
+    x.onload = () => { setPersen(null); let j = null; try { j = JSON.parse(x.responseText) } catch { /* bukan JSON */ } if (j?.success) { setKet(`${f.name} terunggah`); segarkan() } else setGalat(j?.message || 'Gagal mengunggah') }
+    x.onerror = () => { setPersen(null); setGalat('Koneksi terputus. Coba lagi.') }
+    setPersen(0); x.send(fd)
+  }
+  return (
+    <div className="ws-kotak" style={{ marginTop: 10 }}>
+      <b className="kecil">Source file (PSD, CLIP, ZIP, dll.)</b>
+      {k.sumberFile?.length > 0 && <ul className="kecil" style={{ margin: '4px 0', paddingLeft: 18 }}>{k.sumberFile.map(s => <li key={s.id}>{s.url ? <a href={s.url} target="_blank" rel="noreferrer">{s.url}</a> : s.nama}</li>)}</ul>}
+      <div className="baris" style={{ gap: 8, marginTop: 6, flexWrap: 'wrap' }}>
+        <input value={url} onChange={e => setUrl(e.target.value)} placeholder="Tempel link Google Drive" style={{ flex: 1, minWidth: 180 }} aria-label="Link source file" />
+        <button type="button" className="btn kecil" disabled={!url.trim()} onClick={kirimLink}>Kirim link</button>
+      </div>
+      <label className="btn kecil" style={{ display: 'inline-block', marginTop: 8, cursor: persen != null ? 'default' : 'pointer' }}>{persen != null ? `Mengunggah… ${persen}%` : '⬆ Unggah file (maks. 500 MB)'}<input type="file" accept={EKST_SUMBER_FL} hidden disabled={persen != null} onChange={e => { unggah(e.target.files?.[0]); e.target.value = '' }} /></label>
       {ket && <p className="kecil" style={{ margin: '6px 0 0' }}>{ket}</p>}
       {galat && <div className="galat" style={{ marginTop: 6 }}>{galat}</div>}
     </div>

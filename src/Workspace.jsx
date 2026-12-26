@@ -114,7 +114,7 @@ export async function unggahPotong(file, mulai, onProgres) {
 function SumberFile({ k, kelola, bolehUnggah, jalan, sibuk }) {
   const ref = useRef(null)
   const [persen, setPersen] = useState(null), [galat, setGalat] = useState('')
-  const daftar = k.lampiranDaftar.filter(l => l.jenis === 'SUMBER' && l.adaBerkas)
+  const daftar = k.lampiranDaftar.filter(l => l.jenis === 'SUMBER' && (l.adaBerkas || l.url))
   const pilih = async (f) => {
     if (!f) return
     setGalat('')
@@ -130,7 +130,7 @@ function SumberFile({ k, kelola, bolehUnggah, jalan, sibuk }) {
         <div key={l.id} className="ws-lampir-baris">
           <span className="ws-lampir-nama" title={l.nama}>📦 {l.nama}</span>
           <span className="redup kecil">{l.ukuran ? ukuranTeks(l.ukuran) : ''}{l.olehNama ? ` · ${l.olehNama}` : ''}</span>
-          <button type="button" className="btn kecil" onClick={() => unduh(l)}>Unduh</button>
+          {l.adaBerkas ? <button type="button" className="btn kecil" onClick={() => unduh(l)}>Unduh</button> : <a className="btn kecil" href={l.url} target="_blank" rel="noreferrer">Buka link ↗</a>}
           {kelola && <button type="button" className="ws-ikon-btn" disabled={sibuk} aria-label={`Hapus ${l.nama}`} onClick={() => { if (window.confirm(`Hapus ${l.nama}?`)) jalan(() => api(`/api/circle/ws/lampiran/${l.id}`, { method: 'DELETE' })) }}>×</button>}
         </div>
       )) : <p className="redup kecil" style={{ margin: '2px 0' }}>Belum ada source file.</p>}
@@ -599,6 +599,8 @@ export function DetailAdmin({ id, papan, studioId, kembali, segarkan }) {
             <div className="ws-garis"><b>Notes tambahan</b><NotesTambahan k={k} kelola sibuk={sibuk} jalan={jalan} /></div>
           </div>
 
+          <PilihFreelance k={k} studioId={studioId} jalan={jalan} sibuk={sibuk} />
+
           <div className="panel">
             <div className="baris" style={{ gap: 6 }}><h3 className="ws-h0" style={{ margin: 0 }}>Dikerjakan oleh (per hari)</h3>{!jadwal && <button type="button" className="btn kecil" style={{ marginLeft: 'auto' }} onClick={() => setJadwal([...k.jadwal.map(j => ({ tanggal: j.tanggal, userId: j.userId, target: j.target ?? '' })), { tanggal: papan.hariIni, userId: k.illustratorId ?? '', target: '' }])}>+ Tambah hari</button>}</div>
             <p className="redup kecil">Admin pilih siapa yang mengerjakan card ini tiap hari. Card otomatis muncul di Tugas orang itu pada hari tersebut.</p>
@@ -936,5 +938,44 @@ function FreelanceAtas({ studioId, pilih, setPilih, jumlah }) {
         </div>
       )}
     </>
+  )
+}
+
+// FREELANCE DI CARD (26 Des 2026): pilih freelance dari database + fee. Card tetap di Workspace (label Freelance) dan muncul di tab Freelance.
+// Bila card punya order Daily Sheet, freelance & fee ikut dicatat di tim order (Bayar freelance).
+function PilihFreelance({ k, studioId, jalan, sibuk }) {
+  const [db, setDb] = useState(null), [buka, setBuka] = useState(false), [cari, setCari] = useState(''), [pilih, setPilih] = useState(k.freelanceId ?? ''), [fee, setFee] = useState(k.freelanceFee ? Number(k.freelanceFee).toLocaleString('id-ID') : ''), [galat, setGalat] = useState('')
+  useEffect(() => { if (buka && !db && studioId) api(`/api/circle/ws/freelance/db?studioId=${studioId}`).then(setDb).catch(e => setGalat(e.message)) }, [buka, db, studioId])
+  const nama = k.freelance?.find(f => f.id === k.freelanceId)?.nama ?? db?.find(f => f.id === k.freelanceId)?.nama
+  const simpan = (talentId) => { setGalat(''); jalan(async () => { await api(`/api/circle/ws/kartu/${k.id}/freelance`, { method: 'PUT', body: { talentId, fee: talentId ? fee : null } }); setBuka(false) }) }
+  const tampil = (db ?? []).filter(f => f.nama.toLowerCase().includes(cari.trim().toLowerCase()))
+  return (
+    <div className="panel">
+      <div className="baris" style={{ justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+        <h3 className="ws-h0" style={{ margin: 0 }}>Dikerjakan freelance</h3>
+        {!buka && <button type="button" className="btn kecil" onClick={() => setBuka(true)}>{k.freelanceId ? 'Ubah' : '+ Pilih freelance'}</button>}
+      </div>
+      {!buka && (k.freelanceId
+        ? <p className="kecil" style={{ margin: '6px 0 0' }}><span className="ws-p ungu">Freelance · {nama ?? '…'}</span>{k.freelanceFee ? <span className="redup"> · fee {formatRp(k.freelanceFee)}</span> : null}</p>
+        : <p className="redup kecil" style={{ margin: '6px 0 0' }}>Kalau card ini dikerjakan freelance, pilih namanya. Card akan muncul di tab Freelance dan freelance bisa update lewat link pribadinya.</p>)}
+      {buka && (
+        <div style={{ marginTop: 8 }}>
+          <input value={cari} onChange={e => setCari(e.target.value)} placeholder="Cari di database freelance…" aria-label="Cari freelance" style={{ width: '100%' }} />
+          <div className="ws-kotak" style={{ maxHeight: 180, overflow: 'auto', marginTop: 6, padding: 4 }} role="listbox" aria-label="Database freelance">
+            {!db ? <p className="redup kecil" style={{ margin: 6 }}>Memuat…</p> : !tampil.length ? <p className="redup kecil" style={{ margin: 6 }}>Tidak ada. Tambahkan dulu di menu Freelancer.</p> : tampil.map(f => (
+              <button key={f.id} type="button" role="option" aria-selected={pilih === f.id} className={`btn kecil${pilih === f.id ? ' utama' : ''}`} style={{ display: 'block', width: '100%', textAlign: 'left', margin: '2px 0' }} onClick={() => setPilih(f.id)}>{f.nama}{f.skill ? <span className="redup"> · {f.skill}</span> : null}</button>
+            ))}
+          </div>
+          <label style={{ marginTop: 8 }}>Fee freelance (Rp)<input inputMode="numeric" value={fee} onChange={e => { const n = Number(e.target.value.replace(/\D/g, '')) || 0; setFee(n ? n.toLocaleString('id-ID') : '') }} placeholder="Boleh dikosongkan" /></label>
+          {k.orderId && <p className="redup kecil" style={{ margin: '4px 0 0' }}>Nama dan fee ikut dicatat di tim order Daily Sheet (muncul di Bayar freelance).</p>}
+          {galat && <div className="galat" style={{ marginTop: 6 }}>{galat}</div>}
+          <div className="baris" style={{ gap: 8, marginTop: 8, flexWrap: 'wrap' }}>
+            <button type="button" className="btn utama kecil" disabled={sibuk || !pilih} onClick={() => simpan(pilih)}>Simpan</button>
+            {k.freelanceId && <button type="button" className="btn kecil" disabled={sibuk} onClick={() => { if (window.confirm('Lepas freelance dari card ini?')) simpan(null) }}>Lepas freelance</button>}
+            <button type="button" className="btn kecil" onClick={() => setBuka(false)}>Batal</button>
+          </div>
+        </div>
+      )}
+    </div>
   )
 }
