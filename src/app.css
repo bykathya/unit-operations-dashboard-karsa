@@ -562,6 +562,10 @@ input:focus, select:focus, textarea:focus { border-color: var(--line); outline: 
 .ws-saring { margin-left: auto; display: inline-flex; gap: 6px; flex-wrap: wrap; align-items: center; }
 .ws-kartu.urgent { border-color: var(--red); box-shadow: 0 0 0 2px var(--red-subtle); }
 .ws-p.biru { background: color-mix(in srgb, var(--cyan) 22%, transparent); color: var(--text); }
+.ws-p.ungu { background: var(--pink-subtle); color: var(--text); }
+.fl-kartu { margin-bottom: 12px; }
+.fl-gambar { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0; }
+.fl-gambar img { width: 72px; height: 72px; object-fit: cover; border-radius: 8px; border: 1px solid var(--border); cursor: zoom-in; }
 .ws-label { color: #111; }
 .ws-gambar { display: block; padding: 0; border: 0; background: var(--hover-strong); overflow: hidden; cursor: pointer; }
 span.ws-gambar { cursor: default; }
