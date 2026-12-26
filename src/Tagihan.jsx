@@ -14,10 +14,11 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<'
 
 // INVOICE siap cetak (9 Nov 2026, permintaan tim Langit): nama studio/PH + rekening penerima dari "Penerbit invoice" (diisi koordinator).
 // Dibuka di jendela baru lalu dialog cetak/PDF browser. Tanpa unggahan berkas.
-export function cetakInvoice(t) {
+// jendela: jendela kosong yang sudah dibuka saat klik (Safari/iPad memblokir pop-up yang dibuka setelah menunggu server)
+export function cetakInvoice(t, jendela = null) {
   const p = t.penerbit ?? {}
   // Rekening penerima kosong → ingatkan sebelum mencetak (laporan tim 10 Nov 2026: invoice tercetak tanpa nomor rekening)
-  if (!p.rekening && !window.confirm('Rekening penerima BELUM diisi, jadi invoice tidak memuat nomor rekening.\n\nIsi dulu lewat tombol "Penerbit invoice" di bagian atas halaman Tagihan (Koordinator unit). Tetap cetak sekarang?')) return
+  if (!p.rekening && !window.confirm('Rekening penerima BELUM diisi, jadi invoice tidak memuat nomor rekening.\n\nIsi dulu lewat tombol "Nama & rekening di invoice" di card PH, atau "Penerbit invoice" di halaman Tagihan (Koordinator unit). Tetap cetak sekarang?')) { jendela?.close(); return }
   const tanggal = new Date(t.ditagihPada ?? Date.now()).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })
   const baris = t.item.map((i, n) => `<tr><td>${n + 1}</td><td>${esc(i.judul)}</td><td class="k">${esc(rp(i.jumlah))}</td></tr>`).join('')
   const html = `<!doctype html><html lang="id"><head><meta charset="utf-8"><title>${esc(t.nomor)}</title><style>
@@ -35,13 +36,13 @@ export function cetakInvoice(t) {
     ${p.rekening ? `<div class="kotak"><b>Pembayaran ke</b>\n${esc(p.rekening)}</div>` : ''}
     ${p.catatanKaki ? `<p class="redup" style="margin-top:22px;white-space:pre-wrap">${esc(p.catatanKaki)}</p>` : ''}
     <script>window.onload=()=>window.print()</script></body></html>`
-  const w = window.open('', '_blank')
+  const w = jendela ?? window.open('', '_blank')
   if (!w) { alert('Jendela cetak diblokir browser — izinkan pop-up untuk alamat ini.'); return }
   w.document.open(); w.document.write(html); w.document.close()
 }
 
 // Penerbit invoice per unit: nama, rekening penerima, catatan kaki — diisi Koordinator unit (rekening Ekosistem tidak dipakai)
-function Penerbit({ studioId, onTutup }) {
+export function Penerbit({ studioId, onTutup }) {
   const [f, setF] = useState(null), [galat, setGalat] = useState(''), [ok, setOk] = useState('')
   useEffect(() => { api(`/api/circle/tagihan/penerbit?studioId=${studioId}`).then(setF).catch(e => setGalat(e.message)) }, [studioId])
   if (!f) return <div className="panel">{galat ? <div className="galat">{galat}</div> : <span className="redup">Memuat…</span>}</div>
