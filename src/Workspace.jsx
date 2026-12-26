@@ -63,15 +63,18 @@ export const bersihMd = (t) => String(t ?? '').replace(/\*\*/g, '').replace(/^\s
 
 // ── Gambar dari folder privat: diambil dengan token login, disimpan sementara di memori ─────────────────────────────
 const cacheGambar = new Map()
+// 26 Des 2026: hasil freelance bisa video MP4 → ditampilkan dengan pemutar video
+const jenisBerkas = new Map()
+export const adalahVideo = (id) => String(jenisBerkas.get(id) ?? '').startsWith('video/')
 export function urlGambar(id) {
   if (!cacheGambar.has(id)) cacheGambar.set(id, fetch(`/api/circle/ws/lampiran/${id}/berkas`, { headers: { Authorization: `Bearer ${ambilToken()}` }, credentials: 'include' })
-    .then(r => (r.ok ? r.blob() : Promise.reject(new Error('Gambar tidak bisa dibuka')))).then(b => URL.createObjectURL(b)).catch(e => { cacheGambar.delete(id); throw e }))
+    .then(r => (r.ok ? r.blob() : Promise.reject(new Error('Gambar tidak bisa dibuka')))).then(b => { jenisBerkas.set(id, b.type); return URL.createObjectURL(b) }).catch(e => { cacheGambar.delete(id); throw e }))
   return cacheGambar.get(id)
 }
 export function Gambar({ id, alt = '', className, style, onClick }) {
   const [src, setSrc] = useState(null)
   useEffect(() => { let hidup = true; if (id) urlGambar(id).then(u => hidup && setSrc(u)).catch(() => {}); return () => { hidup = false } }, [id])
-  const isi = src ? <img src={src} alt={alt} loading="lazy" /> : <span className="ws-gambar-kosong" aria-hidden="true" />
+  const isi = src ? (adalahVideo(id) ? <video src={src} muted playsInline preload="metadata" aria-label={alt || 'Video'} /> : <img src={src} alt={alt} loading="lazy" />) : <span className="ws-gambar-kosong" aria-hidden="true" />
   return onClick ? <button type="button" className={'ws-gambar ' + (className ?? '')} style={style} onClick={onClick} aria-label={alt || 'Buka gambar'}>{isi}</button> : <span className={'ws-gambar ' + (className ?? '')} style={style}>{isi}</span>
 }
 async function unggahGambar(kartuId, files, data) {
@@ -178,7 +181,7 @@ function LihatBesar({ id, tutup }) {
   const [src, setSrc] = useState(null)
   useEffect(() => { urlGambar(id).then(setSrc).catch(() => {}) }, [id])
   useEffect(() => { const f = (e) => { if (e.key === 'Escape') tutup() }; window.addEventListener('keydown', f); return () => window.removeEventListener('keydown', f) }, [tutup])
-  return <div className="modal-latar ws-besar" onMouseDown={e => { if (e.target === e.currentTarget) tutup() }}><button type="button" className="ws-tutup" onClick={tutup} aria-label="Tutup">×</button>{src && <img src={src} alt="Gambar card" />}</div>
+  return <div className="modal-latar ws-besar" onMouseDown={e => { if (e.target === e.currentTarget) tutup() }}><button type="button" className="ws-tutup" onClick={tutup} aria-label="Tutup">×</button>{src && (adalahVideo(id) ? <video src={src} controls autoPlay playsInline style={{ maxWidth: '92vw', maxHeight: '88vh', borderRadius: 12 }} /> : <img src={src} alt="Gambar card" />)}</div>
 }
 
 function Kartu({ k, hari, orang, bisaSeret, buka }) {
