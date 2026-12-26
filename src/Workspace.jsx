@@ -900,7 +900,7 @@ function ImporTrello({ studioId, papan, tutup }) {
   )
 }
 
-// Invoice order PH (26 Des 2026): card PH yang sudah Done → invoice siap cetak/PDF. Hanya Koordinator ke atas (dicek server).
+// Invoice order PH (26 Des 2026): card PH yang sudah Done → invoice siap cetak/PDF. Koordinator, Secondline, dan admin unit (dicek server).
 function InvoicePh({ k, studioId }) {
   const [sibuk, setSibuk] = useState(false), [galat, setGalat] = useState(''), [ket, setKet] = useState(''), [atur, setAtur] = useState(false)
   const buat = async () => {
