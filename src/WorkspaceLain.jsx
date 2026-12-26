@@ -444,7 +444,7 @@ export function PanduanWs({ studioId }) {
 
 // INVOICE PH PER STUDIO (26 Des 2026): satu invoice untuk semua order PH yang sudah Done dan belum ditagih, per studio pelempar.
 function InvoicePhStudio({ studioId }) {
-  const [d, setD] = useState(null), [galat, setGalat] = useState(''), [ket, setKet] = useState(''), [pilih, setPilih] = useState({}), [sibuk, setSibuk] = useState(''), [atur, setAtur] = useState(false)
+  const [d, setD] = useState(null), [galat, setGalat] = useState(''), [ket, setKet] = useState(''), [pilih, setPilih] = useState({}), [sibuk, setSibuk] = useState(''), [atur, setAtur] = useState(false), [manual, setManual] = useState(false)
   const muat = useCallback(() => api(`/api/circle/tagihan/ph?studioId=${studioId}`).then(x => { setD(x); setPilih(Object.fromEntries(x.grup.map(g => [g.pelempar, new Set(g.order.filter(o => o.tahap === 'DONE').map(o => o.id))]))) }).catch(e => setGalat(e.message)), [studioId])
   useEffect(() => { muat() }, [muat])
   const cetak = async (kunci, jalan) => {
@@ -462,9 +462,10 @@ function InvoicePhStudio({ studioId }) {
   if (!d) return <div className="panel" style={{ marginTop: 14 }}><h3 className="ws-h0">Invoice PH</h3><div className={galat ? 'galat' : 'redup kecil'}>{galat || 'Memuat…'}</div></div>
   return (
     <div className="panel" style={{ marginTop: 14 }}>
-      <div className="baris" style={{ justifyContent: 'space-between', alignItems: 'center' }}><h3 className="ws-h0" style={{ margin: 0 }}>Invoice PH</h3><button type="button" className="btn kecil" onClick={() => setAtur(v => !v)}>Nama & rekening di invoice</button></div>
+      <div className="baris" style={{ justifyContent: 'space-between', alignItems: 'center' }}><h3 className="ws-h0" style={{ margin: 0 }}>Invoice PH</h3><span className="baris" style={{ gap: 8 }}><button type="button" className="btn kecil" onClick={() => setManual(v => !v)}>＋ Invoice manual</button><button type="button" className="btn kecil" onClick={() => setAtur(v => !v)}>Nama & rekening di invoice</button></span></div>
       <p className="redup kecil">Satu invoice per studio pelempar. Order yang sudah Done otomatis tercentang, order yang masih dikerjakan bisa dicentang sendiri. Order yang sudah masuk invoice tidak ikut lagi.</p>
       {atur && <div style={{ marginBottom: 10 }}><Penerbit studioId={studioId} onTutup={() => setAtur(false)} /></div>}
+      {manual && <InvoiceManual studioId={studioId} saran={[...new Set([...d.grup.map(g => g.pelempar), ...d.invoice.map(t => t.klien)])]} cetak={cetak} sibuk={sibuk} selesai={t => { setManual(false); setKet(`Invoice ${t.nomor} untuk ${t.klien} dibuat.`); muat() }} tutup={() => setManual(false)} />}
       {galat && <div className="galat" style={{ marginBottom: 8 }}>{galat}</div>}
       {ket && <p className="kecil">{ket}</p>}
       {!d.grup.length ? <p className="redup kecil">Belum ada order PH yang perlu ditagih. Order PH muncul di sini setelah masuk Daily Sheet.</p> : d.grup.map(g => {
@@ -498,5 +499,46 @@ function InvoicePhStudio({ studioId }) {
         </details>
       )}
     </div>
+  )
+}
+
+// Invoice PH manual (26 Des 2026): tujuan, baris pekerjaan & harga ditulis sendiri. Centang "Catat juga ke Daily Sheet" = tiap baris jadi order PH.
+function InvoiceManual({ studioId, saran, cetak, sibuk, selesai, tutup }) {
+  const hariIni = new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 10)
+  const [kepada, setKepada] = useState(''), [baris, setBaris] = useState([{ pekerjaan: '', harga: '' }]), [catatan, setCatatan] = useState(''), [catat, setCatat] = useState(false), [tanggal, setTanggal] = useState(hariIni), [salah, setSalah] = useState('')
+  const angka = v => Number(String(v).replace(/\D/g, '')) || 0
+  const total = baris.reduce((a, b) => a + angka(b.harga), 0)
+  const ubah = (i, v) => { setSalah(''); setBaris(bs => bs.map((b, j) => j === i ? { ...b, ...v } : b)) }
+  const kirim = async e => {
+    e.preventDefault()
+    if (!kepada.trim()) return setSalah('Isi nama studio tujuan dulu')
+    if (baris.some(b => !b.pekerjaan.trim() || !angka(b.harga))) return setSalah('Setiap baris perlu nama pekerjaan dan harga')
+    if (catat && !tanggal) return setSalah('Pilih tanggal order')
+    const t = await cetak('manual', () => api('/api/circle/tagihan/ph/manual', { method: 'POST', body: { studioId, kepada, baris: baris.map(b => ({ pekerjaan: b.pekerjaan, harga: angka(b.harga) })), catatan, catat, tanggal } }))
+    if (t) selesai(t)
+  }
+  return (
+    <form className="ws-kotak" style={{ marginBottom: 12 }} onSubmit={kirim}>
+      <b>Invoice manual</b>
+      <label style={{ marginTop: 8 }}>Kepada<input list="ph-kepada" value={kepada} onChange={e => { setSalah(''); setKepada(e.target.value) }} maxLength={120} placeholder="Nama studio tujuan" /></label>
+      <datalist id="ph-kepada">{saran.map(n => <option key={n} value={n} />)}</datalist>
+      {baris.map((b, i) => (
+        <div key={i} className="baris" style={{ gap: 8, alignItems: 'flex-end', marginTop: 6 }}>
+          <label style={{ flex: 1, minWidth: 0 }}>{i === 0 ? 'Pekerjaan' : ''}<input value={b.pekerjaan} onChange={e => ubah(i, { pekerjaan: e.target.value })} maxLength={200} aria-label={`Pekerjaan baris ${i + 1}`} /></label>
+          <label style={{ width: 150 }}>{i === 0 ? 'Harga (Rp)' : ''}<input inputMode="numeric" style={{ textAlign: 'right' }} value={b.harga} onChange={e => { const n = angka(e.target.value); ubah(i, { harga: n ? n.toLocaleString('id-ID') : '' }) }} aria-label={`Harga baris ${i + 1}`} /></label>
+          <button type="button" className="btn kecil" aria-label={`Hapus baris ${i + 1}`} disabled={baris.length === 1} onClick={() => setBaris(bs => bs.filter((_, j) => j !== i))}>×</button>
+        </div>
+      ))}
+      <button type="button" className="btn kecil" style={{ marginTop: 6 }} onClick={() => setBaris(bs => [...bs, { pekerjaan: '', harga: '' }])}>＋ Tambah baris</button>
+      <label style={{ marginTop: 8 }}>Catatan (opsional)<input value={catatan} onChange={e => setCatatan(e.target.value)} maxLength={500} placeholder="Mis. pembayaran paling lambat 7 hari" /></label>
+      <label className="ws-cek" style={{ marginTop: 8 }}><input type="checkbox" checked={catat} onChange={e => setCatat(e.target.checked)} /><span>Catat juga ke Daily Sheet (masuk omset setelah dibayar)</span></label>
+      {catat && <label>Tanggal order (omset masuk ke bulan ini)<input type="date" value={tanggal} max={hariIni} onChange={e => setTanggal(e.target.value)} /></label>}
+      {catat && <p className="redup kecil" style={{ margin: '4px 0 0' }}>Jangan dicentang kalau pekerjaan ini sudah ada di Daily Sheet, supaya omset tidak dobel.</p>}
+      <p aria-live="polite" className="galat" style={{ margin: salah ? '8px 0 0' : 0, display: salah ? 'block' : 'none' }}>{salah}</p>
+      <div className="baris" style={{ justifyContent: 'space-between', alignItems: 'center', marginTop: 10, flexWrap: 'wrap', gap: 8 }}>
+        <span>Total <b>{formatRp(total)}</b></span>
+        <span className="baris" style={{ gap: 8 }}><button type="button" className="btn kecil" onClick={tutup}>Batal</button><button className="btn utama kecil" disabled={!!sibuk}>{sibuk === 'manual' ? 'Menyiapkan…' : '🧾 Buat invoice'}</button></span>
+      </div>
+    </form>
   )
 }
