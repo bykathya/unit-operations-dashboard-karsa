@@ -183,6 +183,7 @@ function Kartu({ k, hari, orang, bisaSeret, buka }) {
         {urg && <span className="ws-p merah">URGENT</span>}
         {k.perluDicek && <span className="ws-p kuning">Perlu dicek</span>}
         {k.pelemparNama && <span className="ws-p biru">PH · {k.pelemparNama}</span>}
+        {k.freelance?.length > 0 && <span className="ws-p ungu">Freelance · {k.freelance.map(f => f.nama).join(', ')}</span>}
         {k.revisiAktif && <span className="ws-p merah">Revisi {NAMA_TAHAP[k.revisiAktif.tahap]} ke-{k.revisiAktif.ke}</span>}
         {k.tahap === 'TUNGGU' && <span className="ws-p kuning">Cek {NAMA_TAHAP[k.tahapKerja] ?? ''}</span>}
         {k.tahap === 'APPROVED' && <span className="ws-p hijau">Tinggal Mark as Done</span>}
@@ -202,7 +203,7 @@ let bukaTertunda = null
 export const mintaBuka = (id) => { bukaTertunda = id }
 export default function Workspace({ studioId, mode = 'papan' }) {
   const [d, setD] = useState(null), [galat, setGalat] = useState(''), [buka, setBuka] = useState(() => { const x = bukaTertunda; bukaTertunda = null; return x }), [baru, setBaru] = useState(false), [impor, setImpor] = useState(false)
-  const [filter, setFilter] = useState(''), [jenisOrder, setJenisOrder] = useState(''), [orang, setOrang] = useState(null), [atas, setAtas] = useState(null)
+  const [filter, setFilter] = useState(''), [flPilih, setFlPilih] = useState(''), [jenisOrder, setJenisOrder] = useState(''), [orang, setOrang] = useState(null), [atas, setAtas] = useState(null)
   const muat = useCallback(() => api(`/api/circle/ws?studioId=${studioId}`).then(x => { setD(x); setGalat('') }).catch(e => setGalat(e.message)), [studioId])
   useEffect(() => { muat() }, [muat])
   const tabOrang = useMemo(() => {
@@ -213,17 +214,18 @@ export default function Workspace({ studioId, mode = 'papan' }) {
   }, [d])
   if (!d) return <div className={galat ? 'galat' : 'redup'}>{galat || 'Memuat…'}</div>
   // Admin membuka card dari Workspace → halaman Detail card (konsep)
-  if (buka && d.kelola && mode === 'papan') return <DetailAdmin id={buka} papan={d} studioId={studioId} kembali={() => { setBuka(null); muat() }} segarkan={muat} />
+  if (buka && d.kelola && (mode === 'papan' || mode === 'freelance')) return <DetailAdmin id={buka} papan={d} studioId={studioId} kembali={() => { setBuka(null); muat() }} segarkan={muat} />
   const orangAktif = mode === 'tugas' ? (orang && tabOrang.some(t => t.id === orang) ? orang : tabOrang[0]?.id) : null
   let kartu = d.kartu
   // 24 Des 2026: Tugas illustrator hanya berisi card dari Timeline hari ini untuk orang itu; semua card ada di Workspace
   const kartuDone = mode === 'tugas' && orangAktif ? d.kartu.filter(k => timelineDone(k, orangAktif, d.hariIni)) : []
   if (mode === 'tugas') kartu = orangAktif ? kartu.filter(k => timelineAktif(k, orangAktif, d.hariIni)) : []
+  else if (mode === 'freelance') kartu = kartu.filter(k => k.freelance?.length && (!flPilih || k.freelance.some(f => f.id === flPilih)))
   else {
     if (filter) kartu = kartu.filter(k => filter === '-' ? !semuaIlus(k).length : milikOrang(k, filter, d.hariIni))
     if (jenisOrder === 'ph') kartu = kartu.filter(k => k.pelemparNama); else if (jenisOrder === 'langsung') kartu = kartu.filter(k => !k.pelemparNama)
   }
-  const bisaSeret = d.kelola && mode === 'papan'
+  const bisaSeret = d.kelola && (mode === 'papan' || mode === 'freelance')
   const jatuh = async (e, tahap) => {
     e.preventDefault(); setAtas(null)
     const id = e.dataTransfer.getData('text/kartu'); const k = d.kartu.find(x => x.id === id)
@@ -236,7 +238,9 @@ export default function Workspace({ studioId, mode = 'papan' }) {
   return (
     <div className="ws">
       {galat && <div className="galat" style={{ marginBottom: 10 }}>{galat}</div>}
-      {mode === 'papan' ? (
+      {mode === 'freelance' ? (
+        <FreelanceAtas studioId={studioId} pilih={flPilih} setPilih={setFlPilih} jumlah={kartu.length} />
+      ) : mode === 'papan' ? (
         <>
           <p className="sub" style={{ marginTop: 0 }}>Semua card aktif. Klik card untuk membuka {d.kelola ? 'detail' : 'tugasmu'}.</p>
           <div className="baris ws-atas">
@@ -898,3 +902,39 @@ function ImporTrello({ studioId, papan, tutup }) {
   )
 }
 
+
+// TAB FREELANCE (26 Des 2026): papan bergaya Workspace khusus card yang dikerjakan freelance + link pribadi tiap freelance
+function FreelanceAtas({ studioId, pilih, setPilih, jumlah }) {
+  const [fl, setFl] = useState(null), [galat, setGalat] = useState(''), [ket, setKet] = useState('')
+  const muat = useCallback(() => api(`/api/circle/ws/freelance?studioId=${studioId}`).then(setFl).catch(e => setGalat(e.message)), [studioId])
+  useEffect(() => { muat() }, [muat])
+  const link = async (f, ganti = false) => {
+    if (ganti && !window.confirm(`Ganti link ${f.nama}? Link lama tidak bisa dipakai lagi.`)) return
+    setGalat(''); setKet('')
+    try {
+      const { token } = await api(`/api/circle/ws/freelance/${f.id}/tautan`, { method: 'POST', body: { studioId, ganti } })
+      const url = `${window.location.origin}/freelance/${token}`
+      try { await navigator.clipboard.writeText(url); setKet(`Link ${f.nama} disalin. Kirim lewat WhatsApp.`) } catch { window.prompt(`Salin link ${f.nama}:`, url) }
+      muat()
+    } catch (e) { setGalat(e.message) }
+  }
+  return (
+    <>
+      <p className="sub" style={{ marginTop: 0 }}>Card order yang dikerjakan freelance. Freelance mengisi progres lewat link pribadinya (tanpa login). Hasil yang dikirim muncul di kolom Waiting for Approval.</p>
+      {galat && <div className="galat" style={{ marginBottom: 8 }}>{galat}</div>}
+      {ket && <p className="kecil" style={{ margin: '0 0 8px' }}>{ket}</p>}
+      {!fl ? <p className="redup kecil">Memuat…</p> : !fl.length ? <p className="redup kecil">Belum ada card aktif yang dikerjakan freelance. Freelance diambil dari tim order di Daily Sheet.</p> : (
+        <div className="baris" style={{ gap: 8, flexWrap: 'wrap', marginBottom: 12 }}>
+          <button type="button" className={`btn kecil${!pilih ? ' utama' : ''}`} onClick={() => setPilih('')}>Semua ({jumlah})</button>
+          {fl.map(f => (
+            <span key={f.id} className="ws-kotak baris" style={{ gap: 6, alignItems: 'center', padding: '6px 10px' }}>
+              <button type="button" className={`btn kecil${pilih === f.id ? ' utama' : ''}`} onClick={() => setPilih(pilih === f.id ? '' : f.id)}>{f.nama} · {f.kartu}</button>
+              <button type="button" className="btn kecil" onClick={() => link(f)}>{f.token ? 'Salin link' : 'Buat link'}</button>
+              {f.token && <button type="button" className="btn kecil" onClick={() => link(f, true)}>Ganti link</button>}
+            </span>
+          ))}
+        </div>
+      )}
+    </>
+  )
+}

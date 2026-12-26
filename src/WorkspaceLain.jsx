@@ -298,7 +298,7 @@ export const bukaCard = (id, setTab) => { mintaBuka(id); setTab('ws') }
 // ── Halaman publik (tanpa login) ─────────────────────────────────────────────────────────────────────────────────
 export function Publik() {
   const [, jenis, kode] = window.location.pathname.split('/')
-  return <div className="ws-publik">{jenis === 'order' ? <FormPublik kode={kode} /> : <PantauPublik kode={kode} />}</div>
+  return <div className="ws-publik">{jenis === 'order' ? <FormPublik kode={kode} /> : jenis === 'freelance' ? <FreelancePublik token={kode} /> : <PantauPublik kode={kode} />}</div>
 }
 function FormPublik({ kode }) {
   const [studio, setStudio] = useState(null), [galat, setGalat] = useState(''), [kirim, setKirim] = useState(false), [hasil, setHasil] = useState(null), [files, setFiles] = useState([]), [harga, setHarga] = useState(''), [persen, setPersen] = useState(null)
@@ -540,5 +540,76 @@ function InvoiceManual({ studioId, saran, cetak, sibuk, selesai, tutup }) {
         <span className="baris" style={{ gap: 8 }}><button type="button" className="btn kecil" onClick={tutup}>Batal</button><button className="btn utama kecil" disabled={!!sibuk}>{sibuk === 'manual' ? 'Menyiapkan…' : '🧾 Buat invoice'}</button></span>
       </div>
     </form>
+  )
+}
+
+// HALAMAN FREELANCE (26 Des 2026): link pribadi tanpa login. Freelance melihat card order yang ia pegang + fee-nya, mengunggah gambar
+// hasil, menulis catatan progres, dan mengirim hasil ke admin. Approve/revisi tetap oleh admin.
+const TAHAP_FL = ['SKETCH', 'LINEART', 'BASE', 'RENDER']
+function FreelancePublik({ token }) {
+  const [d, setD] = useState(null), [galat, setGalat] = useState(''), [besar, setBesar] = useState(null)
+  const dasar = `/api/circle/ws/publik/fl/${encodeURIComponent(token ?? '')}`
+  const muat = useCallback(() => fetch(dasar).then(r => r.json()).then(j => (j.success ? setD(j.data) : setGalat(j.message))).catch(() => setGalat('Gagal memuat. Periksa koneksi lalu muat ulang.')), [dasar])
+  useEffect(() => { muat() }, [muat])
+  if (!d) return <div><p className={galat ? 'galat' : 'redup'}>{galat || 'Memuat…'}</p></div>
+  return (
+    <div>
+      <p className="redup kecil" style={{ margin: 0 }}>{d.studio}</p>
+      <h2 style={{ margin: '4px 0' }}>Halo {d.nama}</h2>
+      <p className="redup">Pekerjaan yang sedang kamu pegang. Unggah gambar hasil, lalu kirim ke admin untuk dicek.</p>
+      {galat && <div className="galat" style={{ marginBottom: 10 }}>{galat}</div>}
+      {!d.kartu.length && <div className="panel redup">Belum ada pekerjaan aktif.</div>}
+      {d.kartu.map(k => <KartuFreelance key={k.id} k={k} dasar={dasar} segarkan={muat} lihat={setBesar} />)}
+      {besar && <div className="modal-latar ws-besar" role="dialog" aria-label="Gambar" onMouseDown={e => { if (e.target === e.currentTarget) setBesar(null) }}><button type="button" className="ws-tutup" onClick={() => setBesar(null)} aria-label="Tutup">×</button><img src={besar} alt="" /></div>}
+    </div>
+  )
+}
+function KartuFreelance({ k, dasar, segarkan, lihat }) {
+  const [sibuk, setSibuk] = useState(''), [galat, setGalat] = useState(''), [catatan, setCatatan] = useState(''), [ket, setKet] = useState('')
+  const jalan = async (kunci, fn, pesan) => {
+    setSibuk(kunci); setGalat(''); setKet('')
+    try { const r = await fn(); const j = await r.json(); if (!j.success) throw new Error(j.message); if (pesan) setKet(pesan); await segarkan() } catch (e) { setGalat(e.message || 'Gagal') } finally { setSibuk('') }
+  }
+  const aksi = (a, extra = {}, pesan) => jalan(a, () => fetch(`${dasar}/kartu/${k.id}/aksi`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ aksi: a, ...extra }) }), pesan)
+  const unggah = (files) => {
+    const ok = [...files].filter(f => /^image\/(png|jpe?g|webp|gif)$/i.test(f.type) && f.size > 0 && f.size <= 5 * 1024 * 1024)
+    if (!ok.length) { setGalat('Pilih gambar PNG/JPG/WEBP maksimal 5 MB. Kalau dari iCloud, simpan dulu ke perangkat.'); return }
+    const fd = new FormData(); ok.forEach(f => fd.append('gambar', f))
+    jalan('unggah', () => fetch(`${dasar}/kartu/${k.id}/gambar`, { method: 'POST', body: fd }), `${ok.length} gambar terunggah`)
+  }
+  const kerja = TAHAP_FL.includes(k.tahap), revisi = k.tahap === 'REVISI'
+  const tahapIni = kerja ? k.tahap : k.tahapKerja
+  const hasilIni = k.hasil.filter(h => revisi ? h.revisiId === k.revisi?.id : (h.tahap === tahapIni && !h.revisiId))
+  const src = id => `${dasar}/gambar/${id}`
+  return (
+    <div className="panel fl-kartu">
+      <div className="baris" style={{ justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
+        <b>{k.judul}</b>
+        <span className={`ws-p ${k.tahap === 'REVISI' ? 'merah' : k.tahap === 'TUNGGU' ? 'kuning' : ''}`}>{NAMA_TAHAP[k.tahap] ?? k.tahap}{k.tahap === 'TUNGGU' && k.tahapKerja ? ` · ${NAMA_TAHAP[k.tahapKerja]}` : ''}</span>
+      </div>
+      <p className="redup kecil" style={{ margin: '4px 0 8px' }}>{k.jenis ? `${k.jenis} · ` : ''}Deadline {k.deadline ? tglPendek(k.deadline) : '—'}{k.fee ? ` · Fee kamu ${formatRp(k.fee)}` : ''}</p>
+      {k.brief && <details><summary className="kecil">Lihat brief</summary><p className="kecil" style={{ whiteSpace: 'pre-wrap' }}>{k.brief}</p>{k.ukuran && <p className="kecil redup">Ukuran: {k.ukuran}</p>}{k.sumber && <p className="kecil redup">Source file: {k.sumber}</p>}</details>}
+      {k.driveUrl && <p className="kecil"><a href={k.driveUrl} target="_blank" rel="noreferrer">Folder Drive ↗</a></p>}
+      {k.moodboard.length > 0 && <><p className="kecil redup" style={{ margin: '6px 0 0' }}>Moodboard</p><div className="fl-gambar">{k.moodboard.map(id => <img key={id} src={src(id)} alt="Moodboard" loading="lazy" onClick={() => lihat(src(id))} />)}</div></>}
+      {revisi && k.revisi && <div className="ws-kotak merah" style={{ margin: '8px 0' }}><b>Perlu revisi {NAMA_TAHAP[k.revisi.tahap]}:</b> <span style={{ whiteSpace: 'pre-wrap' }}>{k.revisi.notes}</span></div>}
+      {k.tahap === 'TODO' && <button type="button" className="btn utama" disabled={!!sibuk} onClick={() => aksi('mulai', {}, 'Selamat mengerjakan!')}>Mulai kerjakan</button>}
+      {(kerja || revisi) && (
+        <>
+          <p className="kecil" style={{ margin: '8px 0 4px' }}><b>Gambar hasil {revisi ? 'revisi' : NAMA_TAHAP[tahapIni]}</b></p>
+          <div className="fl-gambar">{hasilIni.map(h => <img key={h.id} src={src(h.id)} alt="Hasil" loading="lazy" onClick={() => lihat(src(h.id))} />)}</div>
+          <label className="btn kecil" style={{ display: 'inline-block', cursor: 'pointer' }}>{sibuk === 'unggah' ? 'Mengunggah…' : '⬆ Unggah gambar'}<input type="file" accept="image/png,image/jpeg,image/webp,image/gif" multiple hidden onChange={e => { unggah(e.target.files); e.target.value = '' }} /></label>
+          <div className="baris" style={{ gap: 8, marginTop: 8, flexWrap: 'wrap' }}>
+            <input value={catatan} onChange={e => setCatatan(e.target.value)} maxLength={280} placeholder="Catatan progres (mis. sketch 80%)" style={{ flex: 1, minWidth: 180 }} aria-label="Catatan progres" />
+            <button type="button" className="btn kecil" disabled={!!sibuk || !catatan.trim()} onClick={() => aksi('catatan', { teks: catatan }, 'Catatan tersimpan').then(() => setCatatan(''))}>Simpan catatan</button>
+          </div>
+          <button type="button" className="btn utama" style={{ marginTop: 10 }} disabled={!!sibuk || !hasilIni.length} onClick={() => aksi(revisi ? 'kirimRevisi' : 'kirim', {}, 'Terkirim ke admin')}>{revisi ? 'Kirim hasil revisi' : `Kirim hasil ${NAMA_TAHAP[tahapIni]} ke admin`}</button>
+          {!hasilIni.length && <p className="redup kecil" style={{ margin: '4px 0 0' }}>Unggah minimal 1 gambar dulu sebelum kirim.</p>}
+        </>
+      )}
+      {k.tahap === 'TUNGGU' && <p className="redup kecil">Menunggu dicek admin. Kalau perlu revisi, catatannya muncul di sini.</p>}
+      {(k.tahap === 'APPROVED' || k.tahap === 'DONE') && <p className="kecil" style={{ color: 'var(--green, inherit)' }}>Selesai. Terima kasih!</p>}
+      {ket && <p className="kecil" style={{ margin: '6px 0 0' }}>{ket}</p>}
+      {galat && <div className="galat" style={{ marginTop: 6 }}>{galat}</div>}
+    </div>
   )
 }
