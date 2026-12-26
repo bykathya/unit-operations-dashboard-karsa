@@ -569,7 +569,9 @@ input:focus, select:focus, textarea:focus { border-color: var(--line); outline: 
 .ws-label { color: #111; }
 .ws-gambar { display: block; padding: 0; border: 0; background: var(--hover-strong); overflow: hidden; cursor: pointer; }
 span.ws-gambar { cursor: default; }
-.ws-gambar img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.ws-gambar img, .ws-gambar video { display: block; width: 100%; height: 100%; object-fit: cover; }
+.fl-gambar video { width: 120px; height: 72px; object-fit: cover; border-radius: 8px; border: 1px solid var(--border); background: #000; cursor: pointer; }
+.fl-kepala { display: flex; justify-content: space-between; gap: 8px; align-items: center; width: 100%; background: none; border: 0; padding: 0; text-align: left; cursor: pointer; color: inherit; font: inherit; }
 .ws-gambar-kosong { display: block; width: 100%; height: 100%; min-height: 40px; }
 .ws-cover { height: 110px; border-radius: 10px; border: 1.5px solid var(--line, var(--border)); margin: -2px -2px 2px; }
 .ws-dua > div > .panel + .panel { margin-top: 14px; }

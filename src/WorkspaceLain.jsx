@@ -546,8 +546,10 @@ function InvoiceManual({ studioId, saran, cetak, sibuk, selesai, tutup }) {
 // HALAMAN FREELANCE (26 Des 2026): link pribadi tanpa login. Freelance melihat card order yang ia pegang + fee-nya, mengunggah gambar
 // hasil, menulis catatan progres, dan mengirim hasil ke admin. Approve/revisi tetap oleh admin.
 const TAHAP_FL = ['SKETCH', 'LINEART', 'BASE', 'RENDER']
+const TAB_FL = { kerja: 'Perlu dikerjakan', revisi: 'Revisi', tunggu: 'Menunggu dicek', selesai: 'Selesai' }
+const grupFl = (k) => (k.tahap === 'REVISI' ? 'revisi' : k.tahap === 'TUNGGU' ? 'tunggu' : ['APPROVED', 'DONE'].includes(k.tahap) ? 'selesai' : 'kerja')
 function FreelancePublik({ token }) {
-  const [d, setD] = useState(null), [galat, setGalat] = useState(''), [besar, setBesar] = useState(null)
+  const [d, setD] = useState(null), [galat, setGalat] = useState(''), [besar, setBesar] = useState(null), [tab, setTab] = useState('kerja'), [buka, setBuka] = useState(null)
   const dasar = `/api/circle/ws/publik/fl/${encodeURIComponent(token ?? '')}`
   const muat = useCallback(() => fetch(dasar).then(r => r.json()).then(j => (j.success ? setD(j.data) : setGalat(j.message))).catch(() => setGalat('Gagal memuat. Periksa koneksi lalu muat ulang.')), [dasar])
   useEffect(() => { muat() }, [muat])
@@ -559,12 +561,14 @@ function FreelancePublik({ token }) {
       <p className="redup">Pekerjaan yang sedang kamu pegang. Unggah gambar hasil, lalu kirim ke admin untuk dicek.</p>
       {galat && <div className="galat" style={{ marginBottom: 10 }}>{galat}</div>}
       {!d.kartu.length && <div className="panel redup">Belum ada pekerjaan aktif.</div>}
-      {d.kartu.map(k => <KartuFreelance key={k.id} k={k} dasar={dasar} segarkan={muat} lihat={setBesar} />)}
-      {besar && <div className="modal-latar ws-besar" role="dialog" aria-label="Gambar" onMouseDown={e => { if (e.target === e.currentTarget) setBesar(null) }}><button type="button" className="ws-tutup" onClick={() => setBesar(null)} aria-label="Tutup">×</button><img src={besar} alt="" /></div>}
+      {d.kartu.length > 0 && <div className="ws-tab" role="tablist" aria-label="Status pekerjaan" style={{ marginBottom: 10 }}>{Object.entries(TAB_FL).map(([id, nama]) => <button key={id} type="button" role="tab" aria-selected={tab === id} className={tab === id ? 'on' : ''} onClick={() => { setTab(id); setBuka(null) }}>{nama} ({d.kartu.filter(k => grupFl(k) === id).length})</button>)}</div>}
+      {d.kartu.length > 0 && !d.kartu.some(k => grupFl(k) === tab) && <p className="redup kecil">Tidak ada.</p>}
+      {d.kartu.filter(k => grupFl(k) === tab).map(k => <KartuFreelance key={k.id} k={k} dasar={dasar} segarkan={muat} lihat={setBesar} buka={buka === k.id} toggle={() => setBuka(buka === k.id ? null : k.id)} />)}
+      {besar && <div className="modal-latar ws-besar" role="dialog" aria-label="Pratinjau" onMouseDown={e => { if (e.target === e.currentTarget) setBesar(null) }}><button type="button" className="ws-tutup" onClick={() => setBesar(null)} aria-label="Tutup">×</button>{besar.video ? <video src={besar.src} controls autoPlay playsInline style={{ maxWidth: '92vw', maxHeight: '88vh', borderRadius: 12 }} /> : <img src={besar.src} alt="" />}</div>}
     </div>
   )
 }
-function KartuFreelance({ k, dasar, segarkan, lihat }) {
+function KartuFreelance({ k, dasar, segarkan, lihat, buka, toggle }) {
   const [sibuk, setSibuk] = useState(''), [galat, setGalat] = useState(''), [catatan, setCatatan] = useState(''), [ket, setKet] = useState('')
   const jalan = async (kunci, fn, pesan) => {
     setSibuk(kunci); setGalat(''); setKet('')
@@ -572,10 +576,12 @@ function KartuFreelance({ k, dasar, segarkan, lihat }) {
   }
   const aksi = (a, extra = {}, pesan) => jalan(a, () => fetch(`${dasar}/kartu/${k.id}/aksi`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ aksi: a, ...extra }) }), pesan)
   const unggah = (files) => {
-    const ok = [...files].filter(f => /^image\/(png|jpe?g|webp|gif)$/i.test(f.type) && f.size > 0 && f.size <= 5 * 1024 * 1024)
-    if (!ok.length) { setGalat('Pilih gambar PNG/JPG/WEBP maksimal 5 MB. Kalau dari iCloud, simpan dulu ke perangkat.'); return }
+    // 26 Des 2026: gambar maks 5 MB; video MP4 dan GIF maks 50 MB
+    const ok = [...files].filter(f => f.size > 0 && (/^(video\/mp4|image\/gif)$/i.test(f.type) ? f.size <= 50 * 1024 * 1024 : /^image\/(png|jpe?g|webp)$/i.test(f.type) && f.size <= 5 * 1024 * 1024))
+    if (ok.length < files.length) setGalat(`${files.length - ok.length} file dilewati. Gambar maksimal 5 MB, video MP4 dan GIF maksimal 50 MB. Kalau dari iCloud, simpan dulu ke perangkat.`)
+    if (!ok.length) return
     const fd = new FormData(); ok.forEach(f => fd.append('gambar', f))
-    jalan('unggah', () => fetch(`${dasar}/kartu/${k.id}/gambar`, { method: 'POST', body: fd }), `${ok.length} gambar terunggah`)
+    jalan('unggah', () => fetch(`${dasar}/kartu/${k.id}/gambar`, { method: 'POST', body: fd }), `${ok.length} file terunggah`)
   }
   const kerja = TAHAP_FL.includes(k.tahap), revisi = k.tahap === 'REVISI'
   const tahapIni = kerja ? k.tahap : k.tahapKerja
@@ -583,27 +589,28 @@ function KartuFreelance({ k, dasar, segarkan, lihat }) {
   const src = id => `${dasar}/gambar/${id}`
   return (
     <div className="panel fl-kartu">
-      <div className="baris" style={{ justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
-        <b>{k.judul}</b>
-        <span className={`ws-p ${k.tahap === 'REVISI' ? 'merah' : k.tahap === 'TUNGGU' ? 'kuning' : ''}`}>{NAMA_TAHAP[k.tahap] ?? k.tahap}{k.tahap === 'TUNGGU' && k.tahapKerja ? ` · ${NAMA_TAHAP[k.tahapKerja]}` : ''}</span>
-      </div>
-      <p className="redup kecil" style={{ margin: '4px 0 8px' }}>{k.jenis ? `${k.jenis} · ` : ''}Deadline {k.deadline ? tglPendek(k.deadline) : '—'}{k.fee ? ` · Fee kamu ${formatRp(k.fee)}` : ''}</p>
+      <button type="button" className="fl-kepala" aria-expanded={buka} onClick={toggle}>
+        <span><b>{k.judul}</b><br /><span className="redup kecil">{NAMA_TAHAP[k.tahap === 'TUNGGU' || k.tahap === 'REVISI' ? k.tahapKerja : k.tahap] ?? k.tahap} · deadline {k.deadline ? tglPendek(k.deadline) : '—'}</span></span>
+        <span className="baris" style={{ gap: 6, alignItems: 'center' }}><span className={`ws-p ${k.tahap === 'REVISI' ? 'merah' : k.tahap === 'TUNGGU' ? 'kuning' : ''}`}>{NAMA_TAHAP[k.tahap] ?? k.tahap}</span><span aria-hidden="true">{buka ? '▴' : '▾'}</span></span>
+      </button>
+      {buka && <>
+      <p className="redup kecil" style={{ margin: '8px 0 8px' }}>{k.jenis ? `${k.jenis} · ` : ''}Deadline {k.deadline ? tglPendek(k.deadline) : '—'}{k.fee ? ` · Fee kamu ${formatRp(k.fee)}` : ''}</p>
       {k.brief && <details><summary className="kecil">Lihat brief</summary><p className="kecil" style={{ whiteSpace: 'pre-wrap' }}>{k.brief}</p>{k.ukuran && <p className="kecil redup">Ukuran: {k.ukuran}</p>}{k.sumber && <p className="kecil redup">Source file: {k.sumber}</p>}</details>}
       {k.driveUrl && <p className="kecil"><a href={k.driveUrl} target="_blank" rel="noreferrer">Folder Drive ↗</a></p>}
-      {k.moodboard.length > 0 && <><p className="kecil redup" style={{ margin: '6px 0 0' }}>Moodboard</p><div className="fl-gambar">{k.moodboard.map(id => <img key={id} src={src(id)} alt="Moodboard" loading="lazy" onClick={() => lihat(src(id))} />)}</div></>}
+      {k.moodboard.length > 0 && <><p className="kecil redup" style={{ margin: '6px 0 0' }}>Moodboard</p><div className="fl-gambar">{k.moodboard.map(id => <img key={id} src={src(id)} alt="Moodboard" loading="lazy" onClick={() => lihat({ src: src(id) })} />)}</div></>}
       {revisi && k.revisi && <div className="ws-kotak merah" style={{ margin: '8px 0' }}><b>Perlu revisi {NAMA_TAHAP[k.revisi.tahap]}:</b> <span style={{ whiteSpace: 'pre-wrap' }}>{k.revisi.notes}</span></div>}
       {k.tahap === 'TODO' && <button type="button" className="btn utama" disabled={!!sibuk} onClick={() => aksi('mulai', {}, 'Selamat mengerjakan!')}>Mulai kerjakan</button>}
       {(kerja || revisi) && (
         <>
           <p className="kecil" style={{ margin: '8px 0 4px' }}><b>Gambar hasil {revisi ? 'revisi' : NAMA_TAHAP[tahapIni]}</b></p>
-          <div className="fl-gambar">{hasilIni.map(h => <img key={h.id} src={src(h.id)} alt="Hasil" loading="lazy" onClick={() => lihat(src(h.id))} />)}</div>
-          <label className="btn kecil" style={{ display: 'inline-block', cursor: 'pointer' }}>{sibuk === 'unggah' ? 'Mengunggah…' : '⬆ Unggah gambar'}<input type="file" accept="image/png,image/jpeg,image/webp,image/gif" multiple hidden onChange={e => { unggah(e.target.files); e.target.value = '' }} /></label>
+          <div className="fl-gambar">{hasilIni.map(h => h.video ? <video key={h.id} src={src(h.id)} muted playsInline preload="metadata" onClick={() => lihat({ src: src(h.id), video: true })} aria-label="Video hasil" /> : <img key={h.id} src={src(h.id)} alt="Hasil" loading="lazy" onClick={() => lihat({ src: src(h.id) })} />)}</div>
+          <label className="btn kecil" style={{ display: 'inline-block', cursor: 'pointer' }}>{sibuk === 'unggah' ? 'Mengunggah…' : '⬆ Unggah gambar / video (MP4, GIF maks. 50 MB)'}<input type="file" accept="image/png,image/jpeg,image/webp,image/gif,video/mp4" multiple hidden onChange={e => { unggah(e.target.files); e.target.value = '' }} /></label>
           <div className="baris" style={{ gap: 8, marginTop: 8, flexWrap: 'wrap' }}>
             <input value={catatan} onChange={e => setCatatan(e.target.value)} maxLength={280} placeholder="Catatan progres (mis. sketch 80%)" style={{ flex: 1, minWidth: 180 }} aria-label="Catatan progres" />
             <button type="button" className="btn kecil" disabled={!!sibuk || !catatan.trim()} onClick={() => aksi('catatan', { teks: catatan }, 'Catatan tersimpan').then(() => setCatatan(''))}>Simpan catatan</button>
           </div>
           <button type="button" className="btn utama" style={{ marginTop: 10 }} disabled={!!sibuk || !hasilIni.length} onClick={() => aksi(revisi ? 'kirimRevisi' : 'kirim', {}, 'Terkirim ke admin')}>{revisi ? 'Kirim hasil revisi' : `Kirim hasil ${NAMA_TAHAP[tahapIni]} ke admin`}</button>
-          {!hasilIni.length && <p className="redup kecil" style={{ margin: '4px 0 0' }}>Unggah minimal 1 gambar dulu sebelum kirim.</p>}
+          {!hasilIni.length && <p className="redup kecil" style={{ margin: '4px 0 0' }}>Unggah minimal 1 gambar atau video dulu sebelum kirim.</p>}
         </>
       )}
       {k.tahap !== 'TODO' && <SumberFreelance k={k} dasar={dasar} segarkan={segarkan} />}
@@ -611,6 +618,7 @@ function KartuFreelance({ k, dasar, segarkan, lihat }) {
       {(k.tahap === 'APPROVED' || k.tahap === 'DONE') && <p className="kecil" style={{ color: 'var(--green, inherit)' }}>Selesai. Terima kasih!</p>}
       {ket && <p className="kecil" style={{ margin: '6px 0 0' }}>{ket}</p>}
       {galat && <div className="galat" style={{ marginTop: 6 }}>{galat}</div>}
+      </>}
     </div>
   )
 }
