@@ -18,7 +18,7 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<'
 export function cetakInvoice(t, jendela = null) {
   const p = t.penerbit ?? {}
   // Rekening penerima kosong → ingatkan sebelum mencetak (laporan tim 10 Nov 2026: invoice tercetak tanpa nomor rekening)
-  if (!p.rekening && !window.confirm('Rekening penerima BELUM diisi, jadi invoice tidak memuat nomor rekening.\n\nIsi dulu lewat tombol "Nama & rekening di invoice" di card PH, atau "Penerbit invoice" di halaman Tagihan (Koordinator unit). Tetap cetak sekarang?')) { jendela?.close(); return }
+  if (!p.rekening && !window.confirm('Rekening penerima BELUM diisi, jadi invoice tidak memuat nomor rekening.\n\nIsi dulu lewat tombol "Nama & rekening di invoice" di menu Order PH, atau "Penerbit invoice" di halaman Tagihan (Koordinator unit). Tetap cetak sekarang?')) { jendela?.close(); return }
   const tanggal = new Date(t.ditagihPada ?? Date.now()).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })
   const baris = t.item.map((i, n) => `<tr><td>${n + 1}</td><td>${esc(i.judul)}</td><td class="k">${esc(rp(i.jumlah))}</td></tr>`).join('')
   const html = `<!doctype html><html lang="id"><head><meta charset="utf-8"><title>${esc(t.nomor)}</title><style>

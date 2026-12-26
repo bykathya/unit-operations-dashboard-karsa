@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { api, ambilToken } from './api'
 import { formatRp } from './format'
 import NotifPush from './NotifPush'
+import { cetakInvoice, Penerbit } from './Tagihan'
 import { NAMA_TAHAP, tglPendek, Gambar, mintaBuka, DetailIlus, bersihMd, kirimDenganProgres, unggahPotong, EKST_SUMBER, MAKS_SUMBER_MB } from './Workspace'
 
 // Workspace tahap 3 (22 Des 2026, konsep "Konsep PM & PH Sorai"): Timeline hari ini, Order PH (link form & pantau),
@@ -148,6 +149,7 @@ export function OrderPh({ studioId }) {
         {ket && <p className="redup kecil">{ket}</p>}
         <p className="redup kecil" style={{ marginBottom: 0 }}>Studio luar mengisi circle, studio, PIC, kontak, brief, dan gambar referensi. Gambar referensi langsung jadi moodboard card, source file (PSD dll.) masuk ke card. Setelah dicek, pilih illustrator lalu klik Sudah dicek supaya order masuk Daily Sheet.</p>
       </div>
+      <InvoicePhStudio studioId={studioId} />
       <div className="panel" style={{ marginTop: 14 }}>
         <h3 className="ws-h0">Order PH & link pantau</h3>
         {!d.kartu.length ? <p className="redup kecil">Belum ada order PH.</p> : (
@@ -436,4 +438,63 @@ export function PanduanWs({ studioId }) {
   if (galat) return <div className="panel"><p className="merah">{galat}</p></div>
   if (!d) return <div className="panel"><p className="redup">Memuat panduan…</p></div>
   return <div className="panel panduan-ws"><MdRingan md={d.md} /></div>
+}
+
+// INVOICE PH PER STUDIO (26 Des 2026): satu invoice untuk semua order PH yang sudah Done dan belum ditagih, per studio pelempar.
+function InvoicePhStudio({ studioId }) {
+  const [d, setD] = useState(null), [galat, setGalat] = useState(''), [ket, setKet] = useState(''), [pilih, setPilih] = useState({}), [sibuk, setSibuk] = useState(''), [atur, setAtur] = useState(false)
+  const muat = useCallback(() => api(`/api/circle/tagihan/ph?studioId=${studioId}`).then(x => { setD(x); setPilih(Object.fromEntries(x.grup.map(g => [g.pelempar, new Set(g.order.map(o => o.id))]))) }).catch(e => setGalat(e.message)), [studioId])
+  useEffect(() => { muat() }, [muat])
+  const cetak = async (kunci, jalan) => {
+    setSibuk(kunci); setGalat(''); setKet('')
+    const w = window.open('', '_blank')
+    try { const t = await jalan(); cetakInvoice(t, w); return t } catch (e) { w?.close(); setGalat(e.message) } finally { setSibuk('') }
+  }
+  const buat = async (g) => {
+    const ids = g.order.map(o => o.id).filter(id => pilih[g.pelempar]?.has(id))
+    if (!ids.length) { setGalat('Centang minimal satu order'); return }
+    const t = await cetak(g.pelempar, () => api('/api/circle/tagihan/ph', { method: 'POST', body: { studioId, pelempar: g.pelempar, orderIds: ids } }))
+    if (t) { setKet(`Invoice ${t.nomor} untuk ${g.pelempar} dibuat.`); muat() }
+  }
+  const centang = (g, id, on) => setPilih(p => { const n = new Set(p[g.pelempar]); if (on) n.add(id); else n.delete(id); return { ...p, [g.pelempar]: n } })
+  if (!d) return <div className="panel" style={{ marginTop: 14 }}><h3 className="ws-h0">Invoice PH</h3><div className={galat ? 'galat' : 'redup kecil'}>{galat || 'Memuat…'}</div></div>
+  return (
+    <div className="panel" style={{ marginTop: 14 }}>
+      <div className="baris" style={{ justifyContent: 'space-between', alignItems: 'center' }}><h3 className="ws-h0" style={{ margin: 0 }}>Invoice PH</h3><button type="button" className="btn kecil" onClick={() => setAtur(v => !v)}>Nama & rekening di invoice</button></div>
+      <p className="redup kecil">Satu invoice per studio pelempar, berisi semua order PH yang sudah Done dan belum ditagih. Order yang sudah masuk invoice tidak ikut lagi.</p>
+      {atur && <div style={{ marginBottom: 10 }}><Penerbit studioId={studioId} onTutup={() => setAtur(false)} /></div>}
+      {galat && <div className="galat" style={{ marginBottom: 8 }}>{galat}</div>}
+      {ket && <p className="kecil">{ket}</p>}
+      {!d.grup.length ? <p className="redup kecil">Belum ada order PH Done yang perlu ditagih.</p> : d.grup.map(g => {
+        const dipilih = g.order.filter(o => pilih[g.pelempar]?.has(o.id))
+        return (
+          <div key={g.pelempar} className="ws-kotak" style={{ marginBottom: 10 }}>
+            <div className="baris" style={{ justifyContent: 'space-between', alignItems: 'center' }}>
+              <b>{g.pelempar}</b>
+              <span className="kecil">{dipilih.length} order · <b>{formatRp(dipilih.reduce((a, o) => a + o.nilai, 0))}</b></span>
+            </div>
+            {g.order.map(o => (
+              <label key={o.id} className="ws-cek kecil">
+                <input type="checkbox" checked={!!pilih[g.pelempar]?.has(o.id)} onChange={e => centang(g, o.id, e.target.checked)} />
+                <span style={{ flex: 1, minWidth: 0 }}>{o.judul} <span className="redup">· Done {tglPendek(o.selesai)}</span></span>
+                <span>{formatRp(o.nilai)}</span>
+              </label>
+            ))}
+            <button type="button" className="btn utama kecil" style={{ marginTop: 8 }} disabled={!!sibuk} onClick={() => buat(g)}>{sibuk === g.pelempar ? 'Menyiapkan…' : '🧾 Buat invoice'}</button>
+          </div>
+        )
+      })}
+      {d.invoice.length > 0 && (
+        <details style={{ marginTop: 6 }}>
+          <summary className="redup kecil">Invoice PH yang sudah dibuat ({d.invoice.length})</summary>
+          {d.invoice.map(t => (
+            <div key={t.id} className="baris kecil" style={{ justifyContent: 'space-between', alignItems: 'center', padding: '6px 0', borderBottom: '1px solid var(--border)' }}>
+              <span>{t.nomor} · {t.klien} · {t.jumlahOrder} order · {tglPendek(t.tanggal)}</span>
+              <span className="baris" style={{ gap: 8, alignItems: 'center' }}><b>{formatRp(t.total)}</b><button type="button" className="btn kecil" disabled={!!sibuk} onClick={() => cetak(t.id, () => api(`/api/circle/tagihan/ph/${t.id}`))}>Buka lagi</button></span>
+            </div>
+          ))}
+        </details>
+      )}
+    </div>
+  )
 }
