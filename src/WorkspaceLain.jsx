@@ -3,7 +3,7 @@ import { api, ambilToken } from './api'
 import { formatRp } from './format'
 import NotifPush from './NotifPush'
 import { cetakInvoice, Penerbit } from './Tagihan'
-import { NAMA_TAHAP, tglPendek, Gambar, mintaBuka, DetailIlus, bersihMd, kirimDenganProgres, unggahPotong, EKST_SUMBER, MAKS_SUMBER_MB } from './Workspace'
+import { NAMA_TAHAP, tglPendek, Gambar, mintaBuka, DetailIlus, DetailAdmin, bersihMd, kirimDenganProgres, unggahPotong, EKST_SUMBER, MAKS_SUMBER_MB } from './Workspace'
 
 // Workspace tahap 3 (22 Des 2026, konsep "Konsep PM & PH Sorai"): Timeline hari ini, Order PH (link form & pantau),
 // Archive, Art Style Guidelines, Kabar card di Beranda, serta halaman publik Form Order PH & Pantau status.
@@ -179,6 +179,8 @@ export function Arsip({ studioId }) {
   useEffect(() => { api(`/api/circle/ws?studioId=${studioId}`).then(setPapan).catch(() => {}) }, [studioId])
   if (!d) return <div className={galat ? 'galat' : 'redup'}>{galat || 'Memuat…'}</div>
   const totalSemua = d.jenis.reduce((a, j) => a + j.jumlah, 0)
+  // 26 Des 2026: admin membuka card Archive di halaman detail admin (bisa Edit brief, isi data PH, masukkan ke Daily Sheet)
+  if (buka && papan?.kelola) return <DetailAdmin id={buka} papan={papan} studioId={studioId} kembali={() => setBuka(null)} segarkan={() => {}} />
   return (
     <div className="ws">
       <p className="sub" style={{ marginTop: 0 }}>Card yang sudah Mark as Done otomatis masuk ke sini dalam 24 jam, dikelompokkan sesuai jenis pekerjaannya.</p>
@@ -200,7 +202,7 @@ export function Arsip({ studioId }) {
         </div>
       )}
       {d.total > d.per && <div className="baris" style={{ marginTop: 12 }}><button type="button" className="btn kecil" disabled={halaman <= 1} onClick={() => setHalaman(halaman - 1)}>← Sebelumnya</button><span className="redup kecil">Halaman {halaman} dari {Math.ceil(d.total / d.per)}</span><button type="button" className="btn kecil" disabled={halaman * d.per >= d.total} onClick={() => setHalaman(halaman + 1)}>Berikutnya →</button></div>}
-      {buka && papan && <DetailIlus id={buka} papan={papan} studioId={studioId} tutup={() => setBuka(null)} />}
+      {buka && papan && !papan.kelola && <DetailIlus id={buka} papan={papan} studioId={studioId} tutup={() => setBuka(null)} />}
     </div>
   )
 }
