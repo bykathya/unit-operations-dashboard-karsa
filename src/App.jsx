@@ -240,7 +240,7 @@ export default function App() {
         {studioId && tabAktif === 'ws' && <><PanduanTab studioId={studioId} bagian="Workspace" /><Workspace key={studioId + 'ws'} studioId={studioId} mode="papan" /></>}
         {studioId && tabAktif === 'wstugas' && <><PanduanTab studioId={studioId} bagian="Tugas illustrator" /><Workspace key={studioId + 'wt'} studioId={studioId} mode="tugas" /></>}
         {studioId && tabAktif === 'wstimeline' && <><PanduanTab studioId={studioId} bagian="Timeline hari ini" /><Timeline key={studioId + 'tl'} studioId={studioId} /></>}
-        {studioId && tabAktif === 'wsfreelance' && <Workspace key={studioId + 'wf'} studioId={studioId} mode="freelance" />}
+        {studioId && tabAktif === 'wsfreelance' && <><PanduanTab studioId={studioId} bagian="Freelance" /><Workspace key={studioId + 'wf'} studioId={studioId} mode="freelance" /></>}
         {studioId && tabAktif === 'wsorder' && <><PanduanTab studioId={studioId} bagian="Order PH" /><OrderPh key={studioId + 'op'} studioId={studioId} /></>}
         {studioId && tabAktif === 'wsarsip' && <><PanduanTab studioId={studioId} bagian="Archive" /><Arsip key={studioId + 'ar'} studioId={studioId} /></>}
         {studioId && tabAktif === 'wsgaya' && <><PanduanTab studioId={studioId} bagian="Art Style Guidelines" /><Gaya key={studioId + 'gy'} studioId={studioId} /></>}
