@@ -30,12 +30,25 @@ const tglLabel = (s) => { const [, m, d] = String(s).split('-').map(Number); ret
 const baruSaja = (d, jam = 72) => d && Date.now() - new Date(d).getTime() < jam * 3600000
 // Satu card bisa dikerjakan lebih dari satu illustrator (24 Des 2026): illustratorId = utama, illustratorLain = tambahan
 const semuaIlus = (k) => [k.illustratorId, ...(k.illustratorLain ?? [])].filter(Boolean)
-function PilihIlus({ tim, nilai, ubah }) {
+function PilihIlus({ tim, nilai, ubah, studioId = null }) {
   const ids = semuaIlus(nilai)
   const klik = (id) => { const baru = ids.includes(id) ? ids.filter(x => x !== id) : [...ids, id]; ubah({ illustratorId: baru[0] ?? '', illustratorLain: baru.slice(1) }) }
+  // 26 Des 2026: freelance dipilih di kotak yang sama (database freelance); hanya saat Edit brief (nilai.freelanceId terdefinisi)
+  const adaFl = studioId && nilai.freelanceId !== undefined
+  const [db, setDb] = useState(null)
+  useEffect(() => { if (adaFl && !db) api(`/api/circle/ws/freelance/db?studioId=${studioId}`).then(setDb).catch(() => setDb([])) }, [adaFl, db, studioId])
   return (
     <fieldset className="ws-pilih-ilus"><legend>Illustrator <span className="redup kecil">(bisa lebih dari satu)</span></legend>
       {tim.map(t => <label key={t.id} className="ws-cek"><input type="checkbox" checked={ids.includes(t.id)} onChange={() => klik(t.id)} /> {t.nama}{ids[0] === t.id && ids.length > 1 ? <span className="redup kecil"> · utama</span> : ''}</label>)}
+      {adaFl && (
+        <div className="ws-garis" style={{ width: '100%', paddingTop: 8 }}>
+          <div className="baris" style={{ gap: 8, flexWrap: 'wrap', alignItems: 'flex-end' }}>
+            <label style={{ flex: 1, minWidth: 180 }}>Freelance<select value={nilai.freelanceId} onChange={e => ubah({ freelanceId: e.target.value })}><option value="">Tidak ada</option>{(db ?? []).map(f => <option key={f.id} value={f.id}>{f.nama}{f.skill ? ` · ${f.skill}` : ''}</option>)}{nilai.freelanceId && db && !db.some(f => f.id === nilai.freelanceId) && <option value={nilai.freelanceId}>(freelance saat ini)</option>}</select></label>
+            {nilai.freelanceId && <label style={{ width: 160 }}>Fee freelance (Rp)<input inputMode="numeric" value={nilai.freelanceFee} onChange={e => { const n = Number(e.target.value.replace(/\D/g, '')) || 0; ubah({ freelanceFee: n ? n.toLocaleString('id-ID') : '' }) }} placeholder="Boleh kosong" /></label>}
+          </div>
+          <p className="redup kecil" style={{ margin: '4px 0 0' }}>Card dengan freelance muncul di tab Freelance. Nama dan fee ikut dicatat di tim order Daily Sheet. Belum ada namanya? Tambahkan di menu Freelancer.</p>
+        </div>
+      )}
     </fieldset>
   )
 }
@@ -424,7 +437,8 @@ function TombolBriefPdf({ k, jalan, sibuk }) {
   </>
 }
 function BriefDl({ k, papan, jalan }) {
-  const talent = k.briefTalent ? bersihMd(k.briefTalent) : [k.illustrator, ...new Set(k.jadwal.filter(j => !semuaIlus(k).includes(j.userId)).map(j => j.nama))].filter(Boolean).join(', ') || 'Belum ditentukan'
+  const flNama = k.freelanceId ? (k.freelance?.find(f => f.id === k.freelanceId)?.nama ?? 'freelance') : null
+  const talent = k.briefTalent ? bersihMd(k.briefTalent) : [k.illustrator, flNama && `${flNama} (freelance)`, ...new Set(k.jadwal.filter(j => !semuaIlus(k).includes(j.userId)).map(j => j.nama))].filter(Boolean).join(', ') || 'Belum ditentukan'
   return (
     <div className="ws-brief">
       <BriefPdf k={k} jalan={jalan} />
@@ -575,14 +589,14 @@ export function DetailAdmin({ id, papan, studioId, kembali, segarkan }) {
 
           <div className="panel">
             <div className="baris" style={{ gap: 6 }}><h3 className="ws-h0" style={{ margin: 0 }}>Brief</h3>{baruSaja(k.briefDiubahPada) && <span className="ws-p merah">Diubah {tglPendek(k.briefDiubahPada)}</span>}
-              {!edit && <button type="button" className="btn kecil" style={{ marginLeft: 'auto' }} onClick={() => setEdit({ judul: k.judul, jenis: k.jenis ?? '', akunNama: k.akunNama ?? '', illustratorId: k.illustratorId ?? '', illustratorLain: k.illustratorLain ?? [], deadline: k.deadline ? String(k.deadline).slice(0, 10) : '', briefDetail: bersihMd(k.briefDetail ?? ''), briefSize: bersihMd(k.briefSize ?? ''), briefSource: bersihMd(k.briefSource ?? ''), briefTalent: bersihMd(k.briefTalent ?? ''), driveUrl: k.driveUrl ?? '', orderId: k.orderId ?? '', hargaPh: k.hargaPh ? k.hargaPh.toLocaleString('id-ID') : '', ...(k.pelemparNama ? {} : { pelemparNama: '' }) })}>✎ Edit brief</button>}{!edit && <TombolBriefPdf k={k} jalan={jalan} sibuk={sibuk} />}</div>
+              {!edit && <button type="button" className="btn kecil" style={{ marginLeft: 'auto' }} onClick={() => setEdit({ judul: k.judul, jenis: k.jenis ?? '', akunNama: k.akunNama ?? '', illustratorId: k.illustratorId ?? '', illustratorLain: k.illustratorLain ?? [], freelanceId: k.freelanceId ?? '', freelanceFee: k.freelanceFee ? Number(k.freelanceFee).toLocaleString('id-ID') : '', deadline: k.deadline ? String(k.deadline).slice(0, 10) : '', briefDetail: bersihMd(k.briefDetail ?? ''), briefSize: bersihMd(k.briefSize ?? ''), briefSource: bersihMd(k.briefSource ?? ''), briefTalent: bersihMd(k.briefTalent ?? ''), driveUrl: k.driveUrl ?? '', orderId: k.orderId ?? '', hargaPh: k.hargaPh ? k.hargaPh.toLocaleString('id-ID') : '', ...(k.pelemparNama ? {} : { pelemparNama: '' }) })}>✎ Edit brief</button>}{!edit && <TombolBriefPdf k={k} jalan={jalan} sibuk={sibuk} />}</div>
             {edit ? (
-              <form onSubmit={e => { e.preventDefault(); jalan(async () => { const body = { ...edit }; if (!k.pelemparNama && !String(body.pelemparNama ?? '').trim()) { delete body.pelemparNama; delete body.hargaPh } await api(`/api/circle/ws/kartu/${id}`, { method: 'PUT', body }); setEdit(null) }) }} style={{ marginTop: 8 }}>
+              <form onSubmit={e => { e.preventDefault(); jalan(async () => { const body = { ...edit }; if (!k.pelemparNama && !String(body.pelemparNama ?? '').trim()) { delete body.pelemparNama; delete body.hargaPh } const { freelanceId: flId, freelanceFee: flFee } = body; delete body.freelanceId; delete body.freelanceFee; await api(`/api/circle/ws/kartu/${id}`, { method: 'PUT', body }); if ((flId || null) !== (k.freelanceId || null) || (flId && String(Number(String(flFee).replace(/\D/g, '')) || '') !== String(k.freelanceFee ?? ''))) await api(`/api/circle/ws/kartu/${id}/freelance`, { method: 'PUT', body: { talentId: flId || null, fee: flId ? flFee : null } }); setEdit(null) }) }} style={{ marginTop: 8 }}>
                 <label>Judul<input value={edit.judul} onChange={e => setEdit({ ...edit, judul: e.target.value })} required maxLength={200} /></label>
                 <div className="dua">
                   <label>Jenis pekerjaan<input value={edit.jenis} onChange={e => setEdit({ ...edit, jenis: e.target.value })} maxLength={80} /></label>
                   <label>Akun<select value={edit.akunNama} onChange={e => setEdit({ ...edit, akunNama: e.target.value })}><option value="">—</option>{[...new Set([...papan.akun, edit.akunNama].filter(Boolean))].map(a => <option key={a}>{a}</option>)}</select></label>
-                  <PilihIlus tim={papan.tim} nilai={edit} ubah={v => setEdit({ ...edit, ...v })} />
+                  <PilihIlus tim={papan.tim} nilai={edit} ubah={v => setEdit({ ...edit, ...v })} studioId={studioId} />
                   <label>Delivery time<input type="date" value={edit.deadline} onChange={e => setEdit({ ...edit, deadline: e.target.value })} /></label>
                   <label>Size artboard<input value={edit.briefSize} onChange={e => setEdit({ ...edit, briefSize: e.target.value })} maxLength={200} /></label>
                   {edit.pelemparNama !== undefined && <label>Studio pelempar (khusus order PH)<input value={edit.pelemparNama} onChange={e => setEdit({ ...edit, pelemparNama: e.target.value })} maxLength={120} placeholder="Kosongkan kalau bukan order PH" /></label>}
@@ -598,8 +612,6 @@ export function DetailAdmin({ id, papan, studioId, kembali, segarkan }) {
             ) : <BriefDl k={k} papan={papan} jalan={jalan} />}
             <div className="ws-garis"><b>Notes tambahan</b><NotesTambahan k={k} kelola sibuk={sibuk} jalan={jalan} /></div>
           </div>
-
-          <PilihFreelance k={k} studioId={studioId} jalan={jalan} sibuk={sibuk} />
 
           <div className="panel">
             <div className="baris" style={{ gap: 6 }}><h3 className="ws-h0" style={{ margin: 0 }}>Dikerjakan oleh (per hari)</h3>{!jadwal && <button type="button" className="btn kecil" style={{ marginLeft: 'auto' }} onClick={() => setJadwal([...k.jadwal.map(j => ({ tanggal: j.tanggal, userId: j.userId, target: j.target ?? '' })), { tanggal: papan.hariIni, userId: k.illustratorId ?? '', target: '' }])}>+ Tambah hari</button>}</div>
@@ -941,41 +953,3 @@ function FreelanceAtas({ studioId, pilih, setPilih, jumlah }) {
   )
 }
 
-// FREELANCE DI CARD (26 Des 2026): pilih freelance dari database + fee. Card tetap di Workspace (label Freelance) dan muncul di tab Freelance.
-// Bila card punya order Daily Sheet, freelance & fee ikut dicatat di tim order (Bayar freelance).
-function PilihFreelance({ k, studioId, jalan, sibuk }) {
-  const [db, setDb] = useState(null), [buka, setBuka] = useState(false), [cari, setCari] = useState(''), [pilih, setPilih] = useState(k.freelanceId ?? ''), [fee, setFee] = useState(k.freelanceFee ? Number(k.freelanceFee).toLocaleString('id-ID') : ''), [galat, setGalat] = useState('')
-  useEffect(() => { if (buka && !db && studioId) api(`/api/circle/ws/freelance/db?studioId=${studioId}`).then(setDb).catch(e => setGalat(e.message)) }, [buka, db, studioId])
-  const nama = k.freelance?.find(f => f.id === k.freelanceId)?.nama ?? db?.find(f => f.id === k.freelanceId)?.nama
-  const simpan = (talentId) => { setGalat(''); jalan(async () => { await api(`/api/circle/ws/kartu/${k.id}/freelance`, { method: 'PUT', body: { talentId, fee: talentId ? fee : null } }); setBuka(false) }) }
-  const tampil = (db ?? []).filter(f => f.nama.toLowerCase().includes(cari.trim().toLowerCase()))
-  return (
-    <div className="panel">
-      <div className="baris" style={{ justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
-        <h3 className="ws-h0" style={{ margin: 0 }}>Dikerjakan freelance</h3>
-        {!buka && <button type="button" className="btn kecil" onClick={() => setBuka(true)}>{k.freelanceId ? 'Ubah' : '+ Pilih freelance'}</button>}
-      </div>
-      {!buka && (k.freelanceId
-        ? <p className="kecil" style={{ margin: '6px 0 0' }}><span className="ws-p ungu">Freelance · {nama ?? '…'}</span>{k.freelanceFee ? <span className="redup"> · fee {formatRp(k.freelanceFee)}</span> : null}</p>
-        : <p className="redup kecil" style={{ margin: '6px 0 0' }}>Kalau card ini dikerjakan freelance, pilih namanya. Card akan muncul di tab Freelance dan freelance bisa update lewat link pribadinya.</p>)}
-      {buka && (
-        <div style={{ marginTop: 8 }}>
-          <input value={cari} onChange={e => setCari(e.target.value)} placeholder="Cari di database freelance…" aria-label="Cari freelance" style={{ width: '100%' }} />
-          <div className="ws-kotak" style={{ maxHeight: 180, overflow: 'auto', marginTop: 6, padding: 4 }} role="listbox" aria-label="Database freelance">
-            {!db ? <p className="redup kecil" style={{ margin: 6 }}>Memuat…</p> : !tampil.length ? <p className="redup kecil" style={{ margin: 6 }}>Tidak ada. Tambahkan dulu di menu Freelancer.</p> : tampil.map(f => (
-              <button key={f.id} type="button" role="option" aria-selected={pilih === f.id} className={`btn kecil${pilih === f.id ? ' utama' : ''}`} style={{ display: 'block', width: '100%', textAlign: 'left', margin: '2px 0' }} onClick={() => setPilih(f.id)}>{f.nama}{f.skill ? <span className="redup"> · {f.skill}</span> : null}</button>
-            ))}
-          </div>
-          <label style={{ marginTop: 8 }}>Fee freelance (Rp)<input inputMode="numeric" value={fee} onChange={e => { const n = Number(e.target.value.replace(/\D/g, '')) || 0; setFee(n ? n.toLocaleString('id-ID') : '') }} placeholder="Boleh dikosongkan" /></label>
-          {k.orderId && <p className="redup kecil" style={{ margin: '4px 0 0' }}>Nama dan fee ikut dicatat di tim order Daily Sheet (muncul di Bayar freelance).</p>}
-          {galat && <div className="galat" style={{ marginTop: 6 }}>{galat}</div>}
-          <div className="baris" style={{ gap: 8, marginTop: 8, flexWrap: 'wrap' }}>
-            <button type="button" className="btn utama kecil" disabled={sibuk || !pilih} onClick={() => simpan(pilih)}>Simpan</button>
-            {k.freelanceId && <button type="button" className="btn kecil" disabled={sibuk} onClick={() => { if (window.confirm('Lepas freelance dari card ini?')) simpan(null) }}>Lepas freelance</button>}
-            <button type="button" className="btn kecil" onClick={() => setBuka(false)}>Batal</button>
-          </div>
-        </div>
-      )}
-    </div>
-  )
-}
