@@ -26,6 +26,9 @@ export function Timeline({ studioId }) {
   useEffect(() => { muat() }, [muat])
   if (!d) return <div className={galat ? 'galat' : 'redup'}>{galat || 'Memuat…'}</div>
   const judul = Object.fromEntries(d.kartu.map(k => [k.id, k.judul]))
+  // 27 Des 2026: studio musik (Karsa) memakai singkatan tahap musik
+  const kata = d.musik ? 'producer' : 'illustrator', Kata = d.musik ? 'Producer' : 'Illustrator'
+  const CHIP = d.musik ? [['DM', 'Demo'], ['AR', 'Aransemen'], ['LR', 'Lirik'], ['VG', 'Vocal guide'], ['MX', 'Mixing'], ['MS', 'Mastering'], ['Rev', 'Revisi'], ['100%', '']] : [['SK', 'Sketch'], ['LA', 'Line Art'], ['BS', 'Base Color'], ['RD', 'Rendering'], ['Rev', 'Revision'], ['100%', '']]
   const orangTampil = d.tim.filter(t => (lajur[t.id]?.length ?? 0) > 0 || d.kartu.some(k => k.illustratorId === t.id || (k.illustratorLain ?? []).includes(t.id)) || orangExtra.includes(t.id))
   // Card yang dipilih masuk ke kolom orang ini; satu card boleh ada di kolom beberapa illustrator sekaligus. Yang tidak dicentang lagi keluar dari kolom orang ini saja
   const terapkan = (uid, tambah, lepas) => { const l = Object.fromEntries(Object.entries(lajur).map(([k, v]) => [k, v.filter(x => k !== uid || !lepas.includes(x.kartuId))])); l[uid] = [...(l[uid] ?? []), ...tambah.map(id => ({ kartuId: id, target: '' }))]
@@ -42,7 +45,7 @@ export function Timeline({ studioId }) {
   }
   const simpan = async () => {
     setGalat(''); setKet('')
-    try { await api('/api/circle/ws/timeline', { method: 'PUT', body: { studioId, tanggal, baris: Object.entries(lajur).flatMap(([userId, v]) => v.map((x, i) => ({ kartuId: x.kartuId, userId, target: x.target, urutan: i }))) } }); setKet('Timeline tersimpan. Card muncul di Tugas illustrator masing-masing.'); await muat() } catch (er) { setGalat(er.message) }
+    try { await api('/api/circle/ws/timeline', { method: 'PUT', body: { studioId, tanggal, baris: Object.entries(lajur).flatMap(([userId, v]) => v.map((x, i) => ({ kartuId: x.kartuId, userId, target: x.target, urutan: i }))) } }); setKet(`Timeline tersimpan. Card muncul di Tugas ${kata} masing-masing.`); await muat() } catch (er) { setGalat(er.message) }
   }
   const salinKemarin = async () => {
     try {
@@ -65,19 +68,19 @@ export function Timeline({ studioId }) {
   const Kartu = ({ x, dari, i }) => (
     <div className="ws-tk" draggable={d.kelola} onDragStart={e => { setSeret({ kartuId: x.kartuId, dari }); e.dataTransfer.effectAllowed = 'move' }} onDragOver={e => d.kelola && e.preventDefault()} onDrop={e => { e.preventDefault(); e.stopPropagation(); setAtas(null); if (seret) pindah(seret.kartuId, seret.dari, dari, i) ; setSeret(null) }}>
       <div className="baris" style={{ gap: 6, flexWrap: 'nowrap', alignItems: 'flex-start' }}>{dari && <b className="ws-no">{i + 1}.</b>}<b className="kecil" style={{ flex: 1 }}>{judul[x.kartuId]}</b></div>
-      {dari && <input value={x.target} disabled={!d.kelola} onChange={e => set({ ...lajur, [dari]: lajur[dari].map((y, j) => j === i ? { ...y, target: e.target.value } : y) })} placeholder="Target hari ini, mis. SK 2 Potraits" aria-label={`Target untuk ${judul[x.kartuId]}`} />}
-      {dari && d.kelola && <div className="ws-chip">{[['SK', 'Sketch'], ['LA', 'Line Art'], ['BS', 'Base Color'], ['RD', 'Rendering'], ['Rev', 'Revision'], ['100%', '']].map(([c, n]) => <button key={c} type="button" title={n || undefined} onClick={() => set({ ...lajur, [dari]: lajur[dari].map((y, j) => j === i ? { ...y, target: (y.target ? y.target + ' ' : '') + c } : y) })}>{c}</button>)}</div>}
-      {d.kelola && <select value={dari ?? ''} onChange={e => pindah(x.kartuId, dari, e.target.value || null)} aria-label={`Illustrator untuk ${judul[x.kartuId]}`}><option value="">— belum dijadwalkan</option>{d.tim.map(t => <option key={t.id} value={t.id}>{t.nama}</option>)}</select>}
+      {dari && <input value={x.target} disabled={!d.kelola} onChange={e => set({ ...lajur, [dari]: lajur[dari].map((y, j) => j === i ? { ...y, target: e.target.value } : y) })} placeholder={d.musik ? 'Target hari ini, mis. DM 60%' : 'Target hari ini, mis. SK 2 Potraits'} aria-label={`Target untuk ${judul[x.kartuId]}`} />}
+      {dari && d.kelola && <div className="ws-chip">{CHIP.map(([c, n]) => <button key={c} type="button" title={n || undefined} onClick={() => set({ ...lajur, [dari]: lajur[dari].map((y, j) => j === i ? { ...y, target: (y.target ? y.target + ' ' : '') + c } : y) })}>{c}</button>)}</div>}
+      {d.kelola && <select value={dari ?? ''} onChange={e => pindah(x.kartuId, dari, e.target.value || null)} aria-label={`${Kata} untuk ${judul[x.kartuId]}`}><option value="">— belum dijadwalkan</option>{d.tim.map(t => <option key={t.id} value={t.id}>{t.nama}</option>)}</select>}
     </div>
   )
   const lajurProps = (id) => d.kelola ? { onDragOver: e => { e.preventDefault(); setAtas(id ?? '-') }, onDragLeave: () => setAtas(null), onDrop: e => { e.preventDefault(); setAtas(null); if (seret) pindah(seret.kartuId, seret.dari, id); setSeret(null) } } : {}
   return (
     <div className="ws">
-      <p className="sub" style={{ marginTop: 0 }}>Klik <b>＋ Pilih card</b> di kolom illustrator, centang card dari Workspace, isi target hari ini, simpan, lalu kirim pesannya ke grup WA.</p>
+      <p className="sub" style={{ marginTop: 0 }}>Klik <b>＋ Pilih card</b> di kolom {kata}, centang card dari Workspace, isi target hari ini, simpan, lalu kirim pesannya ke grup WA.</p>
       {galat && <div className="galat" style={{ marginBottom: 8 }}>{galat}</div>}
       <div className="panel baris ws-atas" style={{ padding: '10px 14px' }}>
         <label className="ws-baris kecil"><b>Tanggal</b> <input type="date" value={tanggal} onChange={e => setTanggal(e.target.value)} style={{ width: 'auto' }} /></label>
-        <span className="redup kecil">Singkatan: <b>SK</b> Sketch · <b>LA</b> Line Art · <b>BS</b> Base Color · <b>RD</b> Rendering · <b>Rev</b> Revision</span>
+        <span className="redup kecil">Singkatan: {CHIP.filter(([, n]) => n).map(([c, n], i) => <span key={c}>{i > 0 && ' · '}<b>{c}</b> {n}</span>)}</span>
         {d.kelola && <span className="ws-saring"><button type="button" className="btn kecil" onClick={salinKemarin}>↺ Salin dari kemarin</button><button type="button" className="btn kecil utama" disabled={!ubah} onClick={simpan}>{ubah ? 'Simpan timeline' : 'Tersimpan'}</button></span>}
       </div>
       {ket && <p className="redup kecil">{ket}</p>}
@@ -86,24 +89,24 @@ export function Timeline({ studioId }) {
           {(lajur[o.id] ?? []).map((x, i) => <Kartu key={x.kartuId} x={x} dari={o.id} i={i} />)}
           {d.kelola && <button type="button" className="btn kecil ws-pilih-btn" onClick={() => setPilihUntuk(o.id)}>＋ Pilih card</button>}
         </section>)}
-        {d.kelola && d.tim.some(t => !orangTampil.includes(t)) && <section className="ws-lajur ws-lajur-tambah"><label className="kecil">Tambah kolom illustrator<select value="" onChange={e => e.target.value && setOrangExtra([...orangExtra, e.target.value])}><option value="">Pilih orang…</option>{d.tim.filter(t => !orangTampil.includes(t)).map(t => <option key={t.id} value={t.id}>{t.nama}</option>)}</select></label></section>}
+        {d.kelola && d.tim.some(t => !orangTampil.includes(t)) && <section className="ws-lajur ws-lajur-tambah"><label className="kecil">Tambah kolom {kata}<select value="" onChange={e => e.target.value && setOrangExtra([...orangExtra, e.target.value])}><option value="">Pilih orang…</option>{d.tim.filter(t => !orangTampil.includes(t)).map(t => <option key={t.id} value={t.id}>{t.nama}</option>)}</select></label></section>}
       </div>
-      {pilihUntuk && <PilihCard kartu={d.kartu} tim={d.tim} lajur={lajur} untuk={pilihUntuk} tutup={() => setPilihUntuk(null)} simpan={(tambah, lepas) => { terapkan(pilihUntuk, tambah, lepas); setPilihUntuk(null) }} />}
+      {pilihUntuk && <PilihCard kata={kata} kartu={d.kartu} tim={d.tim} lajur={lajur} untuk={pilihUntuk} tutup={() => setPilihUntuk(null)} simpan={(tambah, lepas) => { terapkan(pilihUntuk, tambah, lepas); setPilihUntuk(null) }} />}
       <div className="panel" style={{ marginTop: 14 }}>
         <div className="baris" style={{ justifyContent: 'space-between' }}><h3 style={{ margin: 0 }}>Pesan untuk grup WA</h3><span className="redup kecil">Terisi otomatis dari timeline di atas</span></div>
         <div className="ws-wa">{pesan()}</div>
         <div className="baris" style={{ marginTop: 10 }}>
           <button type="button" className="btn utama kecil" onClick={async () => setKet((await salin(pesan())) ? 'Pesan tersalin. Tempel di grup WA.' : 'Tidak bisa menyalin otomatis. Blok teksnya lalu salin manual.')}>Salin pesan</button>
           <button type="button" className="btn kecil" onClick={() => window.open('https://wa.me/?text=' + encodeURIComponent(pesan()), '_blank', 'noopener')}>Buka WhatsApp</button>
-          {ubah && <span className="redup kecil">Jangan lupa Simpan timeline dulu supaya muncul di Tugas illustrator.</span>}
+          {ubah && <span className="redup kecil">Jangan lupa Simpan timeline dulu supaya muncul di Tugas {kata}.</span>}
         </div>
-        <p className="redup kecil" style={{ marginBottom: 0 }}>Link di pesan membuka card di Workspace. Target hari ini juga muncul di card Tugas illustrator.</p>
+        <p className="redup kecil" style={{ marginBottom: 0 }}>Link di pesan membuka card di Workspace. Target hari ini juga muncul di card Tugas {kata}.</p>
       </div>
     </div>
   )
 }
 
-function PilihCard({ kartu, tim, lajur, untuk, tutup, simpan }) {
+function PilihCard({ kartu, tim, lajur, untuk, tutup, simpan, kata = 'illustrator' }) {
   const awal = new Set((lajur[untuk] ?? []).map(x => x.kartuId))
   const [pilih, setPilih] = useState(awal), [cari, setCari] = useState(''), [semua, setSemua] = useState(false)
   const daftar = kartu.filter(k => (semua || k.illustratorId === untuk || (k.illustratorLain ?? []).includes(untuk) || awal.has(k.id) || !k.illustratorId) && (!cari || k.judul.toLowerCase().includes(cari.toLowerCase())))
@@ -115,13 +118,13 @@ function PilihCard({ kartu, tim, lajur, untuk, tutup, simpan }) {
         <button type="button" className="ws-tutup" onClick={tutup} aria-label="Tutup">×</button>
         <h3>Pilih card untuk {nama}</h3>
         <input value={cari} onChange={e => setCari(e.target.value)} placeholder="Cari judul card…" aria-label="Cari card" autoFocus />
-        <label className="kecil ws-baris" style={{ margin: '8px 0' }}><input type="checkbox" checked={semua} onChange={e => setSemua(e.target.checked)} /> Tampilkan semua card Workspace (termasuk milik illustrator lain)</label>
+        <label className="kecil ws-baris" style={{ margin: '8px 0' }}><input type="checkbox" checked={semua} onChange={e => setSemua(e.target.checked)} /> Tampilkan semua card Workspace (termasuk milik {kata} lain)</label>
         <div className="ws-pilih-daftar">
           {daftar.length === 0 && <p className="redup kecil">Tidak ada card. Centang "Tampilkan semua card" di atas.</p>}
           {daftar.map(k => (
             <label key={k.id} className="ws-cek">
               <input type="checkbox" checked={pilih.has(k.id)} onChange={e => { const n = new Set(pilih); if (e.target.checked) n.add(k.id); else n.delete(k.id); setPilih(n) }} />
-              <span style={{ flex: 1, minWidth: 0 }}><b className="kecil">{k.judul}</b><span className="redup kecil" style={{ display: 'block' }}>{NAMA_TAHAP[k.tahap]}{k.tahapKerja ? ` (${NAMA_TAHAP[k.tahapKerja]})` : ''} · deadline {tglPendek(k.deadline)}</span></span>
+              <span style={{ flex: 1, minWidth: 0 }}><b className="kecil">{k.judul}</b><span className="redup kecil" style={{ display: 'block' }}>{k.kolom ?? `${NAMA_TAHAP[k.tahap]}${k.tahapKerja ? ` (${NAMA_TAHAP[k.tahapKerja]})` : ''}`} · deadline {tglPendek(k.deadline)}</span></span>
             </label>
           ))}
         </div>
@@ -233,18 +236,18 @@ export function Gaya({ studioId }) {
   if (!d) return <div className={galat ? 'galat' : 'redup'}>{galat || 'Memuat…'}</div>
   return (
     <div className="ws">
-      <p className="sub" style={{ marginTop: 0 }}>Panduan gaya gambar studio. {d.kelola ? 'Kamu bisa mengubah panduan ini.' : 'Hanya admin dan koordinator yang bisa mengubah, illustrator membaca saja.'}</p>
+      <p className="sub" style={{ marginTop: 0 }}>{d.musik ? 'Standar suara studio: format export, loop, penamaan file, dan contoh audio.' : 'Panduan gaya gambar studio.'} {d.kelola ? 'Kamu bisa mengubah panduan ini.' : `Hanya admin dan koordinator yang bisa mengubah, ${d.musik ? 'producer' : 'illustrator'} membaca saja.`}</p>
       {galat && <div className="galat" style={{ marginBottom: 8 }}>{galat}</div>}
       {d.kelola && !form && <button type="button" className="btn utama" style={{ marginBottom: 12 }} onClick={() => setForm({ judul: '', isi: '' })}>+ Tambah bagian</button>}
       {form && (
         <form className="panel" style={{ marginBottom: 14 }} onSubmit={e => { e.preventDefault(); jalan(async () => { if (form.id) await api(`/api/circle/ws/gaya/${form.id}`, { method: 'PUT', body: form }); else await api('/api/circle/ws/gaya', { method: 'POST', body: { ...form, studioId } }); setForm(null) }) }}>
           <h3 className="ws-h0">{form.id ? 'Ubah bagian' : 'Bagian baru'}</h3>
-          <label>Judul<input value={form.judul} onChange={e => setForm({ ...form, judul: e.target.value })} required maxLength={160} placeholder="Contoh: Proporsi wajah" /></label>
-          <label>Isi panduan<textarea rows={6} value={form.isi ?? ''} onChange={e => setForm({ ...form, isi: e.target.value })} maxLength={8000} /></label>
+          <label>Judul<input value={form.judul} onChange={e => setForm({ ...form, judul: e.target.value })} required maxLength={160} placeholder={d.musik ? 'Contoh: Format export' : 'Contoh: Proporsi wajah'} /></label>
+          <label>Isi panduan<textarea rows={6} value={form.isi ?? ''} onChange={e => setForm({ ...form, isi: e.target.value })} maxLength={8000} placeholder={d.musik ? 'Contoh: Master WAV 48 kHz 24-bit, preview MP3 320 kbps, stems per instrumen. Link contoh audio boleh ditempel di sini.' : undefined} /></label>
           <div className="modal-aksi"><button type="button" className="btn" onClick={() => setForm(null)}>Batal</button><button className="btn utama" disabled={sibuk}>Simpan</button></div>
         </form>
       )}
-      {!d.bagian.length ? <div className="panel redup">Belum ada panduan.{d.kelola ? ' Klik + Tambah bagian, atau impor dari Trello di Workspace (list GUIDELINES ikut masuk).' : ''}</div> : (
+      {!d.bagian.length ? <div className="panel redup">Belum ada panduan.{d.kelola ? (d.musik ? ' Klik + Tambah bagian untuk menulis standar suara studio, misalnya Format export, Loop BGM, Sound alerts, dan Penamaan file.' : ' Klik + Tambah bagian, atau impor dari Trello di Workspace (list GUIDELINES ikut masuk).') : ''}</div> : (
         <div className="ws-gaya">
           {d.bagian.map(b => (
             <div key={b.id} className="panel">

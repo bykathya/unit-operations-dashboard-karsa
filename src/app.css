@@ -725,3 +725,7 @@ span.ws-gambar { cursor: default; }
 .ws-brief-pdf-item { display: inline-flex; align-items: center; gap: 4px; }
 .ws-pilih-ilus { border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 6px 12px 8px; margin: 0; display: flex; flex-wrap: wrap; gap: 4px 16px; }
 .ws-pilih-ilus legend { font-size: 13px; font-weight: 600; padding: 0 4px; }
+/* Studio musik (27 Des 2026): daftar audio hasil producer */
+.ws-audio { display: grid; gap: 8px; margin: 6px 0; }
+.ws-audio-baris { display: grid; gap: 6px; padding: 8px 10px; border: 1px solid var(--border); border-radius: 12px; background: var(--bg-card); }
+.ws-audio-baris audio { height: 36px; }
