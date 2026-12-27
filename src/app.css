@@ -729,3 +729,12 @@ span.ws-gambar { cursor: default; }
 .ws-audio { display: grid; gap: 8px; margin: 6px 0; }
 .ws-audio-baris { display: grid; gap: 6px; padding: 8px 10px; border: 1px solid var(--border); border-radius: 12px; background: var(--bg-card); }
 .ws-audio-baris audio { height: 36px; }
+/* Invoice PH bulanan (27 Des 2026) */
+.ivph-rek { margin-bottom: 12px; }
+.ivph-isian { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px; margin-top: 8px; }
+.ivph-isian label { display: grid; gap: 3px; font-size: 12px; color: var(--text-muted, var(--text)); }
+.ivph-isian .lebar { grid-column: 1 / -1; }
+.ivph-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; }
+.ivph-daftar { display: grid; margin-top: 8px; }
+.ivph-baris { display: flex; gap: 8px; align-items: flex-start; padding: 6px 0; border-bottom: 1px solid var(--border); font-size: 14px; }
+.ivph-baris input[type=checkbox] { width: 18px; height: 18px; margin-top: 2px; flex: none; }

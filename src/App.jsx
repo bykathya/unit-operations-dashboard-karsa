@@ -31,7 +31,8 @@ import JenjangKarier from './JenjangKarier'
 import Workspace, { mintaBuka } from './Workspace'
 import { Timeline, OrderPh, Arsip, Gaya, KabarCard, PanduanTab } from './WorkspaceLain'
 import Kpi from './Kpi' // KPI Admin (9 Des 2026)
-import DailySheet from './DailySheet' // menggantikan Pemasukan (27 Nov 2026); Pemasukan.jsx disimpan
+import DailySheet from './DailySheet'
+import InvoicePh from './InvoicePh' // Invoice PH bulanan (27 Des 2026) // menggantikan Pemasukan (27 Nov 2026); Pemasukan.jsx disimpan
 import Ltk from './Ltk' // menu LTK disembunyikan 10 Nov 2026 (masukan tim: yang dicatat hanya order deal; lempar ada di produksi). Fitur & data utuh — kembalikan dengan menambah ['ltk', 'Lempar-Terima (LTK)'] ke daftar tab
 import Beranda from './Beranda'
 import Penjualan from './Penjualan'
@@ -164,7 +165,7 @@ export default function App() {
   // ART DIRECTOR (27 Des 2026): kelola menu Produksi + Daily Sheet lihat saja (ubah order PH saja); server yang menjaga hak aksesnya
   const artDirector = !!studio?.artDirector
   const tabWorkspace = studio?.fiturWorkspace && !keuangan ? [['ws', 'Workspace'], ['wstugas', musik ? 'Tugas producer' : 'Tugas illustrator'], ...(kelola || artDirector ? [['wstimeline', 'Timeline hari ini'], ['wsorder', 'Order PH'], ['wsfreelance', 'Freelance']] : []), ['wsarsip', 'Archive'], ['wsgaya', musik ? 'Sound Guidelines' : 'Art Style Guidelines']] : []
-  const daftarTab = [...daftarTab1.filter(([k]) => lihatSaja || k !== 'updateklien'), ...(artDirector && !daftarTab1.some(([k]) => k === 'pemasukan') ? [['pemasukan', 'Daily Sheet']] : []), ...tabWorkspace, ...(saya?.atasan ? [['manajemen', 'Manajemen']] : []), ['slip', 'Slip saya'], ['ordersaya', 'Order saya'], ...(studio?.kpi ? [['kpi', 'KPI Admin']] : []), ['kru', 'Tim'], ['manifest', 'Manifest'], ['sop', 'SOP & Aturan'], ['karier', 'Jenjang karier'], ['profil', 'Profil saya'], tabDiskusi]
+  const daftarTab = [...daftarTab1.filter(([k]) => lihatSaja || k !== 'updateklien'), ...(artDirector && !daftarTab1.some(([k]) => k === 'pemasukan') ? [['pemasukan', 'Daily Sheet']] : []), ...((kelola || artDirector) && !keuangan && !lihatSaja ? [['invoiceph', 'Invoice PH']] : []), ...tabWorkspace, ...(saya?.atasan ? [['manajemen', 'Manajemen']] : []), ['slip', 'Slip saya'], ['ordersaya', 'Order saya'], ...(studio?.kpi ? [['kpi', 'KPI Admin']] : []), ['kru', 'Tim'], ['manifest', 'Manifest'], ['sop', 'SOP & Aturan'], ['karier', 'Jenjang karier'], ['profil', 'Profil saya'], tabDiskusi]
     .filter(([k]) => !TAB_DISEMBUNYIKAN.includes(k))
   const tabAktif = daftarTab.some(([k]) => k === tab) ? tab : daftarTab[0][0]
   const perCircle = Object.entries((saya?.studios ?? []).reduce((a, s) => { const k = s.circle?.nama ?? s.rumahUsaha?.nama ?? s.induk?.nama ?? 'Lainnya'; (a[k] ??= []).push(s); return a }, {}))
@@ -249,6 +250,7 @@ export default function App() {
         {studioId && tabAktif === 'wsarsip' && <><PanduanTab studioId={studioId} bagian="Archive" /><Arsip key={studioId + 'ar'} studioId={studioId} /></>}
         {studioId && tabAktif === 'wsgaya' && <><PanduanTab studioId={studioId} bagian={studio?.jenisWs === 'MUSIK' ? 'Sound Guidelines' : 'Art Style Guidelines'} /><Gaya key={studioId + 'gy'} studioId={studioId} /></>}
         {studioId && tabAktif === 'kpi' && <Kpi key={studioId} studioId={studioId} />}
+        {studioId && tabAktif === 'invoiceph' && <InvoicePh key={studioId} studioId={studioId} namaStudio={studio?.nama?.trim()} />}
         {studioId && tabAktif === 'pemasukan' && <DailySheet key={studioId} studioId={studioId} lingkup={lingkup} pindah={setTab} namaStudio={studio?.nama?.trim()} />}
         {studioId && tabAktif === 'arus' && <ArusKas key={studioId} studioId={studioId} />}
         {studioId && tabAktif === 'freelancer' && <Freelancer studioId={studioId} lingkup={lingkup} />}
