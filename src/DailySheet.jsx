@@ -100,6 +100,8 @@ function TabInbox({ d, studioId, akunPilih, aksi }) {
     aksi(() => api(form === 'inbox' ? `${A}/inbox` : `${A}/order`, { method: 'POST', body }), () => setForm(null))
   }
   const ubahOrder = (o, body) => aksi(() => api(`${A}/order/${o.id}`, { method: 'PATCH', body }))
+  // Art Director (27 Des 2026): Daily Sheet lihat saja, kecuali order PH
+  const bolehO = (o) => d.bolehUbah || (d.artDirector && !!o.ph)
   // Ubah data dasar order (3 Des 2026): tanggal, akun, klien, produk, talent tim, nilai, kurs
   const [ubahId, setUbahId] = useState(null), [u, setU] = useState({})
   // Klik baris order → muncul bilah aksi Ubah / Hapus di bawahnya (7 Des 2026, permintaan Kepala Circle: tabel lebih rapi)
@@ -324,29 +326,29 @@ function TabInbox({ d, studioId, akunPilih, aksi }) {
         )}
         <Tabel kolom={[['Klien & produk'], ['Akun'], ['Executor'], ['Talent'], ['Deadline'], ['Nilai', 1], ['Status'], ['DP ($)', 1], ['Tip ($)', 1], ['Bayar']]} lebar={1040} jumlah={order.length} kosong='Belum ada order. Klik "+ Tambah order".'>
           {bagianAkun(order, o => o.platform).map(o => o.__judul ? <JudulBagian key={o.__judul} t={o.__judul} n={10} /> : (<Fragment key={o.id}>
-            <tr className={d.bolehUbah ? `ds-baris-pilih${pilihOrder === o.id ? ' dipilih' : ''}` : undefined}
-              onClick={d.bolehUbah ? (e => { if (!e.target.closest('button, select, input, a, label')) setPilihOrder(p => (p === o.id ? null : o.id)) }) : undefined}>
+            <tr className={bolehO(o) ? `ds-baris-pilih${pilihOrder === o.id ? ' dipilih' : ''}` : undefined}
+              onClick={bolehO(o) ? (e => { if (!e.target.closest('button, select, input, a, label')) setPilihOrder(p => (p === o.id ? null : o.id)) }) : undefined}>
               <Sel l="Klien & produk"><b>{o.klien}</b><div className="redup kecil">{o.produk} · {tgl(o.tanggal)}</div></Sel>
               <Sel l="Akun">{o.akun}{o.ph && o.pelempar && <div className="redup kecil">dari {o.pelempar}</div>}</Sel>
-              <Sel l="Executor">{d.bolehUbah
+              <Sel l="Executor">{bolehO(o)
                 ? <select value={o.executorId ?? ''} onChange={e => ubahOrder(o, { executorId: e.target.value || null })}><option value="">—</option>{d.pilihan.anggota.map(a => <option key={a.id} value={a.id}>{a.nama}</option>)}</select>
                 : (o.executor ?? '—')}</Sel>
               <Sel l="Talent">{[...o.talent.map(t => t.nama), ...(o.freelance ?? []).map(x => `${x.nama} (freelance)`)].join(' & ') || '—'}</Sel>
-              <Sel l="Deadline">{d.bolehUbah ? <input type="date" value={o.deadline ? String(o.deadline).slice(0, 10) : ''} onChange={e => ubahOrder(o, { deadline: e.target.value || null })} /> : tgl(o.deadline)}</Sel>
+              <Sel l="Deadline">{bolehO(o) ? <input type="date" value={o.deadline ? String(o.deadline).slice(0, 10) : ''} onChange={e => ubahOrder(o, { deadline: e.target.value || null })} /> : tgl(o.deadline)}</Sel>
               <Sel l="Nilai" kanan>{usd(o.realUsd)}<div className="redup kecil">{formatRp(o.nilaiRp)}</div></Sel>
-              <Sel l="Status">{d.bolehUbah
+              <Sel l="Status">{bolehO(o)
                 ? <select value={o.progres} onChange={e => ubahOrder(o, { progres: e.target.value })}>{d.pilihan.progres.map(p => <option key={p} value={p}>{LABEL_PROGRES[p]}</option>)}</select>
                 : <span className={`lencana ${KELAS_PROGRES[o.progres]}`}>{LABEL_PROGRES[o.progres]}</span>}</Sel>
               <Sel l={o.ph ? 'DP (Rp)' : 'DP ($)'} kanan>{o.ph
-                ? (d.bolehUbah ? <input className="ds-angka" type="number" min="0" step="1" defaultValue={o.partialRp || ''} onBlur={angkaBlur(o, 'partialRp')} /> : formatRp(o.partialRp))
-                : (d.bolehUbah ? <input className="ds-angka" type="number" min="0" step="0.01" defaultValue={o.partialUsd || ''} onBlur={angkaBlur(o, 'partialUsd')} /> : usd(o.partialUsd))}</Sel>
-              <Sel l="Tip ($)" kanan>{d.bolehUbah ? <input className="ds-angka" type="number" min="0" step="0.01" defaultValue={o.tipUsd || ''} onBlur={angkaBlur(o, 'tipUsd')} /> : usd(o.tipUsd)}</Sel>
-              <Sel l="Bayar">{d.bolehUbah
+                ? (bolehO(o) ? <input className="ds-angka" type="number" min="0" step="1" defaultValue={o.partialRp || ''} onBlur={angkaBlur(o, 'partialRp')} /> : formatRp(o.partialRp))
+                : (bolehO(o) ? <input className="ds-angka" type="number" min="0" step="0.01" defaultValue={o.partialUsd || ''} onBlur={angkaBlur(o, 'partialUsd')} /> : usd(o.partialUsd))}</Sel>
+              <Sel l="Tip ($)" kanan>{bolehO(o) ? <input className="ds-angka" type="number" min="0" step="0.01" defaultValue={o.tipUsd || ''} onBlur={angkaBlur(o, 'tipUsd')} /> : usd(o.tipUsd)}</Sel>
+              <Sel l="Bayar">{bolehO(o)
                 ? <button className={`btn kecil ${o.lunas ? 'ds-lunas' : ''}`} onClick={() => ubahOrder(o, { lunas: !o.lunas })} title="Klik untuk mengubah">{o.lunas ? '✓ Lunas' : 'Belum lunas'}</button>
                 : (o.lunas ? '✓ Lunas' : 'Belum lunas')}
-                {d.bolehUbah && <select className="ds-jalur" value={o.jalurBayar ?? ''} onChange={e => ubahOrder(o, { jalurBayar: e.target.value || null })} aria-label="Jalur bayar"><option value="">jalur bayar…</option>{d.pilihan.jalur.map(j => <option key={j}>{j}</option>)}</select>}</Sel>
+                {bolehO(o) && <select className="ds-jalur" value={o.jalurBayar ?? ''} onChange={e => ubahOrder(o, { jalurBayar: e.target.value || null })} aria-label="Jalur bayar"><option value="">jalur bayar…</option>{d.pilihan.jalur.map(j => <option key={j}>{j}</option>)}</select>}</Sel>
             </tr>
-            {d.bolehUbah && pilihOrder === o.id && (
+            {bolehO(o) && pilihOrder === o.id && (
               <tr className="ds-aksi-baris"><td colSpan={10}>
                 <div className="ds-aksi">
                   <span className="ds-aksi-nama">{o.klien}{o.produk ? ` · ${o.produk}` : ''}</span>

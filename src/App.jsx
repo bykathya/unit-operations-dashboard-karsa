@@ -161,8 +161,10 @@ export default function App() {
   // Workspace PM & PH (22 Des 2026): hanya studio yang menyalakan Workspace (Sorai dulu)
   // 27 Des 2026: studio musik (Studio.jenisWs = MUSIK, mis. Karsa) memakai istilah producer dan Sound Guidelines
   const musik = studio?.jenisWs === 'MUSIK'
-  const tabWorkspace = studio?.fiturWorkspace && !keuangan ? [['ws', 'Workspace'], ['wstugas', musik ? 'Tugas producer' : 'Tugas illustrator'], ...(kelola ? [['wstimeline', 'Timeline hari ini'], ['wsorder', 'Order PH'], ['wsfreelance', 'Freelance']] : []), ['wsarsip', 'Archive'], ['wsgaya', musik ? 'Sound Guidelines' : 'Art Style Guidelines']] : []
-  const daftarTab = [...daftarTab1.filter(([k]) => lihatSaja || k !== 'updateklien'), ...tabWorkspace, ...(saya?.atasan ? [['manajemen', 'Manajemen']] : []), ['slip', 'Slip saya'], ['ordersaya', 'Order saya'], ...(studio?.kpi ? [['kpi', 'KPI Admin']] : []), ['kru', 'Tim'], ['manifest', 'Manifest'], ['sop', 'SOP & Aturan'], ['karier', 'Jenjang karier'], ['profil', 'Profil saya'], tabDiskusi]
+  // ART DIRECTOR (27 Des 2026): kelola menu Produksi + Daily Sheet lihat saja (ubah order PH saja); server yang menjaga hak aksesnya
+  const artDirector = !!studio?.artDirector
+  const tabWorkspace = studio?.fiturWorkspace && !keuangan ? [['ws', 'Workspace'], ['wstugas', musik ? 'Tugas producer' : 'Tugas illustrator'], ...(kelola || artDirector ? [['wstimeline', 'Timeline hari ini'], ['wsorder', 'Order PH'], ['wsfreelance', 'Freelance']] : []), ['wsarsip', 'Archive'], ['wsgaya', musik ? 'Sound Guidelines' : 'Art Style Guidelines']] : []
+  const daftarTab = [...daftarTab1.filter(([k]) => lihatSaja || k !== 'updateklien'), ...(artDirector && !daftarTab1.some(([k]) => k === 'pemasukan') ? [['pemasukan', 'Daily Sheet']] : []), ...tabWorkspace, ...(saya?.atasan ? [['manajemen', 'Manajemen']] : []), ['slip', 'Slip saya'], ['ordersaya', 'Order saya'], ...(studio?.kpi ? [['kpi', 'KPI Admin']] : []), ['kru', 'Tim'], ['manifest', 'Manifest'], ['sop', 'SOP & Aturan'], ['karier', 'Jenjang karier'], ['profil', 'Profil saya'], tabDiskusi]
     .filter(([k]) => !TAB_DISEMBUNYIKAN.includes(k))
   const tabAktif = daftarTab.some(([k]) => k === tab) ? tab : daftarTab[0][0]
   const perCircle = Object.entries((saya?.studios ?? []).reduce((a, s) => { const k = s.circle?.nama ?? s.rumahUsaha?.nama ?? s.induk?.nama ?? 'Lainnya'; (a[k] ??= []).push(s); return a }, {}))
