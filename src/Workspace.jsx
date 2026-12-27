@@ -30,7 +30,7 @@ const tglLabel = (s) => { const [, m, d] = String(s).split('-').map(Number); ret
 const baruSaja = (d, jam = 72) => d && Date.now() - new Date(d).getTime() < jam * 3600000
 // Satu card bisa dikerjakan lebih dari satu illustrator (24 Des 2026): illustratorId = utama, illustratorLain = tambahan
 const semuaIlus = (k) => [k.illustratorId, ...(k.illustratorLain ?? [])].filter(Boolean)
-function PilihIlus({ tim, nilai, ubah, studioId = null }) {
+function PilihIlus({ tim, nilai, ubah, studioId = null, kata = 'illustrator' }) {
   const ids = semuaIlus(nilai)
   const klik = (id) => { const baru = ids.includes(id) ? ids.filter(x => x !== id) : [...ids, id]; ubah({ illustratorId: baru[0] ?? '', illustratorLain: baru.slice(1) }) }
   // 26 Des 2026: freelance dipilih di kotak yang sama (database freelance); hanya saat Edit brief (nilai.freelanceId terdefinisi)
@@ -38,7 +38,7 @@ function PilihIlus({ tim, nilai, ubah, studioId = null }) {
   const [db, setDb] = useState(null)
   useEffect(() => { if (adaFl && !db) api(`/api/circle/ws/freelance/db?studioId=${studioId}`).then(setDb).catch(() => setDb([])) }, [adaFl, db, studioId])
   return (
-    <fieldset className="ws-pilih-ilus"><legend>Illustrator <span className="redup kecil">(bisa lebih dari satu)</span></legend>
+    <fieldset className="ws-pilih-ilus"><legend>{kata === 'producer' ? 'Producer' : 'Illustrator'} <span className="redup kecil">(bisa lebih dari satu)</span></legend>
       {tim.map(t => <label key={t.id} className="ws-cek"><input type="checkbox" checked={ids.includes(t.id)} onChange={() => klik(t.id)} /> {t.nama}{ids[0] === t.id && ids.length > 1 ? <span className="redup kecil"> · utama</span> : ''}</label>)}
       {adaFl && (
         <div className="ws-garis" style={{ width: '100%', paddingTop: 8 }}>
@@ -160,7 +160,26 @@ function SumberFile({ k, kelola, bolehUnggah, jalan, sibuk }) {
     </div>
   )
 }
-const saringFile = (list) => { const ok = [...list].filter(f => /^image\/(png|jpe?g|webp|gif)$/i.test(f.type) && f.size > 0 && f.size <= MAKS_MB * 1024 * 1024); return { ok, ditolak: list.length - ok.length } }
+const saringFile = (list, audio = false) => { const ok = [...list].filter(f => f.size > 0 && ((/^image\/(png|jpe?g|webp|gif)$/i.test(f.type) && f.size <= MAKS_MB * 1024 * 1024) || (audio && /^audio\/(mpeg|mp3|wav|x-wav|wave|vnd\.wave)$/i.test(f.type) && f.size <= 50 * 1024 * 1024))); return { ok, ditolak: list.length - ok.length } }
+// 27 Des 2026 (studio musik): hasil producer berupa audio MP3/WAV, diputar langsung di card. Audio diambil saat tombol putar diklik.
+export const adalahAudio = (l) => /^audio\//i.test(l?.mime ?? '')
+export function PutarAudio({ id, nama }) {
+  const [src, setSrc] = useState(null), [muat, setMuat] = useState(false), [galat, setGalat] = useState('')
+  if (src) return <audio src={src} controls autoPlay preload="auto" style={{ width: '100%' }} aria-label={nama} />
+  return <button type="button" className="btn kecil" disabled={muat} onClick={() => { setMuat(true); urlGambar(id).then(setSrc).catch(() => setGalat('Audio tidak bisa dibuka')).finally(() => setMuat(false)) }}>{muat ? 'Memuat…' : galat || `▶ Putar ${nama}`}</button>
+}
+function ZonaAudio({ label, onPilih, sibuk }) {
+  const ref = useRef(null)
+  return (
+    <div className="ws-unggah">
+      <b className="kecil">{label}</b>
+      <button type="button" className="ws-zona" disabled={sibuk} onClick={() => ref.current?.click()} onDragOver={e => e.preventDefault()} onDrop={e => { e.preventDefault(); onPilih(e.dataTransfer.files) }}>
+        {sibuk ? 'Mengunggah…' : '＋ Pilih audio (MP3 atau WAV, maks 50 MB)'}
+      </button>
+      <input ref={ref} type="file" accept="audio/mpeg,audio/wav,.mp3,.wav" multiple hidden onChange={e => { onPilih(e.target.files); e.target.value = '' }} />
+    </div>
+  )
+}
 function ZonaUnggah({ label, onPilih, sibuk }) {
   const ref = useRef(null)
   return (
@@ -172,6 +191,10 @@ function ZonaUnggah({ label, onPilih, sibuk }) {
       <input ref={ref} type="file" accept="image/jpeg,image/png,image/webp,image/gif" multiple hidden onChange={e => { onPilih(e.target.files); e.target.value = '' }} />
     </div>
   )
+}
+function TombolAudio({ onPilih, sibuk }) {
+  const ref = useRef(null)
+  return <><button type="button" className="btn kecil" disabled={sibuk} onClick={() => ref.current?.click()} style={{ margin: '6px 6px 6px 0' }}>{sibuk ? 'Mengunggah…' : '＋ Tambah audio'}</button><input ref={ref} type="file" accept="audio/mpeg,audio/wav,.mp3,.wav" multiple hidden onChange={e => { onPilih(e.target.files); e.target.value = '' }} /></>
 }
 function TombolUnggah({ onPilih, sibuk, label = '＋ Add' }) {
   const ref = useRef(null)
@@ -220,7 +243,11 @@ export const mintaBuka = (id) => { bukaTertunda = id }
 export default function Workspace({ studioId, mode = 'papan' }) {
   const [d, setD] = useState(null), [galat, setGalat] = useState(''), [buka, setBuka] = useState(() => { const x = bukaTertunda; bukaTertunda = null; return x }), [baru, setBaru] = useState(false), [impor, setImpor] = useState(false)
   const [filter, setFilter] = useState(''), [flPilih, setFlPilih] = useState(''), [jenisOrder, setJenisOrder] = useState(''), [orang, setOrang] = useState(null), [atas, setAtas] = useState(null)
-  const muat = useCallback(() => api(`/api/circle/ws?studioId=${studioId}`).then(x => { setD(x); setGalat('') }).catch(e => setGalat(e.message)), [studioId])
+  // 27 Des 2026 (kolom sendiri/Karsa): tidak ada approve; card "selesai hari ini" = dipindah ke kolom tunggu (NEED QC dst.) atau selesai
+  const muat = useCallback(() => api(`/api/circle/ws?studioId=${studioId}`).then(x => {
+    if (x.kolomWs?.length) { const t = Object.fromEntries(x.kolomWs.map(c => [c.nama, c.tahap])); x.kartu = x.kartu.map(k => ({ ...k, approvePada: k.pindahPada && ['TUNGGU', 'DONE'].includes(t[k.kolom]) ? k.pindahPada : null })) }
+    setD(x); setGalat('')
+  }).catch(e => setGalat(e.message)), [studioId])
   useEffect(() => { muat() }, [muat])
   const tabOrang = useMemo(() => {
     if (!d) return []
@@ -242,7 +269,7 @@ export default function Workspace({ studioId, mode = 'papan' }) {
     if (jenisOrder === 'ph') kartu = kartu.filter(k => k.pelemparNama); else if (jenisOrder === 'langsung') kartu = kartu.filter(k => !k.pelemparNama)
   }
   // 27 Des 2026: studio dengan kolom sendiri (Karsa) → kolom persis Trello; pengelola dan pemegang card boleh menggeser
-  const bebas = !!d.kolomWs?.length, kata = bebas ? 'producer' : 'illustrator'
+  const bebas = !!d.kolomWs?.length, kata = d.musik ? 'producer' : 'illustrator'
   const tempat = (k) => (bebas ? k.kolom : kolomDari(k.tahap))
   const bolehSeret = (k) => (mode === 'papan' || mode === 'freelance') && (d.kelola || (bebas && k.milikSaya))
   const bisaSeret = (mode === 'papan' || mode === 'freelance') && (d.kelola || bebas)
@@ -272,17 +299,18 @@ export default function Workspace({ studioId, mode = 'papan' }) {
               <label className="ws-baris redup kecil">Filter: <select value={filter} onChange={e => setFilter(e.target.value)} aria-label={`Saring ${kata}`}><option value="">Semua {kata}</option>{d.tim.map(t => <option key={t.id} value={t.id}>{t.nama}</option>)}<option value="-">Belum ditentukan</option></select></label>
               <select value={jenisOrder} onChange={e => setJenisOrder(e.target.value)} aria-label="Saring order"><option value="">Semua order</option><option value="langsung">Order langsung</option><option value="ph">PH LTK</option></select>
               {d.kelola && <button type="button" className="btn kecil" onClick={() => setImpor(true)}>Impor dari Trello</button>}
+              {d.kelola && <select className="kecil" value={d.musik ? 'MUSIK' : ''} aria-label="Jenis studio" title="Mengubah istilah di menu Produksi" onChange={e => api('/api/circle/ws/jenis', { method: 'PUT', body: { studioId, jenis: e.target.value || null } }).then(() => window.location.reload()).catch(er => setGalat(er.message))}><option value="">Studio ilustrasi</option><option value="MUSIK">Studio musik</option></select>}
             </span>
           </div>
         </>
       ) : (
         <>
-          <p className="sub" style={{ marginTop: 0 }}>Hanya card dari Timeline hari ini. Card lain ada di Workspace. Klik card untuk melihat brief dan mengerjakan.</p>
-          {tabOrang.length > 1 && <div className="ws-tab" role="tablist" aria-label="Pilih illustrator">{tabOrang.map(t => <button key={t.id} type="button" role="tab" aria-selected={t.id === orangAktif} className={t.id === orangAktif ? 'on' : ''} onClick={() => setOrang(t.id)}>{t.nama}</button>)}</div>}
+          <p className="sub" style={{ marginTop: 0 }}>Hanya card dari Timeline hari ini. Card lain ada di Workspace. Klik card untuk {d.musik ? 'membaca brief, mengunggah audio hasil, dan memindah kolomnya' : 'melihat brief dan mengerjakan'}.</p>
+          {tabOrang.length > 1 && <div className="ws-tab" role="tablist" aria-label={`Pilih ${kata}`}>{tabOrang.map(t => <button key={t.id} type="button" role="tab" aria-selected={t.id === orangAktif} className={t.id === orangAktif ? 'on' : ''} onClick={() => setOrang(t.id)}>{t.nama}</button>)}</div>}
           <div className="ws-angka">
             <div><span className="redup">Card aktif</span><b>{jml.aktif}</b></div>
             <div><span className="redup">Perlu revisi</span><b style={jml.revisi ? { color: 'var(--red)' } : undefined}>{jml.revisi}</b></div>
-            <div><span className="redup">Menunggu approval</span><b>{jml.tunggu}</b></div>
+            <div><span className="redup">{bebas ? 'Selesai hari ini' : 'Menunggu approval'}</span><b>{bebas ? kartuDone.length : jml.tunggu}</b></div>
             <div><span className="redup">Deadline terdekat</span><b>{tglPendek(terdekat)}</b></div>
           </div>
           {!kartu.length && !kartuDone.length && <div className="panel redup">Belum ada card di Timeline hari ini. Admin membagi pekerjaan tiap pagi lewat menu Timeline hari ini. Semua card tetap bisa dilihat di Workspace.</div>}
@@ -300,11 +328,11 @@ export default function Workspace({ studioId, mode = 'papan' }) {
           )
         })}
         {mode === 'tugas' && orangAktif && (
-          <section className="ws-kolom done" aria-label="Timeline Done">
-            <h4><span>Timeline Done</span><span>{kartuDone.length}</span></h4>
-            <p className="redup kecil" style={{ margin: '0 0 8px' }}>Sudah di-approve admin. Hilang dari sini 24 jam setelah approve.</p>
-            {!kartuDone.length && <p className="redup kecil">Belum ada yang di-approve hari ini.</p>}
-            {kartuDone.map(k => <Kartu key={k.id} k={k} hari={d.hariIni} orang={orangAktif} bisaSeret={false} buka={setBuka} />)}
+          <section className="ws-kolom done" aria-label={bebas ? 'Selesai hari ini' : 'Timeline Done'}>
+            <h4><span>{bebas ? 'Selesai hari ini' : 'Timeline Done'}</span><span>{kartuDone.length}</span></h4>
+            <p className="redup kecil" style={{ margin: '0 0 8px' }}>{bebas ? 'Sudah dipindah ke kolom cek atau selesai (mis. NEED QC). Hilang dari sini 24 jam kemudian.' : 'Sudah di-approve admin. Hilang dari sini 24 jam setelah approve.'}</p>
+            {!kartuDone.length && <p className="redup kecil">{bebas ? 'Belum ada yang selesai hari ini.' : 'Belum ada yang di-approve hari ini.'}</p>}
+            {kartuDone.map(k => <Kartu key={k.id} k={k} hari={d.hariIni} orang={orangAktif} bisaSeret={false} buka={setBuka} bebas={bebas} kata={kata} />)}
           </section>
         )}
       </div>
@@ -369,7 +397,7 @@ function CardBaru({ studioId, papan, tutup, selesai: beres }) {
         <div className="dua">
           <label>Jenis pekerjaan<input value={f.jenis} onChange={set('jenis')} maxLength={80} placeholder="Contoh: Anime Illustration" /></label>
           <label>Akun<select value={f.akunNama} onChange={set('akunNama')}><option value="">—</option>{papan.akun.map(a => <option key={a}>{a}</option>)}</select></label>
-          <PilihIlus tim={papan.tim} nilai={f} ubah={v => setF({ ...f, ...v })} />
+          <PilihIlus tim={papan.tim} nilai={f} ubah={v => setF({ ...f, ...v })} kata={papan.musik ? 'producer' : 'illustrator'} />
           <label>Deadline<input type="date" value={f.deadline} onChange={set('deadline')} /></label>
           {bebas ? <label>Kolom<select value={f.kolom} onChange={set('kolom')}>{papan.kolomWs.map(c => <option key={c.nama}>{c.nama}</option>)}</select></label>
             : <label>Mulai di tahap<select value={f.tahap} onChange={set('tahap')}>{['TODO', ...TAHAP_KERJA].map(t => <option key={t} value={t}>{NAMA_TAHAP[t]}</option>)}</select></label>}
@@ -389,7 +417,7 @@ function useKartu(id, segarkan) {
   useEffect(() => { muat() }, [muat])
   const jalan = async (fn) => { setSibuk(true); setGalat(''); try { const r = await fn(); await muat(); segarkan?.(); return r ?? true } catch (er) { setGalat(er.message); return null } finally { setSibuk(false) } }
   const aksi = (nama, ekstra = {}) => jalan(() => api(`/api/circle/ws/kartu/${id}/aksi`, { method: 'POST', body: { aksi: nama, ...ekstra } }))
-  const unggah = (files, data) => { const { ok, ditolak } = saringFile(files); if (ditolak) setGalat(`${ditolak} file dilewati (bukan gambar, file kosong, atau lebih dari ${MAKS_MB} MB). Kalau file dari iCloud, simpan dulu ke iPad lalu pilih ulang`); if (!ok.length) return Promise.resolve(null); return jalan(() => unggahGambar(id, ok, data)) }
+  const unggah = (files, data) => { const { ok, ditolak } = saringFile(files, !!k?.musik); if (ditolak) setGalat(`${ditolak} file dilewati (${k?.musik ? 'bukan gambar atau audio MP3/WAV, file kosong, atau terlalu besar' : `bukan gambar, file kosong, atau lebih dari ${MAKS_MB} MB`}). Kalau file dari iCloud, simpan dulu ke perangkat lalu pilih ulang`); if (!ok.length) return Promise.resolve(null); return jalan(() => unggahGambar(id, ok, data)) }
   return { k, galat, setGalat, sibuk, jalan, aksi, unggah, muat }
 }
 const infoCard = (k) => {
@@ -473,7 +501,7 @@ function BriefDl({ k, papan, jalan }) {
       <div className="ws-info">
         <div><span>Jenis pekerjaan</span><b>{k.jenis ?? '—'}</b></div>
         <div><span>Delivery time</span><b>{tglPanjang(k.deadline)}</b></div>
-        <div><span>Size artboard</span><b>{k.briefSize ? bersihMd(k.briefSize) : '—'}</b></div>
+        <div><span>{k.musik ? 'Durasi / format' : 'Size artboard'}</span><b>{k.briefSize ? bersihMd(k.briefSize) : '—'}</b></div>
         {papan.kelola && k.pelemparNama && <div><span>Harga PH</span><b>{k.hargaPh ? formatRp(k.hargaPh) : '—'}</b></div>}
         <div><span>Source files</span><b>{k.briefSource ? bersihMd(k.briefSource) : '—'}</b></div>
         <div><span>Talent{k.jadwal.length > 0 ? ' (diatur per hari)' : ''}</span><b style={{ whiteSpace: 'pre-wrap' }}>{talent}</b></div>
@@ -585,7 +613,7 @@ export function DetailAdmin({ id, papan, studioId, kembali, segarkan }) {
   const sisaRev = (t) => papan.maksRevisi - k.revisiDaftar.filter(r => r.tahap === t).length
   const hasil = k.lampiranDaftar.filter(l => l.jenis === 'HASIL' && l.adaBerkas)
   const lampir = k.lampiranDaftar.filter(l => !['MOODBOARD', 'SUMBER', 'BRIEF'].includes(l.jenis)), RINGKAS = 10, lampirTampil = semuaLampir || lampir.length <= RINGKAS ? lampir : lampir.slice(0, 4)
-  const asal = [k.pelemparNama ? `PH LTK dari ${k.pelemparNama}` : k.akunNama ? `Akun ${k.akunNama}` : null, `Illustrator ${k.illustrator ?? 'belum ditentukan'}`, `Deadline ${tglPanjang(k.deadline)}`].filter(Boolean).join(' · ')
+  const asal = [k.pelemparNama ? `PH LTK dari ${k.pelemparNama}` : k.akunNama ? `Akun ${k.akunNama}` : null, `${k.musik ? 'Producer' : 'Illustrator'} ${k.illustrator ?? 'belum ditentukan'}`, `Deadline ${tglPanjang(k.deadline)}`].filter(Boolean).join(' · ')
   const kirimRevisi = async (e) => {
     e.preventDefault()
     const r = await aksi('revisi', { notes: rev.notes, tahap: rev.tahap, cek: rev.cek.split('\n') })
@@ -624,9 +652,9 @@ export function DetailAdmin({ id, papan, studioId, kembali, segarkan }) {
                 <div className="dua">
                   <label>Jenis pekerjaan<input value={edit.jenis} onChange={e => setEdit({ ...edit, jenis: e.target.value })} maxLength={80} /></label>
                   <label>Akun<select value={edit.akunNama} onChange={e => setEdit({ ...edit, akunNama: e.target.value })}><option value="">—</option>{[...new Set([...papan.akun, edit.akunNama].filter(Boolean))].map(a => <option key={a}>{a}</option>)}</select></label>
-                  <PilihIlus tim={papan.tim} nilai={edit} ubah={v => setEdit({ ...edit, ...v })} studioId={studioId} />
+                  <PilihIlus tim={papan.tim} nilai={edit} ubah={v => setEdit({ ...edit, ...v })} studioId={studioId} kata={papan.musik ? 'producer' : 'illustrator'} />
                   <label>Delivery time<input type="date" value={edit.deadline} onChange={e => setEdit({ ...edit, deadline: e.target.value })} /></label>
-                  <label>Size artboard<input value={edit.briefSize} onChange={e => setEdit({ ...edit, briefSize: e.target.value })} maxLength={200} /></label>
+                  <label>{k.musik ? 'Durasi / format' : 'Size artboard'}<input value={edit.briefSize} onChange={e => setEdit({ ...edit, briefSize: e.target.value })} maxLength={200} /></label>
                   {edit.pelemparNama !== undefined && <label>Studio pelempar (khusus order PH)<input value={edit.pelemparNama} onChange={e => setEdit({ ...edit, pelemparNama: e.target.value })} maxLength={120} placeholder="Kosongkan kalau bukan order PH" /></label>}
                   {(k.pelemparNama || edit.pelemparNama) && <label>Harga PH (Rp)<input inputMode="numeric" value={edit.hargaPh} onChange={e => { const n = e.target.value.replace(/\D/g, '').slice(0, 10); setEdit({ ...edit, hargaPh: n ? Number(n).toLocaleString('id-ID') : '' }) }} /></label>}
                   <label>Source files<input value={edit.briefSource} onChange={e => setEdit({ ...edit, briefSource: e.target.value })} maxLength={300} /></label>
@@ -680,15 +708,16 @@ export function DetailAdmin({ id, papan, studioId, kembali, segarkan }) {
             <div className="ws-lampir">
               {lampirTampil.map(l => (
                 <div key={l.id} className="ws-lampir-baris">
-                  {l.adaBerkas ? <Gambar id={l.id} className="ws-thumb" onClick={() => setBesar(l.id)} alt={l.nama} /> : <span className="ws-thumb ws-link" aria-hidden="true">🔗</span>}
-                  <div className="ws-lampir-isi"><span className="ws-lampir-nama" title={l.nama}>{l.url ? <a href={l.url} target="_blank" rel="noopener noreferrer">{l.nama}</a> : l.nama}</span><span className="redup kecil">{tglPendek(l.createdAt)} · {l.olehNama ?? ''}{l.jenis === 'HASIL' ? ` · hasil ${NAMA_TAHAP[l.tahap] ?? ''}` : l.jenis === 'REVISI' ? ' · coretan revisi' : ''}{l.cover ? ' · Cover' : ''}</span></div>
-                  {l.adaBerkas && !l.cover && <button type="button" className="ws-ikon-btn" disabled={sibuk} title="Jadikan cover" aria-label={`Jadikan ${l.nama} cover`} onClick={() => jalan(() => api(`/api/circle/ws/lampiran/${l.id}`, { method: 'PUT', body: { cover: true } }))}>🖼</button>}
+                  {l.adaBerkas && adalahAudio(l) ? <span className="ws-thumb ws-link" aria-hidden="true">🎵</span> : l.adaBerkas ? <Gambar id={l.id} className="ws-thumb" onClick={() => setBesar(l.id)} alt={l.nama} /> : <span className="ws-thumb ws-link" aria-hidden="true">🔗</span>}
+                  <div className="ws-lampir-isi"><span className="ws-lampir-nama" title={l.nama}>{l.url ? <a href={l.url} target="_blank" rel="noopener noreferrer">{l.nama}</a> : l.nama}</span><span className="redup kecil">{tglPendek(l.createdAt)} · {l.olehNama ?? ''}{l.jenis === 'HASIL' ? (k.musik ? ' · hasil' : ` · hasil ${NAMA_TAHAP[l.tahap] ?? ''}`) : l.jenis === 'REVISI' ? ' · coretan revisi' : ''}{l.cover ? ' · Cover' : ''}</span>{l.adaBerkas && adalahAudio(l) && <PutarAudio id={l.id} nama={l.nama} />}</div>
+                  {l.adaBerkas && !l.cover && !adalahAudio(l) && <button type="button" className="ws-ikon-btn" disabled={sibuk} title="Jadikan cover" aria-label={`Jadikan ${l.nama} cover`} onClick={() => jalan(() => api(`/api/circle/ws/lampiran/${l.id}`, { method: 'PUT', body: { cover: true } }))}>🖼</button>}
                   <button type="button" className="ws-ikon-btn" disabled={sibuk} title="Hapus" aria-label={`Hapus ${l.nama}`} onClick={() => { if (window.confirm(`Hapus ${l.nama}?`)) jalan(() => api(`/api/circle/ws/lampiran/${l.id}`, { method: 'DELETE' })) }}>×</button>
                 </div>
               ))}
             </div>
             {lampir.length > RINGKAS && <button type="button" className="btn kecil" onClick={() => setSemuaLampir(!semuaLampir)} aria-expanded={semuaLampir}>{semuaLampir ? 'Ringkas lagi ▴' : `Lihat semua attachment (${lampir.length - 4} lainnya) ▾`}</button>}
-            <p className="redup kecil" style={{ marginBottom: 0 }}>Gambar terbaru dari illustrator otomatis jadi cover. Admin bisa pilih cover lain.{k.lampiranDaftar.some(l => l.olehNama === 'Trello') ? ' Lampiran dari Trello dibuka di Trello (perlu login Trello).' : ''}</p>
+            {k.musik && <TombolAudio sibuk={sibuk} onPilih={f => unggah(f, { jenis: 'LAMPIRAN' })} />}
+            <p className="redup kecil" style={{ marginBottom: 0 }}>{k.musik ? 'Audio (MP3/WAV) bisa diputar langsung di sini. ' : ''}Gambar terbaru dari {k.musik ? 'producer' : 'illustrator'} otomatis jadi cover. Admin bisa pilih cover lain.{k.lampiranDaftar.some(l => l.olehNama === 'Trello') ? ' Lampiran dari Trello dibuka di Trello (perlu login Trello).' : ''}</p>
           </div>
 
           <div className="panel">
@@ -765,6 +794,17 @@ export function DetailIlus({ id, papan, tutup, segarkan, studioId }) {
           {k.kolomWs ? (
             <>
               <PindahKolom k={k} bisa={kerja} sibuk={sibuk} aksi={aksi} />
+              {k.musik && (() => {
+                const audio = k.lampiranDaftar.filter(l => l.jenis === 'HASIL' && l.adaBerkas && adalahAudio(l))
+                return (
+                  <>
+                    <h4 className="ws-h">Hasil audio</h4>
+                    {kerja && <ZonaAudio label="Unggah audio hasil (demo, revisi, atau final)" sibuk={sibuk} onPilih={f => unggah(f, { jenis: 'HASIL' })} />}
+                    {audio.length ? <div className="ws-audio">{audio.map(l => <div key={l.id} className="ws-audio-baris"><div className="baris" style={{ gap: 6 }}><b className="kecil" style={{ flex: 1, minWidth: 0, overflowWrap: 'anywhere' }}>🎵 {l.nama}</b><span className="redup kecil">{tglPendek(l.createdAt)} · {l.olehNama ?? ''}</span>{kerja && <button type="button" className="ws-ikon-btn" aria-label={`Hapus ${l.nama}`} disabled={sibuk} onClick={() => { if (window.confirm(`Hapus ${l.nama}?`)) jalan(() => api(`/api/circle/ws/lampiran/${l.id}`, { method: 'DELETE' })) }}>×</button>}</div><PutarAudio id={l.id} nama={l.nama} /></div>)}</div> : <p className="redup kecil">Belum ada audio hasil.</p>}
+                    {kerja && <p className="redup kecil" style={{ margin: 0 }}>Sudah selesai? Pindahkan card ke kolom berikutnya, misalnya NEED QC.</p>}
+                  </>
+                )
+              })()}
               <h4 className="ws-h">Checklist</h4>
               {info.cekAktif.length ? <DaftarCek daftar={info.cekAktif} bisa={kerja} sibuk={sibuk} jalan={jalan} /> : <p className="redup kecil">Belum ada poin checklist.</p>}
             </>
