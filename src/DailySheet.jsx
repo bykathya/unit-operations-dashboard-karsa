@@ -82,14 +82,18 @@ function TabInbox({ d, studioId, akunPilih, aksi }) {
   const lunas = uangBulan.filter(o => o.lunas).reduce((s, o) => s + o.realUsd, 0)
   const partial = uangBulan.filter(o => !o.lunas).reduce((s, o) => s + (o.partialUsd || 0), 0)
   const tip = uangBulan.reduce((s, o) => s + (o.tipUsd || 0), 0)
-  const total = lunas + partial + tip
+  // Earn (27 Des 2026, Kepala Circle): SEMUA order bulan ini, sudah dibayar maupun belum. Target dihitung dari earn + tip.
+  const earn = uangBulan.reduce((s, o) => s + (o.realUsd || 0), 0)
+  const dibayar = lunas + partial
+  const total = earn + tip
+  const earnOrder = (o) => (o.realUsd || 0) + (o.tipUsd || 0)
   const masukOrder = (o) => (o.lunas ? o.realUsd : o.partialUsd || 0) + (o.tipUsd || 0)
   const rail = d.pilihan.jalur.map(j => ({ k: j, v: uangBulan.filter(o => (o.jalurBayar ?? 'Lainnya') === j).reduce((s, o) => s + masukOrder(o), 0) }))
   const sumberAkun = es ? es.order : d.order.filter(o => o.bulanIni)
-  const perAkun = (es ? es.akun : d.pilihan.akun).map(a => ({ k: a.nama, sub: a.platform, v: sumberAkun.filter(o => o.akunId === a.id).reduce((s, o) => s + masukOrder(o), 0) }))
+  const perAkun = (es ? es.akun : d.pilihan.akun).map(a => ({ k: a.nama, sub: a.platform, v: sumberAkun.filter(o => o.akunId === a.id).reduce((s, o) => s + earnOrder(o), 0) }))
   // PH LTK (15 Des 2026): order lemparan studio lain tidak punya akun jualan biasa → tampil sebagai satu akun "PH LTK"
   const orderPh = sumberAkun.filter(o => o.ph)
-  if (orderPh.length) perAkun.push({ k: 'PH LTK', sub: 'lemparan studio', v: orderPh.reduce((s, o) => s + masukOrder(o), 0) })
+  if (orderPh.length) perAkun.push({ k: 'PH LTK', sub: 'lemparan studio', v: orderPh.reduce((s, o) => s + earnOrder(o), 0) })
   const hitungProgres = (arr, p) => arr.filter(o => o.progres === p).length
 
   const kirim = (e) => {
@@ -145,10 +149,10 @@ function TabInbox({ d, studioId, akunPilih, aksi }) {
           <small className="kosong">Order Auto-Counter · hitungan otomatis</small>
           <h2>{namaAkunPilih ?? 'Semua akun'}{!namaAkunPilih && d.namaStudio ? ` ${d.namaStudio}` : ''}</h2>
           <div className="ds-enam">
-            <div><span>Realized Earn (Inbox)<small>uang yang sudah dibayar klien</small></span><b>{usd(lunas)}</b><small>{formatRp(lunas * d.pilihan.kursBawaan)}</small></div>
+            <div><span>Earn (semua order)<small>order bulan ini, sudah dibayar maupun belum</small></span><b>{usd(earn)}</b><small>{formatRp(earn * d.pilihan.kursBawaan)}</small></div>
             <div><span>Boost / Tip<small>tip tambahan dari klien</small></span><b>{usd(tip)}</b><small>{formatRp(tip * d.pilihan.kursBawaan)}</small></div>
-            <div><span>Partial (Order Progress)<small>cicilan / DP yang masuk</small></span><b>{usd(partial)}</b><small>{formatRp(partial * d.pilihan.kursBawaan)}</small></div>
-            <div className="pink"><span>Milestone Total<small>jumlah ketiganya</small></span><b>{usd(total)}</b><small>{formatRp(total * d.pilihan.kursBawaan)}</small></div>
+            <div><span>Sudah dibayar<small>lunas dan DP yang sudah masuk</small></span><b>{usd(dibayar)}</b><small>{formatRp(dibayar * d.pilihan.kursBawaan)} · belum dibayar {usd(Math.max(0, earn - dibayar))}</small></div>
+            <div className="pink"><span>Milestone Total<small>earn + tip, dasar target</small></span><b>{usd(total)}</b><small>{formatRp(total * d.pilihan.kursBawaan)}</small></div>
             <div><span>Queue<small>order yang belum selesai</small></span><b>{order.filter(o => o.progres !== 'DONE').length}</b><small>{hitungProgres(order, 'WIP')} WIP · {hitungProgres(order, 'REVISI')} Rev</small></div>
             <div className="lime"><span>Done<small>order selesai</small></span><b>{hitungProgres(bulanIni, 'DONE')}</b></div>
           </div>
@@ -184,10 +188,10 @@ function TabInbox({ d, studioId, akunPilih, aksi }) {
       <div className="kartu ds-kotak">
         <div className="baris" style={{ justifyContent: 'space-between', alignItems: 'flex-start' }}><div><h2>Order Pipeline &amp; Status</h2><small className="kosong">WIP = sedang dikerjakan · Waitlist = antre · Done = selesai</small></div><span className="chip">{totalOrder} Total Order</span></div>
         <div className="ds-pipa">{pipa.map(([p, w]) => { const n = hitungProgres(order, p); return <div key={p} style={{ background: w }}><span>{LABEL_PROGRES[p]}<small>{totalOrder ? Math.round((n / totalOrder) * 100) : 0}% share</small></span><b>{n}</b></div> })}</div>
-        <Tabel kolom={[['Akun'], ['WIP', 1], ['Revisi', 1], ['Waitlist', 1], ['Done', 1], ['Realized Earn', 1]]} jumlah={d.pilihan.akun.length} kosong="Belum ada akun jualan.">
+        <Tabel kolom={[['Akun'], ['WIP', 1], ['Revisi', 1], ['Waitlist', 1], ['Done', 1], ['Earn', 1]]} jumlah={d.pilihan.akun.length} kosong="Belum ada akun jualan.">
           {d.pilihan.akun.filter(a => !akunPilih || a.id === akunPilih).map((a, i) => {
             const o = d.order.filter(x => x.akunId === a.id)
-            return <tr key={a.id}><Sel l="Akun"><span className="ds-titik" style={{ background: WARNA_AKUN[d.pilihan.akun.indexOf(a) % WARNA_AKUN.length], border: '1.5px solid var(--line)' }} /> {a.nama} <small className="redup">{a.platform}</small></Sel>{['WIP', 'REVISI', 'WAITLIST', 'DONE'].map(p => <Sel key={p} l={LABEL_PROGRES[p]} kanan>{hitungProgres(o, p)}</Sel>)}<Sel l="Realized Earn" kanan>{usd(o.filter(x => x.bulanIni).reduce((s, x) => s + masukOrder(x), 0))}</Sel></tr>
+            return <tr key={a.id}><Sel l="Akun"><span className="ds-titik" style={{ background: WARNA_AKUN[d.pilihan.akun.indexOf(a) % WARNA_AKUN.length], border: '1.5px solid var(--line)' }} /> {a.nama} <small className="redup">{a.platform}</small></Sel>{['WIP', 'REVISI', 'WAITLIST', 'DONE'].map(p => <Sel key={p} l={LABEL_PROGRES[p]} kanan>{hitungProgres(o, p)}</Sel>)}<Sel l="Earn" kanan>{usd(o.filter(x => x.bulanIni).reduce((s, x) => s + earnOrder(x), 0))}</Sel></tr>
           })}
         </Tabel>
       </div>
