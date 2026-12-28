@@ -63,11 +63,12 @@ export function Timeline({ studioId }) {
   const kunciE = (uid, kartuId) => `${uid}|${kartuId}`
   const otomatis = (uid, kartuId) => !!kartuDi[kartuId]?.jadwal?.find(j => j.userId === uid)?.selesai
   const sudah = (uid, kartuId) => manual[kunciE(uid, kartuId)] ?? otomatis(uid, kartuId)
-  const pesan = () => {
+  const pesan = (hanya = null) => { // hanya = userId: pesan satu orang saja (29 Des 2026, studio musik: pesan dipisah per producer)
     const sore = d.musik && sesi === 'sore' // 28 Des 2026: pagi/sore hanya studio musik (Karsa)
     let t = sore ? `Selamat sore semuanya, aku izin share update timeline team hari ini, ${tglWa(tanggal)}\n` : `Selamat pagi semuanya, aku izin share untuk target penyelesaian timeline team yang harus diselesaikan hari ini, ${tglWa(tanggal)}\n`
     let n = 0, ok = 0
     for (const o of d.tim) {
+      if (hanya && o.id !== hanya) continue
       const isi = lajur[o.id] ?? []; if (!isi.length) continue
       const okO = isi.filter(x => sudah(o.id, x.kartuId)).length
       t += `\nTIMELINE ${o.nama.split(' ')[0].toUpperCase()} @${o.nama}${sore ? ` (${okO}/${isi.length} terlaksana)` : ''}\n`
@@ -124,12 +125,19 @@ export function Timeline({ studioId }) {
             {lajur[o.id].map(x => <label key={x.kartuId} className="ws-cek"><input type="checkbox" checked={sudah(o.id, x.kartuId)} onChange={e => setManual({ ...manual, [kunciE(o.id, x.kartuId)]: e.target.checked })} /> <span>{judul[x.kartuId]}{x.step ? ` - ${x.step}` : ''}</span>{manual[kunciE(o.id, x.kartuId)] !== undefined && manual[kunciE(o.id, x.kartuId)] !== otomatis(o.id, x.kartuId) && <span className="redup kecil"> · diubah manual</span>}</label>)}
           </div>)}
         </div>}
-        <div className="ws-wa">{pesan()}</div>
-        <div className="baris" style={{ marginTop: 10 }}>
-          <button type="button" className="btn utama kecil" onClick={async () => setKet((await salin(pesan())) ? 'Pesan tersalin. Tempel di grup WA.' : 'Tidak bisa menyalin otomatis. Blok teksnya lalu salin manual.')}>Salin pesan</button>
-          <button type="button" className="btn kecil" onClick={() => window.open('https://wa.me/?text=' + encodeURIComponent(pesan()), '_blank', 'noopener')}>Buka WhatsApp</button>
-          {ubah && <span className="redup kecil">Jangan lupa Simpan timeline dulu supaya muncul di Tugas {kata}.</span>}
-        </div>
+        {(() => {
+          const orang = d.musik ? d.tim.filter(o => (lajur[o.id] ?? []).length) : []
+          const kotak = (uid, nama) => <div key={uid ?? 'semua'} style={{ marginTop: nama ? 14 : 0 }}>
+            {nama && <h4 className="ws-h" style={{ margin: '0 0 6px' }}>{nama}</h4>}
+            <div className="ws-wa">{pesan(uid)}</div>
+            <div className="baris" style={{ marginTop: 10 }}>
+              <button type="button" className="btn utama kecil" onClick={async () => setKet((await salin(pesan(uid))) ? `Pesan${nama ? ' ' + nama : ''} tersalin. Tempel di grup WA.` : 'Tidak bisa menyalin otomatis. Blok teksnya lalu salin manual.')}>Salin pesan{nama ? ` ${nama.split(' ')[0]}` : ''}</button>
+              <button type="button" className="btn kecil" onClick={() => window.open('https://wa.me/?text=' + encodeURIComponent(pesan(uid)), '_blank', 'noopener')}>Buka WhatsApp</button>
+              {ubah && <span className="redup kecil">Jangan lupa Simpan timeline dulu supaya muncul di Tugas {kata}.</span>}
+            </div>
+          </div>
+          return orang.length ? orang.map(o => kotak(o.id, o.nama)) : kotak(null, null)
+        })()}
         <p className="redup kecil" style={{ marginBottom: 0 }}>Link di pesan membuka card di Workspace. Target hari ini juga muncul di card Tugas {kata}.</p>
       </div>
     </div>
