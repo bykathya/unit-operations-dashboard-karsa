@@ -744,3 +744,5 @@ span.ws-gambar { cursor: default; }
 .ws-tk-lbl select { text-transform: none; letter-spacing: 0; font-size: 13px; color: var(--text); }
 .ws-tk-lain { margin: 0; border-top: 1px dashed var(--border); padding-top: 4px; }
 .ws-langkah { display: flex; flex-direction: column; gap: 4px; margin-bottom: 12px; }
+.ws-sore { display: flex; flex-direction: column; gap: 8px; margin: 6px 0 10px; }
+.ws-sore-org { display: flex; flex-direction: column; gap: 2px; }
