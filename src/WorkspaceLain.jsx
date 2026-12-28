@@ -379,7 +379,7 @@ function FormPublik({ kode }) {
       <label>Brief (PDF, maks 20 MB)<input name="briefPdf" type="file" accept="application/pdf,.pdf" /></label>
       <label>Detail brief {"(wajib kalau tidak ada PDF)"}<textarea name="brief" rows={5} maxLength={6000} placeholder="Apa yang harus digambar, gaya, jumlah ekspresi, kegunaan, dll. Kalau sudah ada PDF brief, boleh dikosongkan." /></label>
       <label>Size artboard (opsional)<input name="size" maxLength={200} placeholder="Contoh: 4000 × 6000 px" /></label>
-      <label>Gambar referensi (JPG, PNG, WebP, maks 5 MB, maks 6 gambar)<input name="gambar" type="file" accept="image/jpeg,image/png,image/webp,image/gif" multiple onChange={e => setFiles([...e.target.files].filter(f => f.size <= 5 * 1024 * 1024).slice(0, 6))} /></label>
+      <label>Gambar referensi (JPG, PNG, WebP, maks 20 MB, maks 6 gambar)<input name="gambar" type="file" accept="image/jpeg,image/png,image/webp,image/gif" multiple onChange={e => setFiles([...e.target.files].filter(f => f.size <= 20 * 1024 * 1024).slice(0, 6))} /></label>
       <label>Source file (opsional: PSD, CLIP, ZIP, maks {MAKS_SUMBER_MB} MB)<input name="sumber" type="file" accept={EKST_SUMBER} /></label>
       <label>Link referensi tambahan (opsional, mis. Pinterest atau Google Drive, pisahkan dengan spasi)<input name="linkRef" maxLength={2000} placeholder="https://…" /></label>
       {persen != null && <div className="ws-progres" role="progressbar" aria-valuenow={persen} aria-valuemin={0} aria-valuemax={100}><i style={{ width: `${persen}%` }} /></div>}
@@ -609,9 +609,9 @@ function KartuFreelance({ k, dasar, segarkan, lihat, buka, toggle }) {
   }
   const aksi = (a, extra = {}, pesan) => jalan(a, () => fetch(`${dasar}/kartu/${k.id}/aksi`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ aksi: a, ...extra }) }), pesan)
   const unggah = (files) => {
-    // 26 Des 2026: gambar maks 5 MB; video MP4 dan GIF maks 50 MB
-    const ok = [...files].filter(f => f.size > 0 && (/^(video\/mp4|image\/gif)$/i.test(f.type) ? f.size <= 50 * 1024 * 1024 : /^image\/(png|jpe?g|webp)$/i.test(f.type) && f.size <= 5 * 1024 * 1024))
-    if (ok.length < files.length) setGalat(`${files.length - ok.length} file dilewati. Gambar maksimal 5 MB, video MP4 dan GIF maksimal 50 MB. Kalau dari iCloud, simpan dulu ke perangkat.`)
+    // 26 Des 2026: gambar maks 20 MB (28 Des); video MP4 dan GIF maks 50 MB
+    const ok = [...files].filter(f => f.size > 0 && (/^(video\/mp4|image\/gif)$/i.test(f.type) ? f.size <= 50 * 1024 * 1024 : /^image\/(png|jpe?g|webp)$/i.test(f.type) && f.size <= 20 * 1024 * 1024))
+    if (ok.length < files.length) setGalat(`${files.length - ok.length} file dilewati. Gambar maksimal 20 MB, video MP4 dan GIF maksimal 50 MB. Kalau dari iCloud, simpan dulu ke perangkat.`)
     if (!ok.length) return
     const fd = new FormData(); ok.forEach(f => fd.append('gambar', f))
     jalan('unggah', () => fetch(`${dasar}/kartu/${k.id}/gambar`, { method: 'POST', body: fd }), `${ok.length} file terunggah`)
