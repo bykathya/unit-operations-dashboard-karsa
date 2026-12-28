@@ -387,10 +387,36 @@ function Modal({ judul, tutup, children, lebar }) {
   )
 }
 
+// Daftar template card: ubah, hapus, naikkan urutan (29 Des 2026)
+function AturTemplate({ daftar, simpan }) {
+  const [d, setD] = useState(daftar), [ubahI, setUbahI] = useState(null), [sibuk, setSibuk] = useState(false)
+  const jalan = async (baru) => { setSibuk(true); if (await simpan(baru)) setD(baru); setSibuk(false) }
+  const set = (i, k, v) => setD(d.map((t, j) => j === i ? { ...t, [k]: v } : t))
+  if (!d.length) return <p className="redup kecil ws-kotak">Belum ada template. Isi form card baru lalu klik ⭐ Simpan jadi template.</p>
+  return <div className="ws-kotak" style={{ margin: '8px 0' }}>
+    {d.map((t, i) => <div key={i} className="ws-tpl">
+      {ubahI === i ? <div style={{ flex: 1 }}>
+        <input value={t.judul} onChange={e => set(i, 'judul', e.target.value)} maxLength={200} aria-label="Judul template" />
+        <input value={t.jenis ?? ''} onChange={e => set(i, 'jenis', e.target.value)} maxLength={80} placeholder="Jenis pekerjaan" aria-label="Jenis template" style={{ marginTop: 4 }} />
+        <textarea rows={3} value={t.brief ?? ''} onChange={e => set(i, 'brief', e.target.value)} placeholder="Detail brief" aria-label="Brief template" style={{ marginTop: 4 }} />
+        <div className="ws-aksi"><button type="button" className="btn kecil utama" disabled={sibuk || !t.judul.trim()} onClick={async () => { await jalan(d); setUbahI(null) }}>Simpan</button><button type="button" className="btn kecil" onClick={() => { setD(daftar); setUbahI(null) }}>Batal</button></div>
+      </div> : <><span style={{ flex: 1 }}><b>{t.judul}</b>{t.jenis && <span className="redup kecil"> · {t.jenis}</span>}</span>
+        <button type="button" className="btn kecil" disabled={sibuk || i === 0} onClick={() => { const b = [...d]; [b[i - 1], b[i]] = [b[i], b[i - 1]]; jalan(b) }} aria-label="Naikkan">↑</button>
+        <button type="button" className="btn kecil" disabled={sibuk} onClick={() => setUbahI(i)}>Ubah</button>
+        <button type="button" className="btn kecil" disabled={sibuk} onClick={() => { if (window.confirm(`Hapus template "${t.judul}"?`)) jalan(d.filter((_, j) => j !== i)) }}>Hapus</button></>}
+    </div>)}
+  </div>
+}
 function CardBaru({ studioId, papan, tutup, selesai: beres }) {
   const bebas = !!papan.kolomWs?.length
   const [f, setF] = useState({ judul: '', jenis: '', akunNama: papan.akun[0] ?? '', illustratorId: '', illustratorLain: [], deadline: '', tahap: 'TODO', kolom: papan.kolomWs?.[0]?.nama ?? '', briefDetail: '', cek: '' }), [galat, setGalat] = useState(''), [kirim, setKirim] = useState(false)
-  const pakaiTemplate = (i) => { const t = papan.templateWs?.[i]; if (t) setF({ ...f, judul: t.judul, jenis: t.jenis ?? '', briefDetail: bersihMd(t.brief ?? '') }) }
+  // 29 Des 2026: template card bisa ditambah, diubah, dihapus dari web kerja (admin/koordinator)
+  const [tpl, setTpl] = useState(papan.templateWs ?? []), [atur, setAtur] = useState(false), [infoTpl, setInfoTpl] = useState(''), [pilihTpl, setPilihTpl] = useState('')
+  const pakaiTemplate = (i) => { const t = tpl[i]; setPilihTpl(String(i)); if (t) setF({ ...f, judul: t.judul, jenis: t.jenis ?? '', briefDetail: bersihMd(t.brief ?? '') }) }
+  const simpanTpl = async (daftar, pesan) => {
+    setGalat(''); try { const r = await api('/api/circle/ws/template', { method: 'PUT', body: { studioId, templateWs: daftar } }); setTpl(r.templateWs ?? daftar); papan.templateWs = r.templateWs ?? daftar; setInfoTpl(pesan); return true } catch (er) { setGalat(er.message); return false }
+  }
+  const jadikanTpl = () => { if (!f.judul.trim()) return setGalat('Isi judul card dulu untuk dijadikan template'); simpanTpl([...tpl, { judul: f.judul.trim(), jenis: f.jenis.trim(), brief: f.briefDetail }], `✓ "${f.judul.trim()}" tersimpan jadi template.`) }
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value })
   const simpan = async (e) => {
     e.preventDefault(); setKirim(true); setGalat('')
@@ -402,7 +428,12 @@ function CardBaru({ studioId, papan, tutup, selesai: beres }) {
         <h3>Card baru</h3>
         <p className="redup kecil" style={{ marginTop: -6 }}>Untuk pekerjaan yang tidak lewat Daily Sheet atau Form PH. Order dari Daily Sheet otomatis jadi card. Moodboard, attachment, dan jadwal per hari bisa ditambah setelah card dibuat, di Detail card.</p>
         {galat && <div className="galat">{galat}</div>}
-        {papan.templateWs?.length > 0 && <label>Pakai template<select defaultValue="" onChange={e => pakaiTemplate(Number(e.target.value))}><option value="" disabled>Pilih template…</option>{papan.templateWs.map((t, i) => <option key={i} value={i}>{t.judul}</option>)}</select></label>}
+        <div className="baris" style={{ alignItems: 'flex-end', gap: 8 }}>
+          <label style={{ flex: 1, margin: 0 }}>Pakai template<select value={pilihTpl} onChange={e => pakaiTemplate(Number(e.target.value))}><option value="" disabled>{tpl.length ? 'Pilih template…' : 'Belum ada template'}</option>{tpl.map((t, i) => <option key={i} value={i}>{t.judul}</option>)}</select></label>
+          <button type="button" className="btn kecil" onClick={() => setAtur(!atur)}>{atur ? 'Tutup' : '⚙ Atur template'}</button>
+        </div>
+        {atur && <AturTemplate daftar={tpl} simpan={(d) => simpanTpl(d, '✓ Template diperbarui.')} />}
+        {infoTpl && <p className="redup kecil" style={{ margin: '4px 0 0' }}>{infoTpl}</p>}
         <label>Judul card (nama klien - pekerjaan)<input value={f.judul} onChange={set('judul')} required maxLength={200} placeholder="Contoh: Croissanting - Trailer Scene 2" /></label>
         <div className="dua">
           <label>Jenis pekerjaan<input value={f.jenis} onChange={set('jenis')} maxLength={80} placeholder="Contoh: Anime Illustration" /></label>
@@ -414,7 +445,7 @@ function CardBaru({ studioId, papan, tutup, selesai: beres }) {
         </div>
         <label>Detail brief<textarea rows={3} value={f.briefDetail} onChange={set('briefDetail')} maxLength={6000} placeholder="Apa yang harus digambar, gaya, jumlah ekspresi, dll." /></label>
         <label>Checklist tahap pertama (satu baris satu poin)<textarea rows={3} value={f.cek} onChange={set('cek')} placeholder={'Sketch pose utama\nSketch ekspresi'} /></label>
-        <div className="modal-aksi"><button type="button" className="btn" onClick={tutup}>Batal</button><button className="btn utama" disabled={kirim}>{kirim ? 'Menyimpan…' : 'Simpan card'}</button></div>
+        <div className="modal-aksi"><button type="button" className="btn" onClick={tutup}>Batal</button><button type="button" className="btn" onClick={jadikanTpl} disabled={kirim}>⭐ Simpan jadi template</button><button className="btn utama" disabled={kirim}>{kirim ? 'Menyimpan…' : 'Simpan card'}</button></div>
       </form>
     </Modal>
   )
