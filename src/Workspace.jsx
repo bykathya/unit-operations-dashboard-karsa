@@ -92,7 +92,7 @@ async function unggahGambar(kartuId, files, data) {
   if (!r.ok || j.success === false) throw new Error(j.message || 'Gagal mengunggah gambar')
   return j.data
 }
-const MAKS_MB = 5
+const MAKS_MB = 20 // 28 Des 2026: batas gambar card dinaikkan dari 5 MB (keputusan Kepala Circle)
 // Source file (23 Des 2026): PSD dkk maks 500 MB, unggah dengan progres, unduh lewat tautan sementara dari server
 export const EKST_SUMBER = '.psd,.psb,.clip,.csp,.sai,.sai2,.kra,.procreate,.ai,.tif,.tiff,.zip,.rar,.7z'
 export const MAKS_SUMBER_MB = 500
