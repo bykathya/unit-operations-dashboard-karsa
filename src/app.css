@@ -746,3 +746,4 @@ span.ws-gambar { cursor: default; }
 .ws-langkah { display: flex; flex-direction: column; gap: 4px; margin-bottom: 12px; }
 .ws-sore { display: flex; flex-direction: column; gap: 8px; margin: 6px 0 10px; }
 .ws-sore-org { display: flex; flex-direction: column; gap: 2px; }
+.btn.merah { background: var(--red); color: #fff; border-color: var(--red); }

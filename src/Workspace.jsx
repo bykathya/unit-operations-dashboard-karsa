@@ -230,6 +230,7 @@ function Kartu({ k, hari, orang, bisaSeret, buka, bebas = false, kata = 'illustr
         {k.pelemparNama && <span className="ws-p biru">PH · {k.pelemparNama}</span>}
         {k.freelance?.length > 0 && <span className="ws-p ungu">Freelance · {k.freelance.map(f => f.nama).join(', ')}</span>}
         {!bebas && k.revisiAktif && <span className="ws-p merah">Revisi {NAMA_TAHAP[k.revisiAktif.tahap]} ke-{k.revisiAktif.ke}</span>}
+        {bebas && k.jmlRevisi > 0 && <span className="ws-p merah">Revisi {k.jmlRevisi}/3</span>}
         {!bebas && k.tahap === 'TUNGGU' && <span className="ws-p kuning">Cek {NAMA_TAHAP[k.tahapKerja] ?? ''}</span>}
         {!bebas && k.tahap === 'APPROVED' && <span className="ws-p hijau">Tinggal Mark as Done</span>}
         {baruSaja(k.briefDiubahPada) && <span className="ws-p merah">Brief diubah</span>}
@@ -248,7 +249,7 @@ function Kartu({ k, hari, orang, bisaSeret, buka, bebas = false, kata = 'illustr
 let bukaTertunda = null
 export const mintaBuka = (id) => { bukaTertunda = id }
 export default function Workspace({ studioId, mode = 'papan' }) {
-  const [d, setD] = useState(null), [galat, setGalat] = useState(''), [buka, setBuka] = useState(() => { const x = bukaTertunda; bukaTertunda = null; return x }), [baru, setBaru] = useState(false), [impor, setImpor] = useState(false)
+  const [d, setD] = useState(null), [galat, setGalat] = useState(''), [buka, setBuka] = useState(() => { const x = bukaTertunda; bukaTertunda = null; return x }), [awalRevisi, setAwalRevisi] = useState(null), [baru, setBaru] = useState(false), [impor, setImpor] = useState(false)
   const [filter, setFilter] = useState(''), [flPilih, setFlPilih] = useState(''), [jenisOrder, setJenisOrder] = useState(''), [orang, setOrang] = useState(null), [atas, setAtas] = useState(null)
   // 27 Des 2026 (kolom sendiri/Karsa): tidak ada approve; card "selesai hari ini" = dipindah ke kolom tunggu (NEED QC dst.) atau selesai
   const muat = useCallback(() => api(`/api/circle/ws?studioId=${studioId}`).then(x => {
@@ -264,7 +265,7 @@ export default function Workspace({ studioId, mode = 'papan' }) {
   }, [d])
   if (!d) return <div className={galat ? 'galat' : 'redup'}>{galat || 'Memuat…'}</div>
   // Admin membuka card dari Workspace → halaman Detail card (konsep)
-  if (buka && d.kelola && (mode === 'papan' || mode === 'freelance')) return <DetailAdmin id={buka} papan={d} studioId={studioId} kembali={() => { setBuka(null); muat() }} segarkan={muat} />
+  if (buka && d.kelola && (mode === 'papan' || mode === 'freelance')) return <DetailAdmin id={buka} papan={d} studioId={studioId} kembali={() => { setBuka(null); setAwalRevisi(null); muat() }} segarkan={muat} awalRevisi={awalRevisi} />
   const orangAktif = mode === 'tugas' ? (orang && tabOrang.some(t => t.id === orang) ? orang : tabOrang[0]?.id) : null
   let kartu = d.kartu
   // 24 Des 2026: Tugas illustrator hanya berisi card dari Timeline hari ini untuk orang itu; semua card ada di Workspace
@@ -284,6 +285,8 @@ export default function Workspace({ studioId, mode = 'papan' }) {
     e.preventDefault(); setAtas(null)
     const id = e.dataTransfer.getData('text/kartu'); const k = d.kartu.find(x => x.id === id)
     if (!k || tempat(k) === tahap) return
+    // 29 Des 2026: card digeser admin ke kolom REVISI → buka card dengan kotak catatan revisi
+    if (bebas && d.kelola && d.kolomWs.find(c => c.nama === tahap)?.tahap === 'REVISI') { setAwalRevisi(tahap); setBuka(id); return }
     try { await api(`/api/circle/ws/kartu/${id}/aksi`, { method: 'POST', body: bebas ? { aksi: 'pindah', kolom: tahap } : { aksi: 'pindah', tahap } }); await muat() } catch (er) { setGalat(er.message) }
   }
   const semuaKolom = bebas ? d.kolomWs.map(c => [c.nama, c.tahap === 'DONE' ? 'done' : c.tahap === 'REVISI' ? 'revisi' : c.tahap === 'TUNGGU' ? 'tunggu' : undefined]) : KOLOM
@@ -443,9 +446,23 @@ const infoCard = (k) => {
 const Tahapan = ({ k, info }) => <div className="ws-tahap" aria-label="Tahap">{info.urut.map((t, i) => <span key={t} className={i < info.posisi ? 'ok' : i === info.posisi ? 'kini' : ''}>{t === 'TODO' ? (k.tahap === 'TODO' ? 'To Do' : 'Brief') : NAMA_TAHAP[t]}{k.tahap === 'REVISI' && i === info.posisi ? ' · revisi' : ''}</span>)}</div>
 // 27 Des 2026 (Karsa): studio dengan kolom sendiri (persis Trello) memindah card seperti di Trello
 const ChipKolom = ({ k }) => <div className="ws-tahap" aria-label="Kolom"><span className="kini">{k.kolom}</span></div>
-function PindahKolom({ k, bisa, sibuk, aksi }) {
+// 29 Des 2026: admin memindah card ke kolom REVISI (kolom bebas) → isi catatan revisi dulu, tercatat di Riwayat revisi
+function PindahKolom({ k, bisa, sibuk, aksi, kelola = false, awal = null }) {
+  const [rev, setRev] = useState(awal ? { kolom: awal, notes: '', cek: '' } : null)
   if (!bisa) return <p className="redup kecil">Kolom sekarang: <b>{k.kolom}</b></p>
-  return <label className="ws-baris kecil">Pindah ke kolom <select value={k.kolom ?? ''} disabled={sibuk} onChange={e => aksi('pindah', { kolom: e.target.value })}>{k.kolomWs.map(c => <option key={c.nama} value={c.nama}>{c.nama}</option>)}</select></label>
+  const pilih = (nama) => { const c = k.kolomWs.find(x => x.nama === nama); if (kelola && c?.tahap === 'REVISI' && k.kolom !== nama) setRev({ kolom: nama, notes: '', cek: '' }); else aksi('pindah', { kolom: nama }) }
+  const ke = (k.revisiDaftar?.length ?? 0) + 1
+  const kirim = async (e) => { e.preventDefault(); if (await aksi('pindah', { kolom: rev.kolom, notes: rev.notes, cek: rev.cek.split('\n') })) setRev(null) }
+  return <>
+    <label className="ws-baris kecil">Pindah ke kolom <select value={rev?.kolom ?? k.kolom ?? ''} disabled={sibuk} onChange={e => pilih(e.target.value)}>{k.kolomWs.map(c => <option key={c.nama} value={c.nama}>{c.nama}</option>)}</select></label>
+    {rev && <form className="ws-kotak merah" onSubmit={kirim} style={{ marginTop: 10 }}>
+      <h4 className="ws-h" style={{ marginTop: 0 }}>Catatan revisi ke-{ke}</h4>
+      <label className="kecil">Apa yang perlu diperbaiki? (wajib)<textarea required rows={3} value={rev.notes} onChange={e => setRev({ ...rev, notes: e.target.value })} placeholder="Contoh: vokal di reff kurang jelas, naikkan sedikit" /></label>
+      <label className="kecil">Checklist perbaikan (opsional, satu per baris)<textarea rows={3} value={rev.cek} onChange={e => setRev({ ...rev, cek: e.target.value })} placeholder={'Naikkan volume vokal reff\nKurangi reverb'} /></label>
+      {ke > 3 && <p className="ws-kotak kuning kecil" style={{ margin: '6px 0' }}>Ini revisi ke-{ke}, sudah lewat batas KPI 3x revisi internal. Tetap bisa dikirim dan tercatat.</p>}
+      <div className="ws-aksi"><button type="submit" className="btn merah" disabled={sibuk || !rev.notes.trim()}>Pindah ke {rev.kolom} & kabari {k.musik ? 'producer' : 'illustrator'}</button><button type="button" className="btn" onClick={() => setRev(null)}>Batal</button></div>
+    </form>}
+  </>
 }
 // Tahapan produksi musik (28 Des 2026): checklist step per jenis order, dibuat otomatis oleh server
 function TahapanMusik({ daftar, bisa, sibuk, jalan, h = 'ws-h' }) {
@@ -593,7 +610,7 @@ function RiwayatRevisi({ k, besar }) {
     const sebelum = coret.length ? coret : k.lampiranDaftar.filter(l => l.jenis === 'HASIL' && l.tahap === r.tahap && !l.revisiId && l.adaBerkas && new Date(l.createdAt) < new Date(r.createdAt)).slice(0, 1)
     return (
       <div key={r.id} className="ws-rev">
-        <div className="baris" style={{ gap: 6 }}><b>Revisi ke-{r.ke} · {NAMA_TAHAP[r.tahap]}</b><span className={'ws-p ' + (r.status === 'SELESAI' ? 'hijau' : r.status === 'DIKIRIM' ? 'kuning' : 'merah')} style={{ marginLeft: 'auto' }}>{r.status === 'SELESAI' ? `Selesai · di-approve ${tglPendek(r.selesaiPada)}` : r.status === 'DIKIRIM' ? 'Dikirim, menunggu cek' : 'Harus dikerjakan'}</span></div>
+        <div className="baris" style={{ gap: 6 }}><b>Revisi ke-{r.ke}{k.kolomWs ? ` · ${r.olehNama ?? ''}` : ` · ${NAMA_TAHAP[r.tahap]}`}</b><span className={'ws-p ' + (r.status === 'SELESAI' ? 'hijau' : r.status === 'DIKIRIM' ? 'kuning' : 'merah')} style={{ marginLeft: 'auto' }}>{r.status === 'SELESAI' ? `Selesai · di-approve ${tglPendek(r.selesaiPada)}` : r.status === 'DIKIRIM' ? 'Dikirim, menunggu cek' : 'Harus dikerjakan'}</span></div>
         <div className="redup kecil">Notes {r.olehNama ?? 'admin'} · {tglPendek(r.createdAt)}</div><div style={{ whiteSpace: 'pre-wrap' }}>{r.notes}</div>
         {(sebelum.length > 0 || hasil.length > 0) && (
           <div className="ws-revgb">
@@ -623,7 +640,7 @@ function NotesTambahan({ k, kelola, sibuk, jalan }) {
 }
 
 // ── Halaman Detail card (admin) ───────────────────────────────────────────────────────────────────────────────────────
-export function DetailAdmin({ id, papan, studioId, kembali, segarkan }) {
+export function DetailAdmin({ id, papan, studioId, kembali, segarkan, awalRevisi = null }) {
   const { k, galat, setGalat, sibuk, jalan, aksi, unggah } = useKartu(id, segarkan)
   const [edit, setEdit] = useState(null), [rev, setRev] = useState(null), [cekBaru, setCekBaru] = useState(''), [jadwal, setJadwal] = useState(null), [besar, setBesar] = useState(null), [semuaLampir, setSemuaLampir] = useState(false)
   if (!k) return <div className="ws"><button type="button" className="btn kecil" onClick={kembali}>← Kembali ke Workspace</button><div className={galat ? 'galat' : 'redup'} style={{ marginTop: 10 }}>{galat || 'Memuat…'}</div></div>
@@ -748,7 +765,7 @@ export function DetailAdmin({ id, papan, studioId, kembali, segarkan }) {
 
           <div className="panel">
             <h3 className="ws-h0">Aksi admin</h3>
-            {k.kolomWs && <PindahKolom k={k} bisa sibuk={sibuk} aksi={aksi} />}
+            {k.kolomWs && <PindahKolom k={k} bisa kelola sibuk={sibuk} aksi={aksi} awal={awalRevisi} />}
             {!k.kolomWs && <><div className="ws-aksi" style={{ marginTop: 0 }}>
               {k.tahap === 'TUNGGU' && <button type="button" className="btn utama" disabled={sibuk} onClick={() => aksi('approve')}>✓ Approve{k.tahapKerja === 'RENDER' ? ' final' : `, lanjut ${NAMA_TAHAP[TAHAP_KERJA[TAHAP_KERJA.indexOf(k.tahapKerja) + 1]] ?? ''}`}</button>}
               {tahapSkr && !rev && <button type="button" className="btn" disabled={sibuk || sisaRev(tahapSkr) <= 0} onClick={() => setRev({ notes: '', cek: '', tahap: tahapSkr, files: [] })}>↺ Minta revisi{sisaRev(tahapSkr) <= 0 ? ' (batas habis)' : ''}</button>}
