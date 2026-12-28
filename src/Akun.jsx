@@ -24,6 +24,11 @@ export default function Akun({ studioId }) {
     setGalat('')
     try { await api('/api/circle/akun-jualan/' + a.id + '/pj', { method: 'PUT', body: { userId: userId || null } }); muat() } catch (er) { setGalat(er.message) }
   }
+  // Earn hanya order lunas (28 Des 2026): mis. akun Fiverr yang bayarannya baru masuk setelah order complete
+  async function aturEarn(a, lunas) {
+    setGalat('')
+    try { await api('/api/circle/akun-jualan/' + a.id, { method: 'PATCH', body: { earnLunas: lunas } }); muat() } catch (er) { setGalat(er.message) }
+  }
   async function hapus(a) {
     if (!confirm(`Hapus akun ${a.namaAkun} (${a.platform})?`)) return
     try { await api('/api/circle/akun-jualan/' + a.id, { method: 'DELETE' }); muat() } catch (er) { setGalat(er.message) }
@@ -34,6 +39,7 @@ export default function Akun({ studioId }) {
       {/* 18 Nov 2026 (keputusan user): Admin Market boleh MENGUBAH akun yang ia pegang; menambah & menghapus akun tetap Koordinator */}
       <p className="redup">{d.bisaTambah ? 'Tulis nama akun persis seperti di platform. Isi potongan hanya kalau platform memotong bayaran (mis. Fiverr 20%).' : d.bisaUbah ? 'Akun jualan yang kamu pegang. Menambah atau menghapus akun diatur Koordinator.' : 'Daftar akun jualan unit ini (lihat saja).'}</p>
       {d.bisaAturPj && <p className="redup kecil">Penanggung jawab = admin yang memegang akun itu. Pendapatan akunnya otomatis masuk ke admin tersebut di tab Performa dan KPI Admin, dan admin hanya melihat order dari akun yang ia pegang.</p>}
+      {d.bisaAturPj && <p className="redup kecil">Earn dihitung: "Semua order" = order masuk langsung dihitung earn walau belum dibayar. "Hanya order lunas" = order baru dihitung earn dan target setelah ditandai Lunas (cocok untuk Fiverr).</p>}
       {galat && <div className="galat blok">{galat}</div>}
       {d.bisaTambah && <div className="panel" style={{ marginBottom: 16 }}>
         <form onSubmit={tambah}>
@@ -47,12 +53,13 @@ export default function Akun({ studioId }) {
       </div>}
       {d.akun.length === 0 ? <div className="kosong">Belum ada akun jualan. Tambahkan di atas.</div> : (
         <table>
-          <thead><tr><th>Platform</th><th>Nama akun</th><th>Penanggung jawab</th><th className="kanan">Potongan</th><th /></tr></thead>
+          <thead><tr><th>Platform</th><th>Nama akun</th><th>Penanggung jawab</th><th>Earn dihitung</th><th className="kanan">Potongan</th><th /></tr></thead>
           <tbody>{d.akun.map(a => edit?.id === a.id ? (
             <tr key={a.id}>
               <td><select value={edit.platform} onChange={e => setEdit({ ...edit, platform: e.target.value })}>{d.platform.map(p => <option key={p}>{p}</option>)}</select></td>
               <td><input value={edit.namaAkun} onChange={e => setEdit({ ...edit, namaAkun: e.target.value })} /></td>
               <td>{a.pj?.nama ?? '—'}</td>
+              <td>{a.earnLunas ? 'Hanya order lunas' : 'Semua order'}</td>
               <td><input type="number" min="0" max="100" step="0.1" value={edit.feePersen} onChange={e => setEdit({ ...edit, feePersen: e.target.value })} /></td>
               <td className="kanan"><button className="btn kecil utama" onClick={simpanEdit}>Simpan</button> <button className="btn kecil" onClick={() => setEdit(null)}>Batal</button></td>
             </tr>
@@ -61,6 +68,9 @@ export default function Akun({ studioId }) {
               <td>{d.bisaAturPj
                 ? <select value={a.pj?.userId ?? ''} onChange={e => aturPj(a, e.target.value)} aria-label={`Penanggung jawab ${a.namaAkun}`}><option value="">— belum ada —</option>{d.kandidatPj.map(k => <option key={k.id} value={k.id}>{k.nama}</option>)}</select>
                 : (a.pj?.nama ?? '—')}</td>
+              <td>{d.bisaAturPj
+                ? <select value={a.earnLunas ? 'lunas' : 'semua'} onChange={e => aturEarn(a, e.target.value === 'lunas')} aria-label={`Earn dihitung untuk ${a.namaAkun}`}><option value="semua">Semua order</option><option value="lunas">Hanya order lunas</option></select>
+                : (a.earnLunas ? 'Hanya order lunas' : 'Semua order')}</td>
               <td className="kanan">{a.feePersen}%</td>
               <td className="kanan">{d.bisaUbah && <button className="btn kecil" onClick={() => setEdit({ ...a })}>Ubah</button>} {d.bisaTambah && <button className="btn kecil" onClick={() => hapus(a)}>Hapus</button>}</td></tr>
           ))}</tbody>

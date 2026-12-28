@@ -81,12 +81,13 @@ function TabInbox({ d, studioId, akunPilih, aksi }) {
   const uangBulan = es ? es.order : bulanIni
   const lunas = uangBulan.filter(o => o.lunas).reduce((s, o) => s + o.realUsd, 0)
   const partial = uangBulan.filter(o => !o.lunas).reduce((s, o) => s + (o.partialUsd || 0), 0)
-  const tip = uangBulan.reduce((s, o) => s + (o.tipUsd || 0), 0)
+  const tip = uangBulan.filter(o => !o.earnLunas || o.lunas).reduce((s, o) => s + (o.tipUsd || 0), 0)
   // Earn (27 Des 2026, Kepala Circle): SEMUA order bulan ini, sudah dibayar maupun belum. Target dihitung dari earn + tip.
-  const earn = uangBulan.reduce((s, o) => s + (o.realUsd || 0), 0)
+  const masukEarn = (o) => !o.earnLunas || o.lunas // akun "Hanya order lunas" (28 Des 2026)
+  const earn = uangBulan.filter(masukEarn).reduce((s, o) => s + (o.realUsd || 0), 0)
   const dibayar = lunas + partial
   const total = earn + tip
-  const earnOrder = (o) => (o.realUsd || 0) + (o.tipUsd || 0)
+  const earnOrder = (o) => (!o.earnLunas || o.lunas ? (o.realUsd || 0) + (o.tipUsd || 0) : 0)
   const masukOrder = (o) => (o.lunas ? o.realUsd : o.partialUsd || 0) + (o.tipUsd || 0)
   const rail = d.pilihan.jalur.map(j => ({ k: j, v: uangBulan.filter(o => (o.jalurBayar ?? 'Lainnya') === j).reduce((s, o) => s + masukOrder(o), 0) }))
   const sumberAkun = es ? es.order : d.order.filter(o => o.bulanIni)
