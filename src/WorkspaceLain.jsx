@@ -16,6 +16,7 @@ const asalWeb = () => window.location.origin
 
 // ── Timeline hari ini ────────────────────────────────────────────────────────────────────────────────────────────
 export function Timeline({ studioId }) {
+  const [sesi, setSesi] = useState(() => (new Date(Date.now() + 7 * 3600000).getUTCHours() < 12 ? 'pagi' : 'sore')), [manual, setManual] = useState({})
   const [tanggal, setTanggal] = useState(hariIni()), [pilihUntuk, setPilihUntuk] = useState(null), [orangExtra, setOrangExtra] = useState([]), [d, setD] = useState(null), [lajur, setLajur] = useState({}), [galat, setGalat] = useState(''), [ket, setKet] = useState(''), [ubah, setUbah] = useState(false), [seret, setSeret] = useState(null), [atas, setAtas] = useState(null)
   const muat = useCallback(() => api(`/api/circle/ws/timeline?studioId=${studioId}&tanggal=${tanggal}`).then(x => {
     setD(x); setUbah(false)
@@ -24,6 +25,7 @@ export function Timeline({ studioId }) {
     for (const id in l) l[id].sort((a, b) => a.urutan - b.urutan)
     setLajur(l); setGalat('')
   }).catch(e => setGalat(e.message)), [studioId, tanggal])
+  useEffect(() => { setManual({}) }, [tanggal])
   useEffect(() => { muat() }, [muat])
   if (!d) return <div className={galat ? 'galat' : 'redup'}>{galat || 'Memuat…'}</div>
   const judul = Object.fromEntries(d.kartu.map(k => [k.id, k.judul])), kartuDi = Object.fromEntries(d.kartu.map(k => [k.id, k]))
@@ -57,13 +59,22 @@ export function Timeline({ studioId }) {
       set(l); setKet(n ? `${n} card dari kemarin dimasukkan. Cek targetnya lalu Simpan.` : 'Tidak ada card kemarin yang belum selesai.')
     } catch (er) { setGalat(er.message) }
   }
+  // 28 Des 2026: pesan WA 2x sehari. Pagi = daftar [ ] timeline; Sore = laporan, [✓] otomatis bila terlaksana (bisa dikoreksi manual)
+  const kunciE = (uid, kartuId) => `${uid}|${kartuId}`
+  const otomatis = (uid, kartuId) => !!kartuDi[kartuId]?.jadwal?.find(j => j.userId === uid)?.selesai
+  const sudah = (uid, kartuId) => manual[kunciE(uid, kartuId)] ?? otomatis(uid, kartuId)
   const pesan = () => {
-    let t = `Selamat pagi semuanya, aku izin share untuk target penyelesaian timeline team yang harus diselesaikan hari ini, ${tglWa(tanggal)}\n`
+    const sore = sesi === 'sore'
+    let t = sore ? `Selamat sore semuanya, aku izin share update timeline team hari ini, ${tglWa(tanggal)}\n` : `Selamat pagi semuanya, aku izin share untuk target penyelesaian timeline team yang harus diselesaikan hari ini, ${tglWa(tanggal)}\n`
+    let n = 0, ok = 0
     for (const o of d.tim) {
       const isi = lajur[o.id] ?? []; if (!isi.length) continue
-      t += `\nTIMELINE ${o.nama.split(' ')[0].toUpperCase()} @${o.nama}\n`
-      isi.forEach((x, i) => { const tg = [x.step, x.target].filter(Boolean).join(' '); t += `${i + 1}. ${judul[x.kartuId] ?? ''}${tg ? ` - ${tg}` : ''} (${asalWeb()}/?kartu=${x.kartuId})\n` })
+      const okO = isi.filter(x => sudah(o.id, x.kartuId)).length
+      t += `\nTIMELINE ${o.nama.split(' ')[0].toUpperCase()} @${o.nama}${sore ? ` (${okO}/${isi.length} terlaksana)` : ''}\n`
+      isi.forEach((x, i) => { const tg = [x.step, x.target].filter(Boolean).join(' '); t += `${i + 1}. ${sore && sudah(o.id, x.kartuId) ? '[✓]' : '[ ]'} ${judul[x.kartuId] ?? ''}${tg ? ` - ${tg}` : ''} (${asalWeb()}/?kartu=${x.kartuId})\n` })
+      n += isi.length; ok += okO
     }
+    if (sore) return t + `\nTotal terlaksana hari ini: ${ok} dari ${n}${n ? ` (${Math.round((ok / n) * 100)}%)` : ''}.\n` + (ok < n ? 'Yang belum tercentang mohon dikabari kendalanya ya, supaya bisa dijadwalkan lagi besok. ' : 'Semua timeline hari ini terlaksana, terima kasih banyak! ') + 'Terima kasih atas kerja samanya teman-teman 🙏💗'
     return t + '\nMohon komitmennya untuk menyelesaikan seluruh timeline di atas hari ini ya, apabila ada kendala teknis boleh segera mengabari. Terima kasih atas kerja samanya teman-teman 🙏💗'
   }
   const Kartu = ({ x, dari, i }) => (
@@ -105,7 +116,14 @@ export function Timeline({ studioId }) {
       </div>
       {pilihUntuk && <PilihCard kata={kata} kartu={d.kartu} tim={d.tim} lajur={lajur} untuk={pilihUntuk} tutup={() => setPilihUntuk(null)} simpan={(tambah, lepas) => { terapkan(pilihUntuk, tambah, lepas); setPilihUntuk(null) }} />}
       <div className="panel" style={{ marginTop: 14 }}>
-        <div className="baris" style={{ justifyContent: 'space-between' }}><h3 style={{ margin: 0 }}>Pesan untuk grup WA</h3><span className="redup kecil">Terisi otomatis dari timeline di atas</span></div>
+        <div className="baris" style={{ justifyContent: 'space-between' }}><h3 style={{ margin: 0 }}>Pesan untuk grup WA</h3>
+          <span className="baris" style={{ gap: 4 }}>{[['pagi', 'Pagi · daftar timeline'], ['sore', 'Sore · laporan']].map(([v, n]) => <button key={v} type="button" className={'btn kecil' + (sesi === v ? ' utama' : '')} onClick={() => setSesi(v)}>{n}</button>)}</span></div>
+        {sesi === 'sore' && <div className="ws-sore">
+          <p className="redup kecil" style={{ margin: '6px 0' }}>Tercentang otomatis kalau step-nya sudah dicentang di Tahapan produksi, atau card sudah dikirim, di-approve, atau selesai hari ini. Klik untuk mengoreksi sebelum dikirim.</p>
+          {d.tim.filter(o => (lajur[o.id] ?? []).length).map(o => <div key={o.id} className="ws-sore-org"><b className="kecil">{o.nama}</b>
+            {lajur[o.id].map(x => <label key={x.kartuId} className="ws-cek"><input type="checkbox" checked={sudah(o.id, x.kartuId)} onChange={e => setManual({ ...manual, [kunciE(o.id, x.kartuId)]: e.target.checked })} /> <span>{judul[x.kartuId]}{x.step ? ` - ${x.step}` : ''}</span>{manual[kunciE(o.id, x.kartuId)] !== undefined && manual[kunciE(o.id, x.kartuId)] !== otomatis(o.id, x.kartuId) && <span className="redup kecil"> · diubah manual</span>}</label>)}
+          </div>)}
+        </div>}
         <div className="ws-wa">{pesan()}</div>
         <div className="baris" style={{ marginTop: 10 }}>
           <button type="button" className="btn utama kecil" onClick={async () => setKet((await salin(pesan())) ? 'Pesan tersalin. Tempel di grup WA.' : 'Tidak bisa menyalin otomatis. Blok teksnya lalu salin manual.')}>Salin pesan</button>
