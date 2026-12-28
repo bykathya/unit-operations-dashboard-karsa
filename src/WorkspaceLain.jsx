@@ -9,6 +9,7 @@ import { NAMA_TAHAP, tglPendek, Gambar, mintaBuka, DetailIlus, DetailAdmin, bers
 // Archive, Art Style Guidelines, Kabar card di Beranda, serta halaman publik Form Order PH & Pantau status.
 const HARI = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu']
 const hariIni = () => new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 10)
+const geserHari = (t, n) => new Date(new Date(t + "T00:00:00Z").getTime() + n * 86400000).toISOString().slice(0, 10)
 const tglWa = (t) => { const d = new Date(t + 'T00:00:00Z'); return `${HARI[d.getUTCDay()]} ${String(d.getUTCDate()).padStart(2, '0')}/${String(d.getUTCMonth() + 1).padStart(2, '0')}/${d.getUTCFullYear()}` }
 const salin = async (t) => { try { await navigator.clipboard.writeText(t); return true } catch { return false } }
 const asalWeb = () => window.location.origin
@@ -19,40 +20,40 @@ export function Timeline({ studioId }) {
   const muat = useCallback(() => api(`/api/circle/ws/timeline?studioId=${studioId}&tanggal=${tanggal}`).then(x => {
     setD(x); setUbah(false)
     const l = Object.fromEntries(x.tim.map(t => [t.id, []]))
-    for (const k of x.kartu) for (const j of k.jadwal) (l[j.userId] ??= []).push({ kartuId: k.id, target: j.target ?? '', urutan: j.urutan })
+    for (const k of x.kartu) for (const j of k.jadwal) (l[j.userId] ??= []).push({ kartuId: k.id, target: j.target ?? '', step: j.step ?? '', urutan: j.urutan })
     for (const id in l) l[id].sort((a, b) => a.urutan - b.urutan)
     setLajur(l); setGalat('')
   }).catch(e => setGalat(e.message)), [studioId, tanggal])
   useEffect(() => { muat() }, [muat])
   if (!d) return <div className={galat ? 'galat' : 'redup'}>{galat || 'Memuat…'}</div>
-  const judul = Object.fromEntries(d.kartu.map(k => [k.id, k.judul]))
+  const judul = Object.fromEntries(d.kartu.map(k => [k.id, k.judul])), kartuDi = Object.fromEntries(d.kartu.map(k => [k.id, k]))
   // 27 Des 2026: studio musik (Karsa) memakai singkatan tahap musik
   const kata = d.musik ? 'producer' : 'illustrator', Kata = d.musik ? 'Producer' : 'Illustrator'
   const CHIP = d.musik ? [['DM', 'Demo'], ['AR', 'Aransemen'], ['LR', 'Lirik'], ['VG', 'Vocal guide'], ['MX', 'Mixing'], ['MS', 'Mastering'], ['Rev', 'Revisi'], ['100%', '']] : [['SK', 'Sketch'], ['LA', 'Line Art'], ['BS', 'Base Color'], ['RD', 'Rendering'], ['Rev', 'Revision'], ['100%', '']]
   const orangTampil = d.tim.filter(t => (lajur[t.id]?.length ?? 0) > 0 || d.kartu.some(k => k.illustratorId === t.id || (k.illustratorLain ?? []).includes(t.id)) || orangExtra.includes(t.id))
   // Card yang dipilih masuk ke kolom orang ini; satu card boleh ada di kolom beberapa illustrator sekaligus. Yang tidak dicentang lagi keluar dari kolom orang ini saja
-  const terapkan = (uid, tambah, lepas) => { const l = Object.fromEntries(Object.entries(lajur).map(([k, v]) => [k, v.filter(x => k !== uid || !lepas.includes(x.kartuId))])); l[uid] = [...(l[uid] ?? []), ...tambah.map(id => ({ kartuId: id, target: '' }))]
+  const terapkan = (uid, tambah, lepas) => { const l = Object.fromEntries(Object.entries(lajur).map(([k, v]) => [k, v.filter(x => k !== uid || !lepas.includes(x.kartuId))])); l[uid] = [...(l[uid] ?? []), ...tambah.map(id => ({ kartuId: id, target: '', step: '' }))]
     // Card dengan dua illustrator otomatis masuk juga ke kolom illustrator lainnya
     for (const id of tambah) { const k = d.kartu.find(x => x.id === id); for (const u of [k?.illustratorId, ...(k?.illustratorLain ?? [])].filter(u => u && u !== uid)) if (!(l[u] ?? []).some(x => x.kartuId === id)) l[u] = [...(l[u] ?? []), { kartuId: id, target: '' }] }
     set(l) }
   const set = (l) => { setLajur(l); setUbah(true) }
   const pindah = (kartuId, dari, ke, pos) => {
     const l = Object.fromEntries(Object.entries(lajur).map(([k, v]) => [k, [...v]]))
-    let item = { kartuId, target: '' }
+    let item = { kartuId, target: '', step: '' }
     if (dari) { const i = l[dari].findIndex(x => x.kartuId === kartuId); if (i >= 0) [item] = l[dari].splice(i, 1) }
     if (ke) { l[ke] ??= []; const ada = l[ke].findIndex(x => x.kartuId === kartuId); if (ada >= 0 && ke !== dari) l[ke].splice(ada, 1); l[ke].splice(pos ?? l[ke].length, 0, item) }
     set(l)
   }
   const simpan = async () => {
     setGalat(''); setKet('')
-    try { await api('/api/circle/ws/timeline', { method: 'PUT', body: { studioId, tanggal, baris: Object.entries(lajur).flatMap(([userId, v]) => v.map((x, i) => ({ kartuId: x.kartuId, userId, target: x.target, urutan: i }))) } }); setKet(`Timeline tersimpan. Card muncul di Tugas ${kata} masing-masing.`); await muat() } catch (er) { setGalat(er.message) }
+    try { await api('/api/circle/ws/timeline', { method: 'PUT', body: { studioId, tanggal, baris: Object.entries(lajur).flatMap(([userId, v]) => v.map((x, i) => ({ kartuId: x.kartuId, userId, target: x.target, step: x.step || null, urutan: i }))) } }); setKet(`Timeline tersimpan. Card muncul di Tugas ${kata} masing-masing.`); await muat() } catch (er) { setGalat(er.message) }
   }
   const salinKemarin = async () => {
     try {
       const r = await api('/api/circle/ws/timeline/salin', { method: 'POST', body: { studioId, tanggal } })
       const l = Object.fromEntries(Object.entries(lajur).map(([k, v]) => [k, [...v]]))
       let n = 0
-      for (const b of r.baris) { if ((l[b.userId] ?? []).some(x => x.kartuId === b.kartuId)) continue; (l[b.userId] ??= []).push({ kartuId: b.kartuId, target: b.target ?? '' }); n++ }
+      for (const b of r.baris) { if ((l[b.userId] ?? []).some(x => x.kartuId === b.kartuId)) continue; (l[b.userId] ??= []).push({ kartuId: b.kartuId, target: b.target ?? '', step: b.step ?? '' }); n++ }
       set(l); setKet(n ? `${n} card dari kemarin dimasukkan. Cek targetnya lalu Simpan.` : 'Tidak ada card kemarin yang belum selesai.')
     } catch (er) { setGalat(er.message) }
   }
@@ -61,26 +62,37 @@ export function Timeline({ studioId }) {
     for (const o of d.tim) {
       const isi = lajur[o.id] ?? []; if (!isi.length) continue
       t += `\nTIMELINE ${o.nama.split(' ')[0].toUpperCase()} @${o.nama}\n`
-      isi.forEach((x, i) => { t += `${i + 1}. ${judul[x.kartuId] ?? ''}${x.target ? ` - ${x.target}` : ''} (${asalWeb()}/?kartu=${x.kartuId})\n` })
+      isi.forEach((x, i) => { const tg = [x.step, x.target].filter(Boolean).join(' '); t += `${i + 1}. ${judul[x.kartuId] ?? ''}${tg ? ` - ${tg}` : ''} (${asalWeb()}/?kartu=${x.kartuId})\n` })
     }
     return t + '\nMohon komitmennya untuk menyelesaikan seluruh timeline di atas hari ini ya, apabila ada kendala teknis boleh segera mengabari. Terima kasih atas kerja samanya teman-teman 🙏💗'
   }
   const Kartu = ({ x, dari, i }) => (
     <div className="ws-tk" draggable={d.kelola} onDragStart={e => { setSeret({ kartuId: x.kartuId, dari }); e.dataTransfer.effectAllowed = 'move' }} onDragOver={e => d.kelola && e.preventDefault()} onDrop={e => { e.preventDefault(); e.stopPropagation(); setAtas(null); if (seret) pindah(seret.kartuId, seret.dari, dari, i) ; setSeret(null) }}>
       <div className="baris" style={{ gap: 6, flexWrap: 'nowrap', alignItems: 'flex-start' }}>{dari && <b className="ws-no">{i + 1}.</b>}<b className="kecil" style={{ flex: 1 }}>{judul[x.kartuId]}</b></div>
+      {dari && d.musik && (() => { const k = kartuDi[x.kartuId], ubahX = (v) => set({ ...lajur, [dari]: lajur[dari].map((y, j) => j === i ? { ...y, ...v } : y) })
+        const opsi = [...(k?.langkah ?? []), 'Revisi'], persen = ['25%', '50%', '75%', '100%']
+        return <>
+          <label className="ws-tk-lbl">Step<select value={x.step} disabled={!d.kelola} onChange={e => ubahX({ step: e.target.value })}><option value="">— pilih step</option>{opsi.map(o => <option key={o}>{o}</option>)}{x.step && !opsi.includes(x.step) && <option>{x.step}</option>}</select></label>
+          <div className="ws-chip">{persen.map(p => <button key={p} type="button" className={x.target === p ? 'aktif' : ''} disabled={!d.kelola} onClick={() => ubahX({ target: x.target === p ? '' : p })}>{p}</button>)}</div>
+          {x.target && !persen.includes(x.target) && <p className="redup kecil" style={{ margin: 0 }}>Target lama: {x.target}</p>}
+          {(k?.lain ?? []).length > 0 && <p className="redup kecil ws-tk-lain">{k.lain.sort((a, b) => a.tanggal.localeCompare(b.tanggal)).map(l => `${l.tanggal < tanggal ? 'Kemarin' : 'Besok'}: ${l.step || l.target || 'dijadwalkan'} oleh ${(l.nama ?? '').split(' ')[0]}`).join(' · ')}</p>}
+        </> })()}
+      {!d.musik && <>
       {dari && <input value={x.target} disabled={!d.kelola} onChange={e => set({ ...lajur, [dari]: lajur[dari].map((y, j) => j === i ? { ...y, target: e.target.value } : y) })} placeholder={d.musik ? 'Target hari ini, mis. DM 60%' : 'Target hari ini, mis. SK 2 Potraits'} aria-label={`Target untuk ${judul[x.kartuId]}`} />}
       {dari && d.kelola && <div className="ws-chip">{CHIP.map(([c, n]) => <button key={c} type="button" title={n || undefined} onClick={() => set({ ...lajur, [dari]: lajur[dari].map((y, j) => j === i ? { ...y, target: (y.target ? y.target + ' ' : '') + c } : y) })}>{c}</button>)}</div>}
+      </>}
       {d.kelola && <select value={dari ?? ''} onChange={e => pindah(x.kartuId, dari, e.target.value || null)} aria-label={`${Kata} untuk ${judul[x.kartuId]}`}><option value="">— belum dijadwalkan</option>{d.tim.map(t => <option key={t.id} value={t.id}>{t.nama}</option>)}</select>}
     </div>
   )
   const lajurProps = (id) => d.kelola ? { onDragOver: e => { e.preventDefault(); setAtas(id ?? '-') }, onDragLeave: () => setAtas(null), onDrop: e => { e.preventDefault(); setAtas(null); if (seret) pindah(seret.kartuId, seret.dari, id); setSeret(null) } } : {}
   return (
     <div className="ws">
-      <p className="sub" style={{ marginTop: 0 }}>Klik <b>＋ Pilih card</b> di kolom {kata}, centang card dari Workspace, isi target hari ini, simpan, lalu kirim pesannya ke grup WA.</p>
+      <p className="sub" style={{ marginTop: 0 }}>Klik <b>＋ Pilih card</b> di kolom {kata}, centang card dari Workspace, {d.musik ? 'pilih step dan target,' : 'isi target hari ini,'} simpan, lalu kirim pesannya ke grup WA.</p>
       {galat && <div className="galat" style={{ marginBottom: 8 }}>{galat}</div>}
       <div className="panel baris ws-atas" style={{ padding: '10px 14px' }}>
         <label className="ws-baris kecil"><b>Tanggal</b> <input type="date" value={tanggal} onChange={e => setTanggal(e.target.value)} style={{ width: 'auto' }} /></label>
-        <span className="redup kecil">Singkatan: {CHIP.filter(([, n]) => n).map(([c, n], i) => <span key={c}>{i > 0 && ' · '}<b>{c}</b> {n}</span>)}</span>
+        <span className="baris" style={{ gap: 4 }}>{[['Hari ini', hariIni()], ['Besok', geserHari(hariIni(), 1)]].map(([n, t]) => <button key={n} type="button" className={'btn kecil' + (tanggal === t ? ' utama' : '')} onClick={() => setTanggal(t)}>{n}</button>)}</span>
+        {!d.musik && <span className="redup kecil">Singkatan: {CHIP.filter(([, n]) => n).map(([c, n], i) => <span key={c}>{i > 0 && ' · '}<b>{c}</b> {n}</span>)}</span>}
         {d.kelola && <span className="ws-saring"><button type="button" className="btn kecil" onClick={salinKemarin}>↺ Salin dari kemarin</button><button type="button" className="btn kecil utama" disabled={!ubah} onClick={simpan}>{ubah ? 'Simpan timeline' : 'Tersimpan'}</button></span>}
       </div>
       {ket && <p className="redup kecil">{ket}</p>}

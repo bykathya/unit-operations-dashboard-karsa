@@ -738,3 +738,9 @@ span.ws-gambar { cursor: default; }
 .ivph-daftar { display: grid; margin-top: 8px; }
 .ivph-baris { display: flex; gap: 8px; align-items: flex-start; padding: 6px 0; border-bottom: 1px solid var(--border); font-size: 14px; }
 .ivph-baris input[type=checkbox] { width: 18px; height: 18px; margin-top: 2px; flex: none; }
+/* Timeline studio musik (28 Des 2026): step + target persen */
+.ws-chip button.aktif { background: var(--accent); color: var(--on-accent); border-color: var(--line); }
+.ws-tk-lbl { margin: 0; font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: var(--text-muted); }
+.ws-tk-lbl select { text-transform: none; letter-spacing: 0; font-size: 13px; color: var(--text); }
+.ws-tk-lain { margin: 0; border-top: 1px dashed var(--border); padding-top: 4px; }
+.ws-langkah { display: flex; flex-direction: column; gap: 4px; margin-bottom: 12px; }
