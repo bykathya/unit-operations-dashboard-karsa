@@ -79,15 +79,17 @@ function TabInbox({ d, studioId, akunPilih, aksi }) {
   // Admin per akun (15 Des 2026): order tersaring ke akunnya, tapi angka earning = seluruh studio (d.earningStudio dari server)
   const es = !akunPilih && d.earningStudio ? d.earningStudio : null
   const uangBulan = es ? es.order : bulanIni
-  const lunas = uangBulan.filter(o => o.lunas).reduce((s, o) => s + o.realUsd, 0)
+  // 28 Des 2026: akun "Hanya order lunas" (mis. Fiverr Naoko) dihitung setelah potongan platform, termasuk tip
+  const kali = (o) => 1 - (o.potongan || 0)
+  const lunas = uangBulan.filter(o => o.lunas).reduce((s, o) => s + o.realUsd * kali(o), 0)
   const partial = uangBulan.filter(o => !o.lunas).reduce((s, o) => s + (o.partialUsd || 0), 0)
-  const tip = uangBulan.filter(o => !o.earnLunas || o.lunas).reduce((s, o) => s + (o.tipUsd || 0), 0)
+  const tip = uangBulan.filter(o => !o.earnLunas || o.lunas).reduce((s, o) => s + (o.tipUsd || 0) * kali(o), 0)
   // Earn (27 Des 2026, Kepala Circle): SEMUA order bulan ini, sudah dibayar maupun belum. Target dihitung dari earn + tip.
   const masukEarn = (o) => !o.earnLunas || o.lunas // akun "Hanya order lunas" (28 Des 2026)
-  const earn = uangBulan.filter(masukEarn).reduce((s, o) => s + (o.realUsd || 0), 0)
+  const earn = uangBulan.filter(masukEarn).reduce((s, o) => s + (o.realUsd || 0) * kali(o), 0)
   const dibayar = lunas + partial
   const total = earn + tip
-  const earnOrder = (o) => (!o.earnLunas || o.lunas ? (o.realUsd || 0) + (o.tipUsd || 0) : 0)
+  const earnOrder = (o) => (!o.earnLunas || o.lunas ? ((o.realUsd || 0) + (o.tipUsd || 0)) * kali(o) : 0)
   const masukOrder = (o) => (o.lunas ? o.realUsd : o.partialUsd || 0) + (o.tipUsd || 0)
   const rail = d.pilihan.jalur.map(j => ({ k: j, v: uangBulan.filter(o => (o.jalurBayar ?? 'Lainnya') === j).reduce((s, o) => s + masukOrder(o), 0) }))
   const sumberAkun = es ? es.order : d.order.filter(o => o.bulanIni)
