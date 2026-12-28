@@ -228,10 +228,11 @@ function Kartu({ k, hari, orang, bisaSeret, buka, bebas = false, kata = 'illustr
         {!bebas && k.tahap === 'APPROVED' && <span className="ws-p hijau">Tinggal Mark as Done</span>}
         {baruSaja(k.briefDiubahPada) && <span className="ws-p merah">Brief diubah</span>}
         {k.revisiSelesai > 0 && <span className="ws-p hijau">{k.revisiSelesai} revisi selesai</span>}
-        {hariIni && <span className="ws-p hijau panjang">Hari ini{hariIni.nama && !orang ? ` (${hariIni.nama.split(' ')[0]})` : ''}: {hariIni.target || 'dikerjakan'}</span>}
+        {hariIni && <span className="ws-p hijau panjang">Hari ini{hariIni.nama && !orang ? ` (${hariIni.nama.split(' ')[0]})` : ''}: {[hariIni.step, hariIni.target].filter(Boolean).join(' ') || 'dikerjakan'}</span>}
         {mulaiNanti && <span className="ws-p kuning">Mulai {tglLabel(mulaiNanti)}</span>}
         {k.catatanImpor && <span className="ws-p abu panjang">{k.catatanImpor}</span>}
       </span>
+      {k.langkah && <><span className="ws-bar"><i style={{ width: `${(k.langkah.selesai / k.langkah.jumlah) * 100}%` }} /></span><span className="redup kecil">Step {k.langkah.selesai}/{k.langkah.jumlah}{k.langkah.berikut ? ` · ${k.langkah.berikut}` : ''}</span></>}
       {k.cek[1] > 0 && <><span className="ws-bar"><i style={{ width: `${(k.cek[0] / k.cek[1]) * 100}%` }} /></span><span className="redup kecil">Checklist {k.cek[0]}/{k.cek[1]}</span></>}
     </button>
   )
@@ -424,13 +425,14 @@ const infoCard = (k) => {
   const revAktif = k.revisiDaftar.find(r => r.status !== 'SELESAI')
   // 24 Des 2026: satu checklist umum untuk semua card (tanpa poin per tahap); revisi tetap punya checklist sendiri
   const kunciCek = k.tahap === 'REVISI' && revAktif ? 'REV:' + revAktif.id : null
-  const cekUmum = k.cekDaftar.filter(c => !String(c.tahap ?? '').startsWith('REV:'))
+  const cekUmum = k.cekDaftar.filter(c => !String(c.tahap ?? '').startsWith('REV:') && c.tahap !== 'LANGKAH')
+  const langkah = k.cekDaftar.filter(c => c.tahap === 'LANGKAH').sort((a, b) => a.urutan - b.urutan) // studio musik (28 Des 2026)
   const cekAktif = kunciCek ? k.cekDaftar.filter(c => c.tahap === kunciCek) : cekUmum
   const cekLain = kunciCek ? cekUmum : []
   const hasilIni = k.tahap === 'REVISI' && revAktif ? k.lampiranDaftar.filter(l => l.jenis === 'HASIL' && l.revisiId === revAktif.id) : TAHAP_KERJA.includes(k.tahap) ? k.lampiranDaftar.filter(l => l.jenis === 'HASIL' && l.tahap === k.tahap && !l.revisiId) : []
   const urut = ['TODO', ...TAHAP_KERJA, 'DONE']
   const posisi = urut.indexOf(k.tahap === 'TUNGGU' || k.tahap === 'REVISI' ? k.tahapKerja : k.tahap === 'APPROVED' ? 'DONE' : k.tahap)
-  return { revAktif, kunciCek, cekAktif, cekLain, hasilIni, urut, posisi, kurang: cekAktif.filter(c => !c.selesai).length }
+  return { revAktif, kunciCek, cekAktif, cekLain, hasilIni, urut, posisi, langkah, kurang: cekAktif.filter(c => !c.selesai).length }
 }
 const Tahapan = ({ k, info }) => <div className="ws-tahap" aria-label="Tahap">{info.urut.map((t, i) => <span key={t} className={i < info.posisi ? 'ok' : i === info.posisi ? 'kini' : ''}>{t === 'TODO' ? (k.tahap === 'TODO' ? 'To Do' : 'Brief') : NAMA_TAHAP[t]}{k.tahap === 'REVISI' && i === info.posisi ? ' · revisi' : ''}</span>)}</div>
 // 27 Des 2026 (Karsa): studio dengan kolom sendiri (persis Trello) memindah card seperti di Trello
@@ -438,6 +440,17 @@ const ChipKolom = ({ k }) => <div className="ws-tahap" aria-label="Kolom"><span 
 function PindahKolom({ k, bisa, sibuk, aksi }) {
   if (!bisa) return <p className="redup kecil">Kolom sekarang: <b>{k.kolom}</b></p>
   return <label className="ws-baris kecil">Pindah ke kolom <select value={k.kolom ?? ''} disabled={sibuk} onChange={e => aksi('pindah', { kolom: e.target.value })}>{k.kolomWs.map(c => <option key={c.nama} value={c.nama}>{c.nama}</option>)}</select></label>
+}
+// Tahapan produksi musik (28 Des 2026): checklist step per jenis order, dibuat otomatis oleh server
+function TahapanMusik({ daftar, bisa, sibuk, jalan, h = 'ws-h' }) {
+  if (!daftar.length) return null
+  const n = daftar.filter(c => c.selesai).length
+  return <div className="ws-langkah">
+    <h4 className={h}>Tahapan produksi</h4>
+    <span className="ws-bar"><i style={{ width: `${(n / daftar.length) * 100}%` }} /></span>
+    <span className="redup kecil">{n} dari {daftar.length} tahap{n === daftar.length ? ', siap QC' : daftar.find(c => !c.selesai) ? `, berikutnya ${daftar.find(c => !c.selesai).teks}` : ''}</span>
+    <DaftarCek daftar={daftar} bisa={bisa} sibuk={sibuk} jalan={jalan} />
+  </div>
 }
 function DaftarCek({ daftar, bisa, kelola, sibuk, jalan }) {
   return daftar.map(c => (
@@ -632,6 +645,7 @@ export function DetailAdmin({ id, papan, studioId, kembali, segarkan }) {
       <div className="ws-dua">
         <div>
           <div className="panel">
+            <TahapanMusik daftar={info.langkah} bisa sibuk={sibuk} jalan={jalan} h="ws-h0" />
             <h3 className="ws-h0">{info.kunciCek ? 'Checklist revisi' : 'Checklist'}</h3>
             {info.cekAktif.length ? <DaftarCek daftar={info.cekAktif} bisa kelola sibuk={sibuk} jalan={jalan} /> : <p className="redup kecil">Belum ada poin checklist.</p>}
             {(TAHAP_KERJA.includes(k.tahap) || k.tahap === 'TODO' || info.kunciCek) && (
@@ -805,6 +819,7 @@ export function DetailIlus({ id, papan, tutup, segarkan, studioId }) {
                   </>
                 )
               })()}
+              <TahapanMusik daftar={info.langkah} bisa={kerja} sibuk={sibuk} jalan={jalan} />
               <h4 className="ws-h">Checklist</h4>
               {info.cekAktif.length ? <DaftarCek daftar={info.cekAktif} bisa={kerja} sibuk={sibuk} jalan={jalan} /> : <p className="redup kecil">Belum ada poin checklist.</p>}
             </>
