@@ -39,7 +39,7 @@ export default function Akun({ studioId }) {
       {/* 18 Nov 2026 (keputusan user): Admin Market boleh MENGUBAH akun yang ia pegang; menambah & menghapus akun tetap Koordinator */}
       <p className="redup">{d.bisaTambah ? 'Tulis nama akun persis seperti di platform. Isi potongan hanya kalau platform memotong bayaran (mis. Fiverr 20%).' : d.bisaUbah ? 'Akun jualan yang kamu pegang. Menambah atau menghapus akun diatur Koordinator.' : 'Daftar akun jualan unit ini (lihat saja).'}</p>
       {d.bisaAturPj && <p className="redup kecil">Penanggung jawab = admin yang memegang akun itu. Pendapatan akunnya otomatis masuk ke admin tersebut di tab Performa dan KPI Admin, dan admin hanya melihat order dari akun yang ia pegang.</p>}
-      {d.bisaAturPj && <p className="redup kecil">Earn dihitung: "Semua order" = order masuk langsung dihitung earn walau belum dibayar. "Hanya order lunas" = order baru dihitung earn dan target setelah ditandai Lunas (cocok untuk Fiverr).</p>}
+      {d.bisaAturPj && <p className="redup kecil">Earn dihitung: "Semua order" = order masuk langsung dihitung earn walau belum dibayar. "Hanya order lunas, setelah potongan" = order baru dihitung earn dan target setelah ditandai Lunas, dan nilainya (termasuk tip) sudah dipotong persen potongan platform akun itu (cocok untuk Fiverr).</p>}
       {galat && <div className="galat blok">{galat}</div>}
       {d.bisaTambah && <div className="panel" style={{ marginBottom: 16 }}>
         <form onSubmit={tambah}>
@@ -69,8 +69,8 @@ export default function Akun({ studioId }) {
                 ? <select value={a.pj?.userId ?? ''} onChange={e => aturPj(a, e.target.value)} aria-label={`Penanggung jawab ${a.namaAkun}`}><option value="">— belum ada —</option>{d.kandidatPj.map(k => <option key={k.id} value={k.id}>{k.nama}</option>)}</select>
                 : (a.pj?.nama ?? '—')}</td>
               <td>{d.bisaAturPj
-                ? <select value={a.earnLunas ? 'lunas' : 'semua'} onChange={e => aturEarn(a, e.target.value === 'lunas')} aria-label={`Earn dihitung untuk ${a.namaAkun}`}><option value="semua">Semua order</option><option value="lunas">Hanya order lunas</option></select>
-                : (a.earnLunas ? 'Hanya order lunas' : 'Semua order')}</td>
+                ? <select value={a.earnLunas ? 'lunas' : 'semua'} onChange={e => aturEarn(a, e.target.value === 'lunas')} aria-label={`Earn dihitung untuk ${a.namaAkun}`}><option value="semua">Semua order</option><option value="lunas">Hanya order lunas, setelah potongan</option></select>
+                : (a.earnLunas ? 'Hanya order lunas, setelah potongan' : 'Semua order')}</td>
               <td className="kanan">{a.feePersen}%</td>
               <td className="kanan">{d.bisaUbah && <button className="btn kecil" onClick={() => setEdit({ ...a })}>Ubah</button>} {d.bisaTambah && <button className="btn kecil" onClick={() => hapus(a)}>Hapus</button>}</td></tr>
           ))}</tbody>
