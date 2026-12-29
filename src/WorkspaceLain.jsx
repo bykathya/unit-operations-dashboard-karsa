@@ -313,8 +313,72 @@ function TandaMedia({ g, kelola, ubah }) {
     </span>
   )
 }
+// Pratinjau gambar draf PDF (sebelum disimpan)
+function GambarDraf({ src, alt }) {
+  const [u, setU] = useState(null)
+  useEffect(() => { let hidup = true, url = null; fetch(src, { headers: { Authorization: `Bearer ${ambilToken()}` }, credentials: 'include' }).then(r => (r.ok ? r.blob() : null)).then(b => { if (b && hidup) { url = URL.createObjectURL(b); setU(url) } }).catch(() => {}); return () => { hidup = false; if (url) URL.revokeObjectURL(url) } }, [src])
+  return <span className="ws-gaya-gambar">{u ? <img src={u} alt={alt} /> : null}</span>
+}
+function BukaPdf({ g }) {
+  const [sibuk, setSibuk] = useState(false)
+  return <button type="button" className="btn kecil" disabled={sibuk} onClick={async () => { setSibuk(true); try { const x = await api(`/api/circle/ws/gaya-gambar/${g.id}/tautan`, { method: 'POST' }); window.open(x.url, '_blank', 'noopener') } catch { /* abaikan */ } finally { setSibuk(false) } }}>📄 {g.nama}</button>
+}
+// 29 Des 2026 (Kepala Circle): guidelines dari PDF — teks dan gambar dibaca website, dicek dulu, lalu disimpan
+function DariPdf({ studioId, niche, judulNiche, tutup, selesai }) {
+  const [d, setD] = useState(null), [mode, setMode] = useState('pecah'), [tanda, setTanda] = useState({}), [progres, setProgres] = useState(null), [galat, setGalat] = useState(''), [sibuk, setSibuk] = useState(false)
+  const pilih = useRef(null)
+  const kirim = (f) => {
+    if (!f) return
+    if (f.size > 20 * 1024 * 1024) { setGalat('PDF maksimal 20 MB'); return }
+    setGalat(''); setProgres(0)
+    const fd = new FormData(); fd.append('studioId', studioId); fd.append('niche', niche); fd.append('berkas', f)
+    const x = new XMLHttpRequest(); x.open('POST', '/api/circle/ws/gaya/pdf'); x.withCredentials = true; x.setRequestHeader('Authorization', `Bearer ${ambilToken()}`)
+    x.upload.onprogress = (e) => { if (e.lengthComputable) setProgres(Math.round((e.loaded / e.total) * 100)) }
+    x.onload = () => { let j = {}; try { j = JSON.parse(x.responseText) } catch { /* abaikan */ } setProgres(null); if (x.status < 300 && j.success !== false) setD(j.data); else setGalat(j.message || 'Gagal membaca PDF') }
+    x.onerror = () => { setProgres(null); setGalat('Koneksi terputus saat mengunggah') }
+    x.send(fd)
+  }
+  const batal = async () => { if (d) await api(`/api/circle/ws/gaya/pdf/${d.draf}`, { method: 'DELETE' }).catch(() => {}); tutup() }
+  const simpan = async () => { setSibuk(true); setGalat(''); try { await api(`/api/circle/ws/gaya/pdf/${d.draf}/simpan`, { method: 'POST', body: { mode, tanda } }); selesai() } catch (e) { setGalat(e.message) } finally { setSibuk(false) } }
+  const jmlGambar = d ? d.bagian.reduce((n, b) => n + b.gambar.length, 0) : 0
+  const daftar = !d ? [] : mode === 'satu' || !d.bagian.length ? [{ judul: d.judul, isi: d.bagian.map(b => [b.judul, b.isi].filter(Boolean).join('\n')).join('\n\n'), gambar: d.bagian.flatMap((b, bi) => b.gambar.map((g, gi) => ({ ...g, bi, gi }))) }] : d.bagian.map((b, bi) => ({ ...b, judul: b.judul || d.judul, gambar: b.gambar.map((g, gi) => ({ ...g, bi, gi })) }))
+  return (
+    <div className="panel" style={{ marginBottom: 14 }}>
+      <h3 className="ws-h0">＋ Dari PDF ke {judulNiche}</h3>
+      {galat && <div className="galat" style={{ marginBottom: 8 }}>{galat}</div>}
+      {!d ? <>
+        <div className="ws-kotak kecil" style={{ textAlign: 'center', padding: 20, border: '1.5px dashed var(--border)' }} onDragOver={e => e.preventDefault()} onDrop={e => { e.preventDefault(); kirim(e.dataTransfer.files?.[0]) }}>
+          <div style={{ fontSize: 30 }}>📄</div>
+          <p style={{ margin: '4px 0 8px' }}><b>Tarik PDF ke sini</b> atau</p>
+          <button type="button" className="btn utama" disabled={progres !== null} onClick={() => pilih.current?.click()}>{progres !== null ? (progres < 100 ? `Mengunggah… ${progres}%` : 'Membaca PDF…') : 'Pilih file PDF'}</button>
+          <input ref={pilih} type="file" accept="application/pdf,.pdf" hidden onChange={e => { kirim(e.target.files?.[0]); e.target.value = '' }} />
+          <p className="redup kecil" style={{ margin: '8px 0 0' }}>Maks 20 MB. Dari Google Docs pakai File → Download → PDF (hasil "Print → Save as PDF" sering tanpa gambar).</p>
+        </div>
+        <div className="modal-aksi"><button type="button" className="btn" onClick={tutup}>Batal</button></div>
+      </> : <>
+        <p style={{ margin: '0 0 4px' }}>📄 <b>{d.nama}</b> <span className="redup kecil">· {(d.ukuran / 1048576).toFixed(1).replace('.', ',')} MB</span></p>
+        <p className="redup kecil" style={{ marginTop: 0 }}>{!d.dukung ? 'Server belum bisa membaca PDF. PDF tetap tersimpan sebagai lampiran.' : `Terbaca: ${d.bagian.length} judul, ${jmlGambar} gambar.`}</p>
+        {d.bagian.length > 1 && <div className="baris" style={{ gap: 6, marginBottom: 8 }}><button type="button" className={'btn kecil' + (mode === 'pecah' ? ' utama' : '')} onClick={() => setMode('pecah')}>Pecah per judul ({d.bagian.length} bagian)</button><button type="button" className={'btn kecil' + (mode === 'satu' ? ' utama' : '')} onClick={() => setMode('satu')}>Jadi 1 bagian</button></div>}
+        <h4 className="ws-h">Hasil (cek dulu sebelum disimpan)</h4>
+        {daftar.map((b, i) => (
+          <div key={i} className="ws-kotak" style={{ marginBottom: 8 }}>
+            <b>{b.judul || '(tanpa judul)'}</b>
+            {b.isi && <div className="ws-teks kecil" style={{ marginTop: 4, maxHeight: 180, overflow: 'auto' }}>{b.isi}</div>}
+            {b.gambar.length > 0 && <div className="ws-gaya-galeri" style={{ marginTop: 6 }}>{b.gambar.map(g => { const k = `${g.bi}-${g.gi}`, t = tanda[k]; return (
+              <span key={k} className={'ws-gaya-item' + (t ? ' ' + t.toLowerCase() : '')}>
+                <GambarDraf src={`/api/circle/ws/gaya/pdf/${d.draf}/gambar/${g.bi}/${g.gi}`} alt={g.catatan || 'Gambar dari PDF'} />
+                <span className="ws-gaya-cap">{g.catatan && <span>{g.catatan}</span>}<span className="baris" style={{ gap: 4 }}><button type="button" className={'btn kecil' + (t === 'OK' ? ' utama' : '')} aria-pressed={t === 'OK'} onClick={() => setTanda({ ...tanda, [k]: t === 'OK' ? null : 'OK' })}>✓ Benar</button><button type="button" className={'btn kecil' + (t === 'NO' ? ' merah' : '')} aria-pressed={t === 'NO'} onClick={() => setTanda({ ...tanda, [k]: t === 'NO' ? null : 'NO' })}>✕ Jangan</button></span></span>
+              </span>) })}</div>}
+          </div>
+        ))}
+        <p className="redup kecil">File PDF aslinya ikut disimpan dan bisa dibuka dari bagian {mode === 'satu' || d.bagian.length <= 1 ? 'itu' : 'pertama'}.</p>
+        <div className="modal-aksi"><button type="button" className="btn" disabled={sibuk} onClick={batal}>Batal</button><button type="button" className="btn utama" disabled={sibuk} onClick={simpan}>{sibuk ? 'Menyimpan…' : `Simpan ke ${judulNiche}`}</button></div>
+      </>}
+    </div>
+  )
+}
 export function Gaya({ studioId }) {
-  const [d, setD] = useState(null), [galat, setGalat] = useState(''), [form, setForm] = useState(null), [sibuk, setSibuk] = useState(false), [tab, setTab] = useState(null), [aturN, setAturN] = useState(null), [progres, setProgres] = useState(null)
+  const [d, setD] = useState(null), [galat, setGalat] = useState(''), [form, setForm] = useState(null), [sibuk, setSibuk] = useState(false), [tab, setTab] = useState(null), [aturN, setAturN] = useState(null), [progres, setProgres] = useState(null), [pdf, setPdf] = useState(false)
   const pilih = useRef({})
   const muat = useCallback(() => api(`/api/circle/ws/gaya?studioId=${studioId}`).then(setD).catch(e => setGalat(e.message)), [studioId])
   useEffect(() => { muat() }, [muat])
@@ -347,7 +411,7 @@ export function Gaya({ studioId }) {
   const musikN = niche === 'MUSIK', kata = { MUSIK: 'producer', '3D': 'modeler', ANIMASI: 'animator' }[niche] ?? 'illustrator'
   return (
     <div className="ws">
-      {d.niche.length > 1 && <div className="ws-tab-niche" role="tablist">{d.niche.map(n => <button key={n} type="button" role="tab" aria-selected={n === niche} className={n === niche ? 'on' : ''} onClick={() => { setTab(n); setForm(null) }}>{LABEL_NICHE[n]} · {d.judulNiche[n]}</button>)}</div>}
+      {d.niche.length > 1 && <div className="ws-tab-niche" role="tablist">{d.niche.map(n => <button key={n} type="button" role="tab" aria-selected={n === niche} className={n === niche ? 'on' : ''} onClick={() => { setTab(n); setForm(null); setPdf(false) }}>{LABEL_NICHE[n]} · {d.judulNiche[n]}</button>)}</div>}
       <p className="sub" style={{ marginTop: 0 }}><b>{d.judulNiche[niche]}</b>. {d.kelola ? 'Kamu bisa mengubah panduan ini.' : `Hanya admin dan koordinator yang bisa mengubah, ${kata} membaca saja.`}
         {d.kelola && <button type="button" className="btn kecil" style={{ marginLeft: 8 }} onClick={() => setAturN(aturN ? null : [...d.niche])}>⚙ Niche studio</button>}</p>
       {aturN && (
@@ -360,7 +424,8 @@ export function Gaya({ studioId }) {
       )}
       {galat && <div className="galat" style={{ marginBottom: 8 }}>{galat}</div>}
       {progres !== null && <div className="ws-kotak kuning kecil" style={{ marginBottom: 8 }}>Mengunggah… {progres}%. Jangan tutup halaman ini.</div>}
-      {d.kelola && !form && <button type="button" className="btn utama" style={{ marginBottom: 12 }} onClick={() => setForm({ judul: '', isi: '' })}>+ Tambah bagian</button>}
+      {d.kelola && !form && !pdf && <div className="baris" style={{ gap: 6, marginBottom: 12 }}><button type="button" className="btn utama" onClick={() => setForm({ judul: '', isi: '' })}>+ Tambah bagian</button><button type="button" className="btn" onClick={() => setPdf(true)}>＋ Dari PDF</button></div>}
+      {pdf && <DariPdf key={niche} studioId={studioId} niche={niche} judulNiche={d.judulNiche[niche]} tutup={() => setPdf(false)} selesai={() => { setPdf(false); muat() }} />}
       {form && (
         <form className="panel" style={{ marginBottom: 14 }} onSubmit={e => { e.preventDefault(); jalan(async () => { if (form.id) await api(`/api/circle/ws/gaya/${form.id}`, { method: 'PUT', body: form }); else await api('/api/circle/ws/gaya', { method: 'POST', body: { ...form, studioId, niche } }); setForm(null) }) }}>
           <h3 className="ws-h0">{form.id ? 'Ubah bagian' : `Bagian baru di ${d.judulNiche[niche]}`}</h3>
@@ -372,7 +437,7 @@ export function Gaya({ studioId }) {
       {!bagian.length ? <div className="panel redup">Belum ada panduan {d.judulNiche[niche]}.{d.kelola ? ' Klik + Tambah bagian untuk mulai.' : ''}</div> : (
         <div className="ws-gaya">
           {bagian.map(b => {
-            const berkas = b.gambar.filter(g => g.adaBerkas), gambar = berkas.filter(g => !g.mime || g.mime.startsWith('image/')), audio = berkas.filter(g => g.mime?.startsWith('audio/')), video = berkas.filter(g => g.mime?.startsWith('video/'))
+            const berkas = b.gambar.filter(g => g.adaBerkas), gambar = berkas.filter(g => !g.mime || g.mime.startsWith('image/')), pdfB = berkas.filter(g => g.mime === 'application/pdf'), audio = berkas.filter(g => g.mime?.startsWith('audio/')), video = berkas.filter(g => g.mime?.startsWith('video/'))
             const hapus = (g) => d.kelola && <button type="button" className="ws-hapus" aria-label={`Hapus ${g.nama}`} onClick={() => { if (window.confirm(`Hapus ${g.nama}?`)) jalan(() => api(`/api/circle/ws/gaya-gambar/${g.id}`, { method: 'DELETE' })) }}>×</button>
             return (
             <div key={b.id} className="panel">
@@ -382,6 +447,7 @@ export function Gaya({ studioId }) {
               {gambar.length > 0 && <><h4 className="ws-h">Gambar contoh</h4><div className="ws-gaya-galeri">{gambar.map(g => <span key={g.id} className={'ws-gaya-item' + (g.tanda ? ' ' + g.tanda.toLowerCase() : '')} style={{ position: 'relative' }}><GambarGaya id={g.id} alt={g.catatan || g.nama} />{hapus(g)}<TandaMedia g={g} kelola={d.kelola} ubah={ubahMedia} /></span>)}</div></>}
               {audio.length > 0 && <><h4 className="ws-h">Contoh suara</h4>{audio.map(g => <div key={g.id} className={'ws-gaya-audio' + (g.tanda ? ' ' + g.tanda.toLowerCase() : '')} style={{ position: 'relative' }}><MediaGaya g={g} />{hapus(g)}<TandaMedia g={g} kelola={d.kelola} ubah={ubahMedia} /></div>)}</>}
               {video.length > 0 && <><h4 className="ws-h">Video guide</h4>{video.map(g => <div key={g.id} className="ws-gaya-vid" style={{ position: 'relative' }}><MediaGaya g={g} />{hapus(g)}<TandaMedia g={g} kelola={d.kelola} ubah={ubahMedia} /></div>)}</>}
+              {pdfB.length > 0 && <div className="baris" style={{ gap: 6, marginTop: 8 }}><span className="redup kecil">Sumber:</span>{pdfB.map(g => <span key={g.id} style={{ position: 'relative' }}><BukaPdf g={g} />{hapus(g)}</span>)}</div>}
               {b.gambar.some(g => !g.adaBerkas) && <p className="redup kecil" style={{ margin: '6px 0 0' }}>{b.gambar.filter(g => !g.adaBerkas).map((g, i) => <span key={g.id}>{i > 0 && ' · '}<a href={g.url} target="_blank" rel="noopener noreferrer">{g.nama}</a></span>)}</p>}
               {d.kelola && <div className="baris" style={{ gap: 6, marginTop: 8 }}>
                 <button type="button" className="btn kecil" disabled={sibuk} onClick={() => pilih.current[b.id + 'g']?.click()}>＋ Gambar contoh</button>
