@@ -518,6 +518,14 @@ input:focus, select:focus, textarea:focus { border-color: var(--line); outline: 
 .ws-papan { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(230px, 1fr); gap: 12px; overflow-x: auto; padding-bottom: 10px; align-items: start; }
 .ws-kolom { background: var(--hover-strong); border-radius: var(--radius); padding: 10px; min-height: 200px; }
 .ws-kolom.tunggu { background: var(--amber-subtle); } .ws-kolom.revisi { background: var(--red-subtle); } .ws-kolom.done { background: var(--green-subtle); }
+.ws-papan.latar-pink .ws-kolom:not(.tunggu):not(.revisi):not(.done) { background: var(--pink-subtle); }
+.ws-papan.latar-biru .ws-kolom:not(.tunggu):not(.revisi):not(.done) { background: var(--cyan-subtle); }
+.ws-papan.latar-hijau .ws-kolom:not(.tunggu):not(.revisi):not(.done) { background: var(--green-subtle); }
+.ws-papan.latar-oranye .ws-kolom:not(.tunggu):not(.revisi):not(.done) { background: var(--amber-subtle); }
+.ws-papan.latar-ungu .ws-kolom:not(.tunggu):not(.revisi):not(.done) { background: var(--accent-subtle); }
+.ws-latar { display: flex; gap: 8px; flex-wrap: wrap; margin: 4px 0 10px; }
+.ws-latar button { width: 32px; height: 32px; border-radius: 50%; border: 1.5px solid var(--border); cursor: pointer; }
+.ws-latar button.on { outline: 3px solid var(--text, currentColor); outline-offset: 2px; }
 .ws-kolom.sasaran { outline: 2px dashed var(--accent); outline-offset: -2px; }
 .ws-kolom h4 { margin: 2px 4px 10px; display: flex; justify-content: space-between; font-size: 13px; }
 .ws-kartu { display: grid; gap: 5px; width: 100%; text-align: left; background: var(--bg-card); border: 1.5px solid var(--line, var(--border)); border-radius: var(--radius-sm); padding: 10px; margin-bottom: 8px; cursor: pointer; color: var(--text); font: inherit; }

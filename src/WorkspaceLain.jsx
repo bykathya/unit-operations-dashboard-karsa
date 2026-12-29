@@ -241,13 +241,13 @@ export function OrderPh({ studioId }) {
 
 // ── Archive ──────────────────────────────────────────────────────────────────────────────────────────────────────
 export function Arsip({ studioId }) {
-  const [d, setD] = useState(null), [jenis, setJenis] = useState(''), [cari, setCari] = useState(''), [halaman, setHalaman] = useState(1), [galat, setGalat] = useState(''), [buka, setBuka] = useState(null), [papan, setPapan] = useState(null)
-  useEffect(() => { const t = setTimeout(() => api(`/api/circle/ws/arsip?studioId=${studioId}&jenis=${encodeURIComponent(jenis)}&cari=${encodeURIComponent(cari)}&halaman=${halaman}`).then(setD).catch(e => setGalat(e.message)), 250); return () => clearTimeout(t) }, [studioId, jenis, cari, halaman])
+  const [d, setD] = useState(null), [jenis, setJenis] = useState(''), [cari, setCari] = useState(''), [halaman, setHalaman] = useState(1), [galat, setGalat] = useState(''), [buka, setBuka] = useState(null), [papan, setPapan] = useState(null), [segar, setSegar] = useState(0)
+  useEffect(() => { const t = setTimeout(() => api(`/api/circle/ws/arsip?studioId=${studioId}&jenis=${encodeURIComponent(jenis)}&cari=${encodeURIComponent(cari)}&halaman=${halaman}`).then(setD).catch(e => setGalat(e.message)), 250); return () => clearTimeout(t) }, [studioId, jenis, cari, halaman, segar])
   useEffect(() => { api(`/api/circle/ws?studioId=${studioId}`).then(setPapan).catch(() => {}) }, [studioId])
   if (!d) return <div className={galat ? 'galat' : 'redup'}>{galat || 'Memuat…'}</div>
   const totalSemua = d.jenis.reduce((a, j) => a + j.jumlah, 0)
   // 26 Des 2026: admin membuka card Archive di halaman detail admin (bisa Edit brief, isi data PH, masukkan ke Daily Sheet)
-  if (buka && papan?.kelola) return <DetailAdmin id={buka} papan={papan} studioId={studioId} kembali={() => setBuka(null)} segarkan={() => {}} />
+  if (buka && papan?.kelola) return <DetailAdmin id={buka} papan={papan} studioId={studioId} kembali={() => { setBuka(null); setSegar(x => x + 1) }} segarkan={() => {}} />
   return (
     <div className="ws">
       <p className="sub" style={{ marginTop: 0 }}>Card yang sudah Mark as Done otomatis masuk ke sini dalam 24 jam, dikelompokkan sesuai jenis pekerjaannya.</p>
