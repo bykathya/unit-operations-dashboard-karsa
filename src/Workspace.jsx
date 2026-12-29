@@ -6,9 +6,19 @@ import { api, ambilToken } from './api'
 // Mode 'papan' = Workspace (semua card). Mode 'tugas' = Tugas illustrator (tab per illustrator untuk admin).
 // Admin membuka card → halaman Detail card. Illustrator (dan semua card di Tugas illustrator) → jendela card ala Trello.
 // Semua gambar workflow disimpan di web (folder privat server, dibuka dengan token login). Source file tetap di Drive.
-export const NAMA_TAHAP = { TODO: 'To Do', SKETCH: 'Sketch', LINEART: 'Line Art', BASE: 'Base Color', RENDER: 'Rendering', TUNGGU: 'Waiting for Approval', REVISI: 'Revision', APPROVED: 'Final di-approve', DONE: 'Done' }
-const TAHAP_KERJA = ['SKETCH', 'LINEART', 'BASE', 'RENDER']
+const DASAR_NAMA = { TODO: 'To Do', SKETCH: 'Sketch', LINEART: 'Line Art', BASE: 'Base Color', RENDER: 'Rendering', TUNGGU: 'Waiting for Approval', REVISI: 'Revision', APPROVED: 'Final di-approve', DONE: 'Done' }
+export const NAMA_TAHAP = { ...DASAR_NAMA }
+export const TAHAP_KERJA = ['SKETCH', 'LINEART', 'BASE', 'RENDER']
 const KOLOM = [['TODO'], ['SKETCH'], ['LINEART'], ['BASE'], ['RENDER'], ['TUNGGU', 'tunggu'], ['REVISI', 'revisi'], ['DONE', 'done']]
+// 29 Des 2026: nama tahap dan urutan tahap kerja per studio (dikirim server sebagai alur), dipasang setiap data studio dimuat
+export function pakaiAlur(al) {
+  for (const t of Object.keys(NAMA_TAHAP)) delete NAMA_TAHAP[t]
+  Object.assign(NAMA_TAHAP, DASAR_NAMA, al?.nama ?? {})
+  const w = al?.kerja?.length ? al.kerja.map(c => c.kunci) : ['SKETCH', 'LINEART', 'BASE', 'RENDER']
+  TAHAP_KERJA.splice(0, TAHAP_KERJA.length, ...w)
+  KOLOM.splice(0, KOLOM.length, ['TODO'], ...w.map(t => [t]), ['TUNGGU', 'tunggu'], ['REVISI', 'revisi'], ['DONE', 'done'])
+}
+const tahapAkhir = () => TAHAP_KERJA[TAHAP_KERJA.length - 1]
 const kolomDari = (t) => (t === 'APPROVED' ? 'DONE' : t)
 // Jadwal untuk orang ini pada tanggal itu. Card dengan dua illustrator: jadwal salah satunya berlaku untuk keduanya
 const dijadwal = (k, uid, tgl) => k.jadwal.some(j => j.tanggal === tgl && (j.userId === uid || [k.illustratorId, ...(k.illustratorLain ?? [])].includes(uid) && [k.illustratorId, ...(k.illustratorLain ?? [])].includes(j.userId)))
@@ -256,6 +266,7 @@ export default function Workspace({ studioId, mode = 'papan' }) {
   const abaikanKlik = useRef(0)
   // 27 Des 2026 (kolom sendiri/Karsa): tidak ada approve; card "selesai hari ini" = dipindah ke kolom tunggu (NEED QC dst.) atau selesai
   const muat = useCallback(() => api(`/api/circle/ws?studioId=${studioId}`).then(x => {
+    pakaiAlur(x.alur)
     if (x.kolomWs?.length) { const t = Object.fromEntries(x.kolomWs.map(c => [c.nama, c.tahap])); x.kartu = x.kartu.map(k => ({ ...k, approvePada: k.pindahPada && ['TUNGGU', 'DONE'].includes(t[k.kolom]) ? k.pindahPada : null })) }
     setD(x); setGalat('')
   }).catch(e => setGalat(e.message)), [studioId])
@@ -421,20 +432,51 @@ export default function Workspace({ studioId, mode = 'papan' }) {
 
 // ── Atur papan (29 Des 2026, masukan tim): kolom sendiri per studio + tampilan papan (sama untuk satu studio) ──────────
 const ARTI_KOLOM = [['TODO', 'Antrean (To Do)'], ['SKETCH', 'Dikerjakan: Sketch'], ['LINEART', 'Dikerjakan: Line Art'], ['BASE', 'Dikerjakan: Base Color'], ['RENDER', 'Dikerjakan: Rendering / lainnya'], ['TUNGGU', 'Menunggu approval'], ['REVISI', 'Revisi'], ['DONE', 'Selesai (masuk Archive)']]
-const KOLOM_BAWAAN = KOLOM.map(([t]) => ({ nama: NAMA_TAHAP[t], tahap: t }))
+// 29 Des 2026 (Kepala Circle): alur tetap otomatis. Ganti nama tahap, tambah/hapus/urutkan tahap kerja
+function AturTahap({ studioId, papan, selesai }) {
+  const TETAP = [['TODO', 'Antrean'], ['TUNGGU', 'Menunggu approval'], ['REVISI', 'Revisi'], ['APPROVED', 'Final di-approve'], ['DONE', 'Selesai']]
+  const [nama, setNama] = useState(() => Object.fromEntries(TETAP.map(([t]) => [t, NAMA_TAHAP[t]])))
+  const [kerja, setKerja] = useState(() => TAHAP_KERJA.map(t => ({ kunci: t, nama: NAMA_TAHAP[t] })))
+  const [baru, setBaru] = useState(''), [sibuk, setSibuk] = useState(false), [galat, setGalat] = useState('')
+  const dipakai = (t) => papan.kartu.filter(k => k.tahap === t || (['TUNGGU', 'REVISI'].includes(k.tahap) && k.tahapKerja === t)).length
+  const set = (i, v) => setKerja(kerja.map((c, j) => j === i ? { ...c, nama: v } : c))
+  const simpan = async () => {
+    setSibuk(true); setGalat('')
+    try { await api('/api/circle/ws/tahap', { method: 'PUT', body: { studioId, nama, kerja } }); selesai?.() } catch (e) { setGalat(e.message) } finally { setSibuk(false) }
+  }
+  return <>
+    {galat && <div className="galat" style={{ marginBottom: 8 }}>{galat}</div>}
+    <h4 className="ws-h">Tahap kerja (berurutan)</h4>
+    <p className="redup kecil" style={{ marginTop: 0 }}>Alur tetap otomatis: Mulai masuk tahap pertama, Approve lanjut ke tahap berikutnya, setelah tahap terakhir jadi Final di-approve.</p>
+    {kerja.map((c, i) => { const n = dipakai(c.kunci); return (
+      <div key={c.kunci ?? 'baru' + i} className="ws-tpl" style={{ alignItems: 'center' }}>
+        <span className="redup kecil" style={{ minWidth: 18 }}>{i + 1}.</span>
+        <input value={c.nama} onChange={e => set(i, e.target.value)} maxLength={40} aria-label={`Nama tahap kerja ${i + 1}`} style={{ flex: 1, minWidth: 0 }} />
+        <span className="redup kecil" style={{ minWidth: 48 }}>{n} card</span>
+        <button type="button" className="btn kecil" disabled={i === 0} onClick={() => { const b = [...kerja]; [b[i - 1], b[i]] = [b[i], b[i - 1]]; setKerja(b) }} aria-label={`Naikkan ${c.nama}`}>↑</button>
+        <button type="button" className="btn kecil" disabled={n > 0 || kerja.length <= 1} title={n > 0 ? 'Masih dipakai card. Pindahkan dulu card-nya.' : 'Hapus tahap'} onClick={() => setKerja(kerja.filter((_, j) => j !== i))} aria-label={`Hapus tahap ${c.nama}`}>✕</button>
+      </div>) })}
+    <form className="baris" style={{ gap: 6, margin: '8px 0' }} onSubmit={e => { e.preventDefault(); const v = baru.trim(); if (!v) return; setKerja([...kerja, { kunci: null, nama: v }]); setBaru('') }}>
+      <input value={baru} onChange={e => setBaru(e.target.value)} maxLength={40} placeholder="Tahap kerja baru, mis. Shading" aria-label="Tahap kerja baru" style={{ flex: 1 }} />
+      <button type="submit" className="btn kecil">+ Tambah tahap</button>
+    </form>
+    <h4 className="ws-h">Nama kolom lain</h4>
+    {TETAP.map(([t, arti]) => <label key={t} className="ws-baris kecil" style={{ marginBottom: 4 }}><span className="redup" style={{ minWidth: 130 }}>{arti}</span><input value={nama[t]} onChange={e => setNama({ ...nama, [t]: e.target.value })} maxLength={40} style={{ flex: 1 }} /></label>)}
+    <div className="ws-aksi"><button type="button" className="btn utama" disabled={sibuk} onClick={simpan}>{sibuk ? 'Menyimpan…' : 'Simpan tahap'}</button></div>
+  </>
+}
 const LATAR = [['', 'Bawaan', 'var(--hover-strong)'], ['pink', 'Pink', 'var(--pink-subtle)'], ['biru', 'Biru', 'var(--cyan-subtle)'], ['hijau', 'Hijau', 'var(--green-subtle)'], ['oranye', 'Oranye', 'var(--amber-subtle)'], ['ungu', 'Warna studio', 'var(--accent-subtle)']]
 export function AturPapan({ studioId, papan, tutup, selesai }) {
   const bawaan = !papan.kolomWs?.length
-  const [kol, setKol] = useState(() => (papan.kolomWs?.length ? papan.kolomWs : KOLOM_BAWAAN).map(c => ({ nama: c.nama, tahap: c.tahap, lama: c.nama })))
+  const [kol, setKol] = useState(() => (papan.kolomWs ?? []).map(c => ({ nama: c.nama, tahap: c.tahap, lama: c.nama })))
   const [tp, setTp] = useState(() => ({ latar: null, cover: true, akun: true, orang: true, deadline: true, ...(papan.tampilWs ?? {}) }))
   const [baru, setBaru] = useState(''), [sibuk, setSibuk] = useState(false), [galat, setGalat] = useState(''), [ket, setKet] = useState('')
   const set = (i, k, v) => setKol(kol.map((c, j) => j === i ? { ...c, [k]: v } : c))
-  const jumlah = (nama) => papan.kartu.filter(k => !k.freelance?.length || !papan.kolomFl).filter(k => (bawaan ? NAMA_TAHAP[kolomDari(k.tahap)] : k.kolom) === nama).length
+  const jumlah = (nama) => papan.kartu.filter(k => !k.freelance?.length || !papan.kolomFl).filter(k => k.kolom === nama).length
   const simpanKolom = async () => {
-    const awal = papan.kolomWs?.length ? papan.kolomWs : KOLOM_BAWAAN
+    const awal = papan.kolomWs ?? []
     const sama = kol.length === awal.length && kol.every((c, i) => c.nama.trim() === awal[i].nama && c.tahap === awal[i].tahap)
     if (sama) { setKet('Tidak ada perubahan kolom.'); return }
-    if (bawaan && !window.confirm('Yakin? Papan studio ini akan berganti cara kerja seperti Trello: tombol Mulai, Kirim, Approve, dan Minta revisi tidak dipakai lagi. Card yang sudah Final di-approve langsung jadi Done.')) return
     setSibuk(true); setGalat(''); setKet('')
     try { await api('/api/circle/ws/kolom', { method: 'PUT', body: { studioId, kolom: kol } }); setKet('Kolom tersimpan.'); selesai?.(); tutup() } catch (e) { setGalat(e.message) } finally { setSibuk(false) }
   }
@@ -446,9 +488,10 @@ export function AturPapan({ studioId, papan, tutup, selesai }) {
     <Modal judul="Atur papan" tutup={tutup}>
       <h3 style={{ marginTop: 0 }}>⚙ Atur papan</h3>
       {galat && <div className="galat" style={{ marginBottom: 8 }}>{galat}</div>}
+      {bawaan ? <AturTahap studioId={studioId} papan={papan} selesai={() => { selesai?.(); tutup() }} /> : <>
       <h4 className="ws-h">Kolom</h4>
       <p className="redup kecil" style={{ marginTop: 0 }}>Tambah, ganti nama, hapus, dan geser urutan kolom. Tiap kolom punya arti supaya Daily Sheet, KPI, dan Archive tetap menghitung dengan benar.</p>
-      {bawaan && <p className="ws-kotak kuning kecil">Studio ini masih memakai tahap bawaan (tombol Mulai, Kirim, Approve, Minta revisi). Setelah kolom disimpan, papan berganti cara kerja seperti Trello: card digeser antar kolom, dan admin memindah ke kolom Revisi dengan catatan revisi.</p>}
+      {false && <p className="ws-kotak kuning kecil">Studio ini masih memakai tahap bawaan (tombol Mulai, Kirim, Approve, Minta revisi). Setelah kolom disimpan, papan berganti cara kerja seperti Trello: card digeser antar kolom, dan admin memindah ke kolom Revisi dengan catatan revisi.</p>}
       {kol.map((c, i) => { const n = c.lama ? jumlah(c.lama) : 0; return (
         <div key={i} className="ws-tpl" style={{ alignItems: 'center' }}>
           <input value={c.nama} onChange={e => set(i, 'nama', e.target.value)} maxLength={40} aria-label={`Nama kolom ${i + 1}`} style={{ flex: 1, minWidth: 0 }} />
@@ -463,6 +506,7 @@ export function AturPapan({ studioId, papan, tutup, selesai }) {
       </form>
       <p className="redup kecil">Kolom yang masih berisi card tidak bisa dihapus atau diganti artinya. Ganti nama boleh kapan saja, card ikut pindah nama.</p>
       <div className="ws-aksi"><button type="button" className="btn utama" disabled={sibuk} onClick={simpanKolom}>{sibuk ? 'Menyimpan…' : 'Simpan kolom'}</button>{ket && <span className="redup kecil">{ket}</span>}</div>
+      </>}
       <h4 className="ws-h">Tampilan papan</h4>
       <p className="redup kecil" style={{ marginTop: 0 }}>Berlaku untuk semua orang di studio ini. Tersimpan langsung.</p>
       <div className="ws-latar" role="group" aria-label="Warna latar kolom">{LATAR.map(([v, n, w]) => <button key={v || 'bawaan'} type="button" className={(tp.latar ?? '') === v ? 'on' : ''} aria-pressed={(tp.latar ?? '') === v} title={n} aria-label={`Latar ${n}`} style={{ background: w }} onClick={() => simpanTampil({ ...tp, latar: v || null })}></button>)}</div>
@@ -550,7 +594,7 @@ function CardBaru({ studioId, papan, tutup, selesai: beres }) {
 // ── Data & aksi satu card (dipakai halaman admin dan jendela illustrator) ─────────────────────────────────────────────
 function useKartu(id, segarkan) {
   const [k, setK] = useState(null), [galat, setGalat] = useState(''), [sibuk, setSibuk] = useState(false)
-  const muat = useCallback(() => api(`/api/circle/ws/kartu/${id}`).then(x => { setK(x); setGalat('') }).catch(e => setGalat(e.message)), [id])
+  const muat = useCallback(() => api(`/api/circle/ws/kartu/${id}`).then(x => { pakaiAlur(x.alur); setK(x); setGalat('') }).catch(e => setGalat(e.message)), [id])
   useEffect(() => { muat() }, [muat])
   const jalan = async (fn) => { setSibuk(true); setGalat(''); try { const r = await fn(); await muat(); segarkan?.(); return r ?? true } catch (er) { setGalat(er.message); return null } finally { setSibuk(false) } }
   const aksi = (nama, ekstra = {}) => jalan(() => api(`/api/circle/ws/kartu/${id}/aksi`, { method: 'POST', body: { aksi: nama, ...ekstra } }))
@@ -773,7 +817,7 @@ export function DetailAdmin({ id, papan, studioId, kembali, segarkan, awalRevisi
   const [edit, setEdit] = useState(null), [rev, setRev] = useState(null), [cekBaru, setCekBaru] = useState(''), [jadwal, setJadwal] = useState(null), [besar, setBesar] = useState(null), [semuaLampir, setSemuaLampir] = useState(false)
   if (!k) return <div className="ws"><button type="button" className="btn kecil" onClick={kembali}>← Kembali ke Workspace</button><div className={galat ? 'galat' : 'redup'} style={{ marginTop: 10 }}>{galat || 'Memuat…'}</div></div>
   const info = infoCard(k)
-  const tahapSkr = k.tahap === 'TUNGGU' ? k.tahapKerja : TAHAP_KERJA.includes(k.tahap) ? k.tahap : k.tahap === 'APPROVED' ? 'RENDER' : null
+  const tahapSkr = k.tahap === 'TUNGGU' ? k.tahapKerja : TAHAP_KERJA.includes(k.tahap) ? k.tahap : k.tahap === 'APPROVED' ? tahapAkhir() : null
   const sisaRev = (t) => papan.maksRevisi - k.revisiDaftar.filter(r => r.tahap === t).length
   const hasil = k.lampiranDaftar.filter(l => l.jenis === 'HASIL' && l.adaBerkas)
   const lampir = k.lampiranDaftar.filter(l => !['MOODBOARD', 'SUMBER', 'BRIEF'].includes(l.jenis)), RINGKAS = 10, lampirTampil = semuaLampir || lampir.length <= RINGKAS ? lampir : lampir.slice(0, 4)
@@ -897,11 +941,11 @@ export function DetailAdmin({ id, papan, studioId, kembali, segarkan, awalRevisi
           </div>
 
           <div className="panel">
-            <h3 className="ws-h0" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>Aksi admin{!k.papanFreelance && <button type="button" className="btn kecil" style={{ marginLeft: 'auto' }} onClick={() => setAtur(true)}>⚙ Atur kolom</button>}</h3>
+            <h3 className="ws-h0" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>Aksi admin{!k.papanFreelance && <button type="button" className="btn kecil" style={{ marginLeft: 'auto' }} onClick={() => setAtur(true)}>⚙ {k.kolomWs ? 'Atur kolom' : 'Atur tahap'}</button>}</h3>
             {k.arsip && <KembalikanArsip k={k} pulih={pulih} setPulih={setPulih} sibuk={sibuk} kirim={async (body) => { if (await aksi('kembalikan', body)) kembali() }} />}
             {!k.arsip && k.kolomWs && <PindahKolom k={k} bisa kelola sibuk={sibuk} aksi={aksi} awal={awalRevisi} />}
             {!k.arsip && !k.kolomWs && <><div className="ws-aksi" style={{ marginTop: 0 }}>
-              {k.tahap === 'TUNGGU' && <button type="button" className="btn utama" disabled={sibuk} onClick={() => aksi('approve')}>✓ Approve{k.tahapKerja === 'RENDER' ? ' final' : `, lanjut ${NAMA_TAHAP[TAHAP_KERJA[TAHAP_KERJA.indexOf(k.tahapKerja) + 1]] ?? ''}`}</button>}
+              {k.tahap === 'TUNGGU' && <button type="button" className="btn utama" disabled={sibuk} onClick={() => aksi('approve')}>✓ Approve{k.tahapKerja === tahapAkhir() ? ' final' : `, lanjut ${NAMA_TAHAP[TAHAP_KERJA[TAHAP_KERJA.indexOf(k.tahapKerja) + 1]] ?? ''}`}</button>}
               {tahapSkr && !rev && <button type="button" className="btn" disabled={sibuk || sisaRev(tahapSkr) <= 0} onClick={() => setRev({ notes: '', cek: '', tahap: tahapSkr, files: [] })}>↺ Minta revisi{sisaRev(tahapSkr) <= 0 ? ' (batas habis)' : ''}</button>}
               {k.tahap === 'APPROVED' && <button type="button" className="btn utama" disabled={sibuk} onClick={() => aksi('done')}>✓ Mark as Done</button>}
               {k.tahap === 'TODO' && <button type="button" className="btn" disabled={sibuk} onClick={() => aksi('mulai')}>▶ Mulai (pindah ke Sketch)</button>}
