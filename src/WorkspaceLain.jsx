@@ -287,44 +287,114 @@ function GambarGaya({ id, alt }) {
   }, [id])
   return <span className="ws-gaya-gambar">{src ? <img src={src} alt={alt} loading="lazy" /> : null}</span>
 }
+// 29 Des 2026 (Kepala Circle): guidelines per niche (Ilustrasi, Musik, 3D, Animasi), gambar contoh bertanda ✓/✕,
+// contoh suara, dan video guide MP4 maks 500 MB / 720p. Video & audio diputar lewat tautan bertanda tangan (stream).
+const LABEL_NICHE = { ILUSTRASI: '🎨 Ilustrasi', MUSIK: '🎵 Musik', '3D': '🧊 3D', ANIMASI: '🎞️ Animasi' }
+const MAKS_VIDEO_GUIDE = 500 * 1024 * 1024
+function MediaGaya({ g }) {
+  const [src, setSrc] = useState(null), [galat, setGalat] = useState('')
+  useEffect(() => { let hidup = true; api(`/api/circle/ws/gaya-gambar/${g.id}/tautan`, { method: 'POST' }).then(x => hidup && setSrc(x.url)).catch(e => hidup && setGalat(e.message)); return () => { hidup = false } }, [g.id])
+  if (galat) return <span className="redup kecil">{galat}</span>
+  if (!src) return <span className="redup kecil">Memuat…</span>
+  return g.mime?.startsWith('video/') ? <video className="ws-gaya-video" src={src} controls preload="metadata" playsInline /> : <audio src={src} controls preload="none" style={{ width: '100%' }} />
+}
+const resolusiVideo = (f) => new Promise((ok) => {
+  const v = document.createElement('video'), u = URL.createObjectURL(f)
+  v.preload = 'metadata'; v.onloadedmetadata = () => { ok([v.videoWidth, v.videoHeight]); URL.revokeObjectURL(u) }; v.onerror = () => { ok(null); URL.revokeObjectURL(u) }; v.src = u
+})
+function TandaMedia({ g, kelola, ubah }) {
+  const [cat, setCat] = useState(g.catatan ?? '')
+  const ikon = g.tanda === 'OK' ? <b className="ws-tanda ok">✓ Contoh benar</b> : g.tanda === 'NO' ? <b className="ws-tanda no">✕ Jangan ditiru</b> : null
+  if (!kelola) return (ikon || g.catatan) ? <span className="ws-gaya-cap">{ikon}{g.catatan && <span>{g.catatan}</span>}</span> : null
+  return (
+    <span className="ws-gaya-cap">
+      <select value={g.tanda ?? ''} onChange={e => ubah(g.id, { tanda: e.target.value || null })} aria-label="Tanda contoh"><option value="">Tanpa tanda</option><option value="OK">✓ Contoh benar</option><option value="NO">✕ Jangan ditiru</option></select>
+      <input value={cat} onChange={e => setCat(e.target.value)} onBlur={() => { if (cat !== (g.catatan ?? '')) ubah(g.id, { catatan: cat }) }} maxLength={300} placeholder="Keterangan" aria-label="Keterangan" />
+    </span>
+  )
+}
 export function Gaya({ studioId }) {
-  const [d, setD] = useState(null), [galat, setGalat] = useState(''), [form, setForm] = useState(null), [sibuk, setSibuk] = useState(false)
+  const [d, setD] = useState(null), [galat, setGalat] = useState(''), [form, setForm] = useState(null), [sibuk, setSibuk] = useState(false), [tab, setTab] = useState(null), [aturN, setAturN] = useState(null), [progres, setProgres] = useState(null)
   const pilih = useRef({})
   const muat = useCallback(() => api(`/api/circle/ws/gaya?studioId=${studioId}`).then(setD).catch(e => setGalat(e.message)), [studioId])
   useEffect(() => { muat() }, [muat])
   const jalan = async (fn) => { setSibuk(true); setGalat(''); try { await fn(); await muat() } catch (er) { setGalat(er.message) } finally { setSibuk(false) } }
-  const unggah = (id, files) => jalan(async () => {
+  const kirimBerkas = (id, files) => new Promise((ok, gagal) => {
     const fd = new FormData(); for (const f of files) fd.append('gambar', f)
-    const r = await fetch(`/api/circle/ws/gaya/${id}/gambar`, { method: 'POST', body: fd, headers: { Authorization: `Bearer ${ambilToken()}` }, credentials: 'include' })
-    const j = await r.json().catch(() => ({})); if (!r.ok || j.success === false) throw new Error(j.message || 'Gagal mengunggah')
+    const x = new XMLHttpRequest(); x.open('POST', `/api/circle/ws/gaya/${id}/gambar`); x.withCredentials = true; x.setRequestHeader('Authorization', `Bearer ${ambilToken()}`)
+    x.upload.onprogress = (e) => { if (e.lengthComputable) setProgres(Math.round((e.loaded / e.total) * 100)) }
+    x.onload = () => { let j = {}; try { j = JSON.parse(x.responseText) } catch { /* abaikan */ } if (x.status >= 200 && x.status < 300 && j.success !== false) ok(); else gagal(new Error(j.message || 'Gagal mengunggah')) }
+    x.onerror = () => gagal(new Error('Koneksi terputus saat mengunggah'))
+    x.send(fd)
   })
+  const unggah = (id, files, jenis) => jalan(async () => {
+    const daftar = [...files]
+    if (jenis === 'video') {
+      for (const f of daftar) {
+        if (f.size > MAKS_VIDEO_GUIDE) throw new Error(`${f.name}: maksimal 500 MB`)
+        const r = await resolusiVideo(f)
+        if (!r) throw new Error(`${f.name}: video tidak bisa dibaca. Pakai MP4 (H.264).`)
+        if (Math.min(r[0], r[1]) > 720) throw new Error(`${f.name} berukuran ${r[0]}×${r[1]}. Export ulang videonya ke 720p dulu, lalu unggah lagi.`)
+      }
+    }
+    setProgres(0)
+    try { await kirimBerkas(id, daftar) } finally { setProgres(null) }
+  })
+  const ubahMedia = (id, body) => jalan(() => api(`/api/circle/ws/gaya-gambar/${id}`, { method: 'PUT', body }))
   if (!d) return <div className={galat ? 'galat' : 'redup'}>{galat || 'Memuat…'}</div>
+  const niche = tab && d.niche.includes(tab) ? tab : d.niche[0]
+  const bagian = d.bagian.filter(b => b.niche === niche)
+  const musikN = niche === 'MUSIK', kata = { MUSIK: 'producer', '3D': 'modeler', ANIMASI: 'animator' }[niche] ?? 'illustrator'
   return (
     <div className="ws">
-      <p className="sub" style={{ marginTop: 0 }}>{d.musik ? 'Standar suara studio: format export, loop, penamaan file, dan contoh audio.' : 'Panduan gaya gambar studio.'} {d.kelola ? 'Kamu bisa mengubah panduan ini.' : `Hanya admin dan koordinator yang bisa mengubah, ${d.musik ? 'producer' : 'illustrator'} membaca saja.`}</p>
+      {d.niche.length > 1 && <div className="ws-tab-niche" role="tablist">{d.niche.map(n => <button key={n} type="button" role="tab" aria-selected={n === niche} className={n === niche ? 'on' : ''} onClick={() => { setTab(n); setForm(null) }}>{LABEL_NICHE[n]} · {d.judulNiche[n]}</button>)}</div>}
+      <p className="sub" style={{ marginTop: 0 }}><b>{d.judulNiche[niche]}</b>. {d.kelola ? 'Kamu bisa mengubah panduan ini.' : `Hanya admin dan koordinator yang bisa mengubah, ${kata} membaca saja.`}
+        {d.kelola && <button type="button" className="btn kecil" style={{ marginLeft: 8 }} onClick={() => setAturN(aturN ? null : [...d.niche])}>⚙ Niche studio</button>}</p>
+      {aturN && (
+        <div className="panel" style={{ marginBottom: 12 }}>
+          <h3 className="ws-h0">Niche studio</h3>
+          <p className="redup kecil" style={{ marginTop: 0 }}>Tiap niche punya guidelines sendiri. Isi niche yang dimatikan tidak dihapus, hanya disembunyikan.</p>
+          {Object.keys(LABEL_NICHE).map(n => <label key={n} className="ws-baris kecil"><input type="checkbox" checked={aturN.includes(n)} onChange={e => setAturN(e.target.checked ? [...aturN, n] : aturN.filter(x => x !== n))} /> {LABEL_NICHE[n]} · {d.judulNiche[n]}</label>)}
+          <div className="modal-aksi"><button type="button" className="btn" onClick={() => setAturN(null)}>Batal</button><button type="button" className="btn utama" disabled={sibuk || !aturN.length} onClick={() => jalan(async () => { await api('/api/circle/ws/niche', { method: 'PUT', body: { studioId, niche: Object.keys(LABEL_NICHE).filter(n => aturN.includes(n)) } }); setAturN(null) })}>Simpan</button></div>
+        </div>
+      )}
       {galat && <div className="galat" style={{ marginBottom: 8 }}>{galat}</div>}
+      {progres !== null && <div className="ws-kotak kuning kecil" style={{ marginBottom: 8 }}>Mengunggah… {progres}%. Jangan tutup halaman ini.</div>}
       {d.kelola && !form && <button type="button" className="btn utama" style={{ marginBottom: 12 }} onClick={() => setForm({ judul: '', isi: '' })}>+ Tambah bagian</button>}
       {form && (
-        <form className="panel" style={{ marginBottom: 14 }} onSubmit={e => { e.preventDefault(); jalan(async () => { if (form.id) await api(`/api/circle/ws/gaya/${form.id}`, { method: 'PUT', body: form }); else await api('/api/circle/ws/gaya', { method: 'POST', body: { ...form, studioId } }); setForm(null) }) }}>
-          <h3 className="ws-h0">{form.id ? 'Ubah bagian' : 'Bagian baru'}</h3>
-          <label>Judul<input value={form.judul} onChange={e => setForm({ ...form, judul: e.target.value })} required maxLength={160} placeholder={d.musik ? 'Contoh: Format export' : 'Contoh: Proporsi wajah'} /></label>
-          <label>Isi panduan<textarea rows={6} value={form.isi ?? ''} onChange={e => setForm({ ...form, isi: e.target.value })} maxLength={8000} placeholder={d.musik ? 'Contoh: Master WAV 48 kHz 24-bit, preview MP3 320 kbps, stems per instrumen. Link contoh audio boleh ditempel di sini.' : undefined} /></label>
+        <form className="panel" style={{ marginBottom: 14 }} onSubmit={e => { e.preventDefault(); jalan(async () => { if (form.id) await api(`/api/circle/ws/gaya/${form.id}`, { method: 'PUT', body: form }); else await api('/api/circle/ws/gaya', { method: 'POST', body: { ...form, studioId, niche } }); setForm(null) }) }}>
+          <h3 className="ws-h0">{form.id ? 'Ubah bagian' : `Bagian baru di ${d.judulNiche[niche]}`}</h3>
+          <label>Judul<input value={form.judul} onChange={e => setForm({ ...form, judul: e.target.value })} required maxLength={160} placeholder={{ MUSIK: 'Contoh: Format export', '3D': 'Contoh: Topologi & poly count', ANIMASI: 'Contoh: Timing & keyframe' }[niche] ?? 'Contoh: Proporsi wajah'} /></label>
+          <label>Isi panduan<textarea rows={6} value={form.isi ?? ''} onChange={e => setForm({ ...form, isi: e.target.value })} maxLength={8000} /></label>
           <div className="modal-aksi"><button type="button" className="btn" onClick={() => setForm(null)}>Batal</button><button className="btn utama" disabled={sibuk}>Simpan</button></div>
         </form>
       )}
-      {!d.bagian.length ? <div className="panel redup">Belum ada panduan.{d.kelola ? (d.musik ? ' Klik + Tambah bagian untuk menulis standar suara studio, misalnya Format export, Loop BGM, Sound alerts, dan Penamaan file.' : ' Klik + Tambah bagian, atau impor dari Trello di Workspace (list GUIDELINES ikut masuk).') : ''}</div> : (
+      {!bagian.length ? <div className="panel redup">Belum ada panduan {d.judulNiche[niche]}.{d.kelola ? ' Klik + Tambah bagian untuk mulai.' : ''}</div> : (
         <div className="ws-gaya">
-          {d.bagian.map(b => (
+          {bagian.map(b => {
+            const berkas = b.gambar.filter(g => g.adaBerkas), gambar = berkas.filter(g => !g.mime || g.mime.startsWith('image/')), audio = berkas.filter(g => g.mime?.startsWith('audio/')), video = berkas.filter(g => g.mime?.startsWith('video/'))
+            const hapus = (g) => d.kelola && <button type="button" className="ws-hapus" aria-label={`Hapus ${g.nama}`} onClick={() => { if (window.confirm(`Hapus ${g.nama}?`)) jalan(() => api(`/api/circle/ws/gaya-gambar/${g.id}`, { method: 'DELETE' })) }}>×</button>
+            return (
             <div key={b.id} className="panel">
               <div className="baris" style={{ justifyContent: 'space-between', flexWrap: 'nowrap' }}><h3 className="ws-h0" style={{ margin: 0 }}>{b.judul}</h3>
                 {d.kelola && <span className="baris" style={{ gap: 4, flexWrap: 'nowrap' }}><button type="button" className="ws-ikon-btn" title="Ubah" aria-label={`Ubah ${b.judul}`} onClick={() => setForm({ id: b.id, judul: b.judul, isi: b.isi ?? '' })}>✎</button><button type="button" className="ws-ikon-btn" title="Hapus" aria-label={`Hapus ${b.judul}`} disabled={sibuk} onClick={() => { if (window.confirm(`Hapus bagian "${b.judul}"?`)) jalan(() => api(`/api/circle/ws/gaya/${b.id}`, { method: 'DELETE' })) }}>×</button></span>}</div>
               {b.isi && <div className="ws-teks" style={{ marginTop: 6 }}>{bersihMd(b.isi)}</div>}
-              {b.gambar.some(g => g.adaBerkas) && <div className="ws-gaya-galeri">{b.gambar.filter(g => g.adaBerkas).map(g => <span key={g.id} style={{ position: 'relative' }}><GambarGaya id={g.id} alt={g.nama} />{d.kelola && <button type="button" className="ws-hapus" aria-label={`Hapus ${g.nama}`} onClick={() => jalan(() => api(`/api/circle/ws/gaya-gambar/${g.id}`, { method: 'DELETE' }))}>×</button>}</span>)}</div>}
+              {gambar.length > 0 && <><h4 className="ws-h">Gambar contoh</h4><div className="ws-gaya-galeri">{gambar.map(g => <span key={g.id} className={'ws-gaya-item' + (g.tanda ? ' ' + g.tanda.toLowerCase() : '')} style={{ position: 'relative' }}><GambarGaya id={g.id} alt={g.catatan || g.nama} />{hapus(g)}<TandaMedia g={g} kelola={d.kelola} ubah={ubahMedia} /></span>)}</div></>}
+              {audio.length > 0 && <><h4 className="ws-h">Contoh suara</h4>{audio.map(g => <div key={g.id} className={'ws-gaya-audio' + (g.tanda ? ' ' + g.tanda.toLowerCase() : '')} style={{ position: 'relative' }}><MediaGaya g={g} />{hapus(g)}<TandaMedia g={g} kelola={d.kelola} ubah={ubahMedia} /></div>)}</>}
+              {video.length > 0 && <><h4 className="ws-h">Video guide</h4>{video.map(g => <div key={g.id} className="ws-gaya-vid" style={{ position: 'relative' }}><MediaGaya g={g} />{hapus(g)}<TandaMedia g={g} kelola={d.kelola} ubah={ubahMedia} /></div>)}</>}
               {b.gambar.some(g => !g.adaBerkas) && <p className="redup kecil" style={{ margin: '6px 0 0' }}>{b.gambar.filter(g => !g.adaBerkas).map((g, i) => <span key={g.id}>{i > 0 && ' · '}<a href={g.url} target="_blank" rel="noopener noreferrer">{g.nama}</a></span>)}</p>}
-              {d.kelola && <><button type="button" className="btn kecil" style={{ marginTop: 8 }} disabled={sibuk} onClick={() => pilih.current[b.id]?.click()}>＋ Tambah gambar</button><input ref={el => { pilih.current[b.id] = el }} type="file" accept="image/jpeg,image/png,image/webp,image/gif" multiple hidden onChange={e => { unggah(b.id, e.target.files); e.target.value = '' }} /></>}
+              {d.kelola && <div className="baris" style={{ gap: 6, marginTop: 8 }}>
+                <button type="button" className="btn kecil" disabled={sibuk} onClick={() => pilih.current[b.id + 'g']?.click()}>＋ Gambar contoh</button>
+                {musikN && <button type="button" className="btn kecil" disabled={sibuk} onClick={() => pilih.current[b.id + 'a']?.click()}>＋ Contoh suara</button>}
+                <button type="button" className="btn kecil" disabled={sibuk} onClick={() => pilih.current[b.id + 'v']?.click()}>＋ Video guide</button>
+                <input ref={el => { pilih.current[b.id + 'g'] = el }} type="file" accept="image/jpeg,image/png,image/webp,image/gif" multiple hidden onChange={e => { unggah(b.id, e.target.files, 'gambar'); e.target.value = '' }} />
+                <input ref={el => { pilih.current[b.id + 'a'] = el }} type="file" accept="audio/mpeg,audio/wav,.mp3,.wav" multiple hidden onChange={e => { unggah(b.id, e.target.files, 'audio'); e.target.value = '' }} />
+                <input ref={el => { pilih.current[b.id + 'v'] = el }} type="file" accept="video/mp4" hidden onChange={e => { unggah(b.id, e.target.files, 'video'); e.target.value = '' }} />
+                <span className="redup kecil">Gambar maks 20 MB{musikN ? ', suara MP3/WAV maks 50 MB' : ''}, video MP4 maks 500 MB dan 720p</span>
+              </div>}
               <p className="redup kecil" style={{ margin: '6px 0 0' }}>Diubah {b.olehNama ?? ''} · {tglPendek(b.updatedAt)}</p>
-            </div>
-          ))}
+            </div>)
+          })}
         </div>
       )}
     </div>

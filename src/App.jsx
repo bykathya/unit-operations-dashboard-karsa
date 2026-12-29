@@ -55,6 +55,12 @@ function useTema() {
   return [tema, () => setTema(t => (t === 'dark' ? 'light' : 'dark'))]
 }
 
+// 29 Des 2026: menu Guidelines mengikuti niche studio; lebih dari satu niche → "Guidelines" dengan tab per niche
+const JUDUL_GUIDE = { ILUSTRASI: 'Art Style Guidelines', MUSIK: 'Sound Guidelines', '3D': '3D Guidelines', ANIMASI: 'Animation Guidelines' }
+function judulGuidelines(studio, musik) {
+  const n = Array.isArray(studio?.nicheWs) && studio.nicheWs.length ? studio.nicheWs : [musik ? 'MUSIK' : 'ILUSTRASI']
+  return n.length > 1 ? 'Guidelines' : JUDUL_GUIDE[n[0]] ?? 'Guidelines'
+}
 export default function App() {
   const [user, setUser] = useState(null)
   const [siap, setSiap] = useState(false)
@@ -164,7 +170,7 @@ export default function App() {
   const musik = studio?.jenisWs === 'MUSIK'
   // ART DIRECTOR (27 Des 2026): kelola menu Produksi + Daily Sheet lihat saja (ubah order PH saja); server yang menjaga hak aksesnya
   const artDirector = !!studio?.artDirector
-  const tabWorkspace = studio?.fiturWorkspace && !keuangan ? [['ws', 'Workspace'], ['wstugas', musik ? 'Tugas producer' : 'Tugas illustrator'], ...(kelola || artDirector ? [['wstimeline', 'Timeline hari ini'], ['wsorder', 'Order PH'], ['wsfreelance', 'Freelance']] : []), ['wsarsip', 'Archive'], ['wsgaya', musik ? 'Sound Guidelines' : 'Art Style Guidelines']] : []
+  const tabWorkspace = studio?.fiturWorkspace && !keuangan ? [['ws', 'Workspace'], ['wstugas', musik ? 'Tugas producer' : 'Tugas illustrator'], ...(kelola || artDirector ? [['wstimeline', 'Timeline hari ini'], ['wsorder', 'Order PH'], ['wsfreelance', 'Freelance']] : []), ['wsarsip', 'Archive'], ['wsgaya', judulGuidelines(studio, musik)]] : []
   const daftarTab = [...daftarTab1.filter(([k]) => lihatSaja || k !== 'updateklien'), ...(artDirector && !daftarTab1.some(([k]) => k === 'pemasukan') ? [['pemasukan', 'Daily Sheet']] : []), /* Invoice PH disembunyikan (28 Des 2026, Kepala Circle tidak memakainya lagi; kode & data utuh) */ ...tabWorkspace, ...(saya?.atasan ? [['manajemen', 'Manajemen']] : []), ['slip', 'Slip saya'], ['ordersaya', 'Order saya'], ...(studio?.kpi ? [['kpi', studio.kpiNama ?? 'KPI Admin']] : []), ['kru', 'Tim'], ['manifest', 'Manifest'], ['sop', 'SOP & Aturan'], ['karier', 'Jenjang karier'], ['profil', 'Profil saya'], tabDiskusi]
     .filter(([k]) => !TAB_DISEMBUNYIKAN.includes(k))
   const tabAktif = daftarTab.some(([k]) => k === tab) ? tab : daftarTab[0][0]
