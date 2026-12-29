@@ -69,7 +69,7 @@ export function Timeline({ studioId }) {
     let n = 0, ok = 0
     for (const o of d.tim) {
       if (hanya && o.id !== hanya) continue
-      const isi = lajur[o.id] ?? []; if (!isi.length) continue
+      const isi = lajur[o.id] ?? []; if (!isi.length) { if (hanya) t += `\nTIMELINE ${o.nama.split(' ')[0].toUpperCase()} @${o.nama}\n(belum ada card, klik + Pilih card di kolomnya)\n`; continue }
       const okO = isi.filter(x => sudah(o.id, x.kartuId)).length
       t += `\nTIMELINE ${o.nama.split(' ')[0].toUpperCase()} @${o.nama}${sore ? ` (${okO}/${isi.length} terlaksana)` : ''}\n`
       isi.forEach((x, i) => { const tg = [x.step, x.target].filter(Boolean).join(' '); t += `${i + 1}. ${!d.musik ? '' : sore && sudah(o.id, x.kartuId) ? '[✓] ' : '[ ] '}${judul[x.kartuId] ?? ''}${tg ? ` - ${tg}` : ''} (${asalWeb()}/?kartu=${x.kartuId})\n` })
@@ -126,7 +126,7 @@ export function Timeline({ studioId }) {
           </div>)}
         </div>}
         {(() => {
-          const orang = d.musik ? d.tim.filter(o => (lajur[o.id] ?? []).length) : []
+          const orang = d.musik ? orangTampil : [] // 29 Des 2026: tiap kolom producer punya kotak pesan sendiri, walau belum ada card
           const kotak = (uid, nama) => <div key={uid ?? 'semua'} style={{ marginTop: nama ? 14 : 0 }}>
             {nama && <h4 className="ws-h" style={{ margin: '0 0 6px' }}>{nama}</h4>}
             <div className="ws-wa">{pesan(uid)}</div>
