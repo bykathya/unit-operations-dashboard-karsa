@@ -749,3 +749,6 @@ span.ws-gambar { cursor: default; }
 .btn.merah { background: var(--red); color: #fff; border-color: var(--red); }
 .ws-tpl { display: flex; gap: 6px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--border); }
 .ws-tpl:last-child { border-bottom: 0; }
+/* Geser card di layar sentuh (29 Des 2026) */
+.ws-kartu.diseret { opacity: .55; outline: 2px dashed var(--accent); transform: scale(.98); }
+.ws-kartu { -webkit-touch-callout: none; }
