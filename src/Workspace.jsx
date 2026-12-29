@@ -229,6 +229,7 @@ function Kartu({ k, hari, orang, bisaSeret, buka, bebas = false, kata = 'illustr
         {k.perluDicek && <span className="ws-p kuning">Perlu dicek</span>}
         {k.pelemparNama && <span className="ws-p biru">PH · {k.pelemparNama}</span>}
         {k.freelance?.length > 0 && <span className="ws-p ungu">Freelance · {k.freelance.map(f => f.nama).join(', ')}</span>}
+        {bebas && k.freelance?.length > 0 && kata === 'producer' && <span className={'ws-p ' + (k.jenisKerja === 'ILUSTRASI' ? 'ilus' : 'musik')}>{k.jenisKerja === 'ILUSTRASI' ? '🎨 Ilustrasi' : '🎵 Musik'}</span>}
         {!bebas && k.revisiAktif && <span className="ws-p merah">Revisi {NAMA_TAHAP[k.revisiAktif.tahap]} ke-{k.revisiAktif.ke}</span>}
         {bebas && k.jmlRevisi > 0 && <span className="ws-p merah">Revisi {k.jmlRevisi}/3</span>}
         {!bebas && k.tahap === 'TUNGGU' && <span className="ws-p kuning">Cek {NAMA_TAHAP[k.tahapKerja] ?? ''}</span>}
@@ -291,6 +292,9 @@ export default function Workspace({ studioId, mode = 'papan' }) {
   let kartu = d.kartu
   // 24 Des 2026: Tugas illustrator hanya berisi card dari Timeline hari ini untuk orang itu; semua card ada di Workspace
   const kartuDone = mode === 'tugas' && orangAktif ? d.kartu.filter(k => timelineDone(k, orangAktif, d.hariIni)) : []
+  // 29 Des 2026: studio musik, card freelance hanya di papan Freelance (tidak di Workspace, tidak di Tugas producer)
+  const papanFl = mode === 'freelance' && !!d.kolomFl
+  if (d.kolomFl && mode !== 'freelance') kartu = kartu.filter(k => !k.freelance?.length)
   if (mode === 'tugas') kartu = orangAktif ? kartu.filter(k => timelineAktif(k, orangAktif, d.hariIni)) : []
   else if (mode === 'freelance') kartu = kartu.filter(k => k.freelance?.length && (!flPilih || k.freelance.some(f => f.id === flPilih)))
   else {
@@ -308,7 +312,7 @@ export default function Workspace({ studioId, mode = 'papan' }) {
     const k = d.kartu.find(x => x.id === id)
     if (!k || !tahap || tempat(k) === tahap) return
     // 29 Des 2026: card digeser admin ke kolom REVISI → buka card dengan kotak catatan revisi
-    if (bebas && d.kelola && d.kolomWs.find(c => c.nama === tahap)?.tahap === 'REVISI') { setAwalRevisi(tahap); setBuka(id); return }
+    if (bebas && d.kelola && daftarKolom.find(c => c.nama === tahap)?.tahap === 'REVISI') { setAwalRevisi(tahap); setBuka(id); return }
     try { await api(`/api/circle/ws/kartu/${id}/aksi`, { method: 'POST', body: bebas ? { aksi: 'pindah', kolom: tahap } : { aksi: 'pindah', tahap } }); await muat() } catch (er) { setGalat(er.message) }
   }
   // 29 Des 2026: geser card di tablet/HP (layar sentuh tidak mendukung drag biasa): tahan card ±0,4 detik, lalu geser ke kolom tujuan
@@ -320,7 +324,8 @@ export default function Workspace({ studioId, mode = 'papan' }) {
   }
   pindahRef.current = pindahKe
   const bukaKartu = (id) => { if (Date.now() - abaikanKlik.current < 600) return; setBuka(id) }
-  const semuaKolom = bebas ? d.kolomWs.map(c => [c.nama, c.tahap === 'DONE' ? 'done' : c.tahap === 'REVISI' ? 'revisi' : c.tahap === 'TUNGGU' ? 'tunggu' : undefined]) : KOLOM
+  const daftarKolom = papanFl ? d.kolomFl : (d.kolomWs ?? [])
+  const semuaKolom = bebas ? daftarKolom.map(c => [c.nama, c.tahap === 'DONE' ? 'done' : c.tahap === 'REVISI' ? 'revisi' : c.tahap === 'TUNGGU' ? 'tunggu' : undefined]) : KOLOM
   const kolomTampil = mode === 'tugas' ? semuaKolom.filter(([t]) => kartu.some(k => tempat(k) === t)) : semuaKolom
   const jml = { aktif: kartu.filter(k => !selesai(k)).length, revisi: kartu.filter(k => k.tahap === 'REVISI').length, tunggu: kartu.filter(k => k.tahap === 'TUNGGU').length, urgent: kartu.filter(k => urgent(k, d.hariIni)).length }
   const terdekat = kartu.filter(k => k.deadline && !selesai(k)).map(k => k.deadline).sort()[0]
@@ -730,6 +735,11 @@ export function DetailAdmin({ id, papan, studioId, kembali, segarkan, awalRevisi
       <div className="ws-dua">
         <div>
           <div className="panel">
+            {k.papanFreelance && <div className="ws-kotak" style={{ marginBottom: 10 }}>
+              <h4 className="ws-h" style={{ marginTop: 0 }}>Jenis kerjaan</h4>
+              <div className="baris" style={{ gap: 6 }}>{[['', '🎵 Musik'], ['ILUSTRASI', '🎨 Ilustrasi']].map(([v, n]) => <button key={n} type="button" className={'btn kecil' + ((k.jenisKerja === 'ILUSTRASI' ? 'ILUSTRASI' : '') === v ? ' utama' : '')} disabled={sibuk} onClick={() => jalan(() => api(`/api/circle/ws/kartu/${k.id}`, { method: 'PUT', body: { jenisKerja: v } }))}>{n}</button>)}</div>
+              <p className="redup kecil" style={{ margin: '6px 0 0' }}>Tahapan produksi ikut pilihan ini. Mengganti pilihan memulai tahapan dari awal.</p>
+            </div>}
             <TahapanMusik daftar={info.langkah} bisa sibuk={sibuk} jalan={jalan} h="ws-h0" />
             <h3 className="ws-h0">{info.kunciCek ? 'Checklist revisi' : 'Checklist'}</h3>
             {info.cekAktif.length ? <DaftarCek daftar={info.cekAktif} bisa kelola sibuk={sibuk} jalan={jalan} /> : <p className="redup kecil">Belum ada poin checklist.</p>}

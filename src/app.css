@@ -752,3 +752,6 @@ span.ws-gambar { cursor: default; }
 /* Geser card di layar sentuh (29 Des 2026) */
 .ws-kartu.diseret { opacity: .55; outline: 2px dashed var(--accent); transform: scale(.98); }
 .ws-kartu { -webkit-touch-callout: none; }
+/* Papan freelance studio musik (29 Des 2026) */
+.ws-p.musik { background: #f6a8e8; color: #111; }
+.ws-p.ilus { background: #d9c8ff; color: #111; }
