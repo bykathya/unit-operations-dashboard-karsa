@@ -3,7 +3,7 @@ import { api, ambilToken } from './api'
 import { formatRp } from './format'
 import NotifPush from './NotifPush'
 import { cetakInvoice, Penerbit } from './Tagihan'
-import { NAMA_TAHAP, tglPendek, Gambar, mintaBuka, DetailIlus, DetailAdmin, bersihMd, kirimDenganProgres, unggahPotong, EKST_SUMBER, MAKS_SUMBER_MB } from './Workspace'
+import { NAMA_TAHAP, TAHAP_KERJA, pakaiAlur, tglPendek, Gambar, mintaBuka, DetailIlus, DetailAdmin, bersihMd, kirimDenganProgres, unggahPotong, EKST_SUMBER, MAKS_SUMBER_MB } from './Workspace'
 
 // Workspace tahap 3 (22 Des 2026, konsep "Konsep PM & PH Sorai"): Timeline hari ini, Order PH (link form & pantau),
 // Archive, Art Style Guidelines, Kabar card di Beranda, serta halaman publik Form Order PH & Pantau status.
@@ -19,6 +19,7 @@ export function Timeline({ studioId }) {
   const [sesi, setSesi] = useState(() => (new Date(Date.now() + 7 * 3600000).getUTCHours() < 12 ? 'pagi' : 'sore')), [manual, setManual] = useState({})
   const [tanggal, setTanggal] = useState(hariIni()), [pilihUntuk, setPilihUntuk] = useState(null), [orangExtra, setOrangExtra] = useState([]), [d, setD] = useState(null), [lajur, setLajur] = useState({}), [galat, setGalat] = useState(''), [ket, setKet] = useState(''), [ubah, setUbah] = useState(false), [seret, setSeret] = useState(null), [atas, setAtas] = useState(null)
   const muat = useCallback(() => api(`/api/circle/ws/timeline?studioId=${studioId}&tanggal=${tanggal}`).then(x => {
+    pakaiAlur(x.alur)
     setD(x); setUbah(false)
     const l = Object.fromEntries(x.tim.map(t => [t.id, []]))
     for (const k of x.kartu) for (const j of k.jadwal) (l[j.userId] ??= []).push({ kartuId: k.id, target: j.target ?? '', step: j.step ?? '', urutan: j.urutan })
@@ -176,7 +177,7 @@ function PilihCard({ kartu, tim, lajur, untuk, tutup, simpan, kata = 'illustrato
 // 29 Des 2026: di Tugas producer (studio musik), producer menyalin sendiri pesan WA timeline-nya hari ini (pagi = daftar, sore = laporan [✓])
 export function PesanWaSaya({ studioId, userId }) {
   const [d, setD] = useState(null), [sesi, setSesi] = useState(() => (new Date(Date.now() + 7 * 3600000).getUTCHours() < 12 ? 'pagi' : 'sore')), [ket, setKet] = useState('')
-  useEffect(() => { api('/api/circle/ws/timeline?studioId=' + studioId).then(setD).catch(() => setD(null)) }, [studioId])
+  useEffect(() => { api('/api/circle/ws/timeline?studioId=' + studioId).then(x => { pakaiAlur(x.alur); setD(x) }).catch(() => setD(null)) }, [studioId])
   if (!d?.musik) return null
   const saya = d.tim.find(o => o.id === userId)
   const isi = d.kartu.flatMap(k => k.jadwal.filter(j => j.userId === userId).map(j => ({ k, j }))).sort((a, b) => (a.j.urutan ?? 0) - (b.j.urutan ?? 0))
@@ -421,12 +422,12 @@ function FormPublik({ kode }) {
     </form>
   )
 }
-const URUT_PUBLIK = ['TODO', 'SKETCH', 'LINEART', 'BASE', 'RENDER', 'DONE']
 function PantauPublik({ kode }) {
   const [d, setD] = useState(null), [galat, setGalat] = useState('')
-  useEffect(() => { fetch(`/api/circle/ws/publik/pantau/${encodeURIComponent(kode ?? '')}`).then(r => r.json()).then(j => (j.success ? setD(j.data) : setGalat(j.message))).catch(() => setGalat('Link pantau tidak bisa dibuka')) }, [kode])
+  useEffect(() => { fetch(`/api/circle/ws/publik/pantau/${encodeURIComponent(kode ?? '')}`).then(r => r.json()).then(j => { if (j.success) pakaiAlur(j.data.alur); return j.success ? setD(j.data) : setGalat(j.message) }).catch(() => setGalat('Link pantau tidak bisa dibuka')) }, [kode])
   if (!d) return <div className={galat ? 'galat' : 'redup'}>{galat || 'Memuat…'}</div>
   const tahap = d.tahap === 'TUNGGU' || d.tahap === 'REVISI' ? d.tahapKerja : d.tahap === 'APPROVED' ? 'DONE' : d.tahap
+  const URUT_PUBLIK = ['TODO', ...TAHAP_KERJA, 'DONE']
   const pos = URUT_PUBLIK.indexOf(tahap)
   return (
     <div className="panel">
@@ -612,13 +613,12 @@ function InvoiceManual({ studioId, saran, cetak, sibuk, selesai, tutup }) {
 
 // HALAMAN FREELANCE (26 Des 2026): link pribadi tanpa login. Freelance melihat card order yang ia pegang + fee-nya, mengunggah gambar
 // hasil, menulis catatan progres, dan mengirim hasil ke admin. Approve/revisi tetap oleh admin.
-const TAHAP_FL = ['SKETCH', 'LINEART', 'BASE', 'RENDER']
 const TAB_FL = { kerja: 'Perlu dikerjakan', revisi: 'Revisi', tunggu: 'Menunggu dicek', selesai: 'Selesai' }
 const grupFl = (k) => (k.tahap === 'REVISI' ? 'revisi' : k.tahap === 'TUNGGU' ? 'tunggu' : ['APPROVED', 'DONE'].includes(k.tahap) ? 'selesai' : 'kerja')
 function FreelancePublik({ token }) {
   const [d, setD] = useState(null), [galat, setGalat] = useState(''), [besar, setBesar] = useState(null), [tab, setTab] = useState('kerja'), [buka, setBuka] = useState(null)
   const dasar = `/api/circle/ws/publik/fl/${encodeURIComponent(token ?? '')}`
-  const muat = useCallback(() => fetch(dasar).then(r => r.json()).then(j => (j.success ? setD(j.data) : setGalat(j.message))).catch(() => setGalat('Gagal memuat. Periksa koneksi lalu muat ulang.')), [dasar])
+  const muat = useCallback(() => fetch(dasar).then(r => r.json()).then(j => { if (j.success) pakaiAlur(j.data.alur); return j.success ? setD(j.data) : setGalat(j.message) }).catch(() => setGalat('Gagal memuat. Periksa koneksi lalu muat ulang.')), [dasar])
   useEffect(() => { muat() }, [muat])
   if (!d) return <div><p className={galat ? 'galat' : 'redup'}>{galat || 'Memuat…'}</p></div>
   return (
@@ -650,7 +650,7 @@ function KartuFreelance({ k, dasar, segarkan, lihat, buka, toggle }) {
     const fd = new FormData(); ok.forEach(f => fd.append('gambar', f))
     jalan('unggah', () => fetch(`${dasar}/kartu/${k.id}/gambar`, { method: 'POST', body: fd }), `${ok.length} file terunggah`)
   }
-  const kerja = TAHAP_FL.includes(k.tahap), revisi = k.tahap === 'REVISI'
+  const kerja = TAHAP_KERJA.includes(k.tahap), revisi = k.tahap === 'REVISI'
   const tahapIni = kerja ? k.tahap : k.tahapKerja
   const hasilIni = k.hasil.filter(h => revisi ? h.revisiId === k.revisi?.id : (h.tahap === tahapIni && !h.revisiId))
   const src = id => `${dasar}/gambar/${id}`
