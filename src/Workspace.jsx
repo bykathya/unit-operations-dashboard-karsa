@@ -213,13 +213,13 @@ function LihatBesar({ id, tutup }) {
   return <div className="modal-latar ws-besar" onMouseDown={e => { if (e.target === e.currentTarget) tutup() }}><button type="button" className="ws-tutup" onClick={tutup} aria-label="Tutup">×</button>{src && (adalahVideo(id) ? <video src={src} controls autoPlay playsInline style={{ maxWidth: '92vw', maxHeight: '88vh', borderRadius: 12 }} /> : <img src={src} alt="Gambar card" />)}</div>
 }
 
-function Kartu({ k, hari, orang, bisaSeret, buka, bebas = false, kata = 'illustrator' }) {
+function Kartu({ k, hari, orang, bisaSeret, buka, bebas = false, kata = 'illustrator', sentuh = null, diseret = false }) {
   const hariIni = k.jadwal.find(j => j.tanggal === hari && (!orang || j.userId === orang))
   const mulaiNanti = orang && !semuaIlus(k).includes(orang) ? k.jadwal.filter(j => j.userId === orang && j.tanggal > hari).map(j => j.tanggal).sort()[0] : null
   const urg = urgent(k, hari)
   const label = k.pelemparNama ?? k.akunNama
   return (
-    <button type="button" className={'ws-kartu' + (urg ? ' urgent' : '')} draggable={bisaSeret} onDragStart={e => { e.dataTransfer.setData('text/kartu', k.id); e.dataTransfer.effectAllowed = 'move' }} onClick={() => buka(k.id)}>
+    <button type="button" className={'ws-kartu' + (urg ? ' urgent' : '') + (diseret ? ' diseret' : '')} onTouchStart={sentuh && bisaSeret ? e => sentuh(e, k) : undefined} onContextMenu={sentuh && bisaSeret ? e => e.preventDefault() : undefined} draggable={bisaSeret} onDragStart={e => { e.dataTransfer.setData('text/kartu', k.id); e.dataTransfer.effectAllowed = 'move' }} onClick={() => buka(k.id)}>
       {k.cover && <Gambar id={k.cover} className="ws-cover" />}
       {label && <span className="ws-label" style={{ background: warnaLabel(label) }}>{label}</span>}
       <b>{k.judul}</b>
@@ -250,7 +250,8 @@ let bukaTertunda = null
 export const mintaBuka = (id) => { bukaTertunda = id }
 export default function Workspace({ studioId, mode = 'papan' }) {
   const [d, setD] = useState(null), [galat, setGalat] = useState(''), [buka, setBuka] = useState(() => { const x = bukaTertunda; bukaTertunda = null; return x }), [awalRevisi, setAwalRevisi] = useState(null), [baru, setBaru] = useState(false), [impor, setImpor] = useState(false)
-  const [filter, setFilter] = useState(''), [flPilih, setFlPilih] = useState(''), [jenisOrder, setJenisOrder] = useState(''), [orang, setOrang] = useState(null), [atas, setAtas] = useState(null)
+  const [filter, setFilter] = useState(''), [flPilih, setFlPilih] = useState(''), [jenisOrder, setJenisOrder] = useState(''), [orang, setOrang] = useState(null), [atas, setAtas] = useState(null), [diseret, setDiseret] = useState(null)
+  const abaikanKlik = useRef(0)
   // 27 Des 2026 (kolom sendiri/Karsa): tidak ada approve; card "selesai hari ini" = dipindah ke kolom tunggu (NEED QC dst.) atau selesai
   const muat = useCallback(() => api(`/api/circle/ws?studioId=${studioId}`).then(x => {
     if (x.kolomWs?.length) { const t = Object.fromEntries(x.kolomWs.map(c => [c.nama, c.tahap])); x.kartu = x.kartu.map(k => ({ ...k, approvePada: k.pindahPada && ['TUNGGU', 'DONE'].includes(t[k.kolom]) ? k.pindahPada : null })) }
@@ -263,6 +264,26 @@ export default function Workspace({ studioId, mode = 'papan' }) {
     const ada = new Set(d.tim.map(t => t.id).filter(u => d.kartu.some(k => timelineAktif(k, u, d.hariIni) || timelineDone(k, u, d.hariIni))))
     return d.tim.filter(t => ada.has(t.id)).map(t => ({ id: t.id, nama: `Tugas ${t.nama.split(' ')[0]}` }))
   }, [d])
+  // geser card di layar sentuh (29 Des 2026), hook harus sebelum return awal
+  const sentuh = useRef(null)
+  const pindahRef = useRef(null)
+  useEffect(() => {
+    const gerak = (e) => {
+      const s0 = sentuh.current; if (!s0) return
+      const t0 = e.touches[0]
+      if (!s0.aktif) { if (Math.abs(t0.clientX - s0.x) > 10 || Math.abs(t0.clientY - s0.y) > 10) { clearTimeout(s0.timer); sentuh.current = null } return }
+      e.preventDefault()
+      const kol = document.elementFromPoint(t0.clientX, t0.clientY)?.closest('[data-kolom]')?.dataset.kolom ?? null
+      s0.kolom = kol; setAtas(kol)
+    }
+    const lepas = () => {
+      const s0 = sentuh.current; sentuh.current = null; if (!s0) return
+      clearTimeout(s0.timer); setDiseret(null)
+      if (s0.aktif) { abaikanKlik.current = Date.now(); pindahRef.current?.(s0.id, s0.kolom) }
+    }
+    document.addEventListener('touchmove', gerak, { passive: false }); document.addEventListener('touchend', lepas); document.addEventListener('touchcancel', lepas)
+    return () => { document.removeEventListener('touchmove', gerak); document.removeEventListener('touchend', lepas); document.removeEventListener('touchcancel', lepas) }
+  })
   if (!d) return <div className={galat ? 'galat' : 'redup'}>{galat || 'Memuat…'}</div>
   // Admin membuka card dari Workspace → halaman Detail card (konsep)
   if (buka && d.kelola && (mode === 'papan' || mode === 'freelance')) return <DetailAdmin id={buka} papan={d} studioId={studioId} kembali={() => { setBuka(null); setAwalRevisi(null); muat() }} segarkan={muat} awalRevisi={awalRevisi} />
@@ -281,14 +302,24 @@ export default function Workspace({ studioId, mode = 'papan' }) {
   const tempat = (k) => (bebas ? k.kolom : kolomDari(k.tahap))
   const bolehSeret = (k) => (mode === 'papan' || mode === 'freelance') && (d.kelola || (bebas && k.milikSaya))
   const bisaSeret = (mode === 'papan' || mode === 'freelance') && (d.kelola || bebas)
-  const jatuh = async (e, tahap) => {
-    e.preventDefault(); setAtas(null)
-    const id = e.dataTransfer.getData('text/kartu'); const k = d.kartu.find(x => x.id === id)
-    if (!k || tempat(k) === tahap) return
+  const jatuh = async (e, tahap) => { e.preventDefault(); return pindahKe(e.dataTransfer.getData('text/kartu'), tahap) }
+  const pindahKe = async (id, tahap) => {
+    setAtas(null)
+    const k = d.kartu.find(x => x.id === id)
+    if (!k || !tahap || tempat(k) === tahap) return
     // 29 Des 2026: card digeser admin ke kolom REVISI → buka card dengan kotak catatan revisi
     if (bebas && d.kelola && d.kolomWs.find(c => c.nama === tahap)?.tahap === 'REVISI') { setAwalRevisi(tahap); setBuka(id); return }
     try { await api(`/api/circle/ws/kartu/${id}/aksi`, { method: 'POST', body: bebas ? { aksi: 'pindah', kolom: tahap } : { aksi: 'pindah', tahap } }); await muat() } catch (er) { setGalat(er.message) }
   }
+  // 29 Des 2026: geser card di tablet/HP (layar sentuh tidak mendukung drag biasa): tahan card ±0,4 detik, lalu geser ke kolom tujuan
+  const mulaiSentuh = (e, k) => {
+    if (!bolehSeret(k) || e.touches.length !== 1) return
+    const t0 = e.touches[0]
+    const timer = setTimeout(() => { if (sentuh.current) { sentuh.current.aktif = true; navigator.vibrate?.(25); setDiseret(k.id) } }, 400)
+    sentuh.current = { id: k.id, x: t0.clientX, y: t0.clientY, timer, aktif: false, kolom: null }
+  }
+  pindahRef.current = pindahKe
+  const bukaKartu = (id) => { if (Date.now() - abaikanKlik.current < 600) return; setBuka(id) }
   const semuaKolom = bebas ? d.kolomWs.map(c => [c.nama, c.tahap === 'DONE' ? 'done' : c.tahap === 'REVISI' ? 'revisi' : c.tahap === 'TUNGGU' ? 'tunggu' : undefined]) : KOLOM
   const kolomTampil = mode === 'tugas' ? semuaKolom.filter(([t]) => kartu.some(k => tempat(k) === t)) : semuaKolom
   const jml = { aktif: kartu.filter(k => !selesai(k)).length, revisi: kartu.filter(k => k.tahap === 'REVISI').length, tunggu: kartu.filter(k => k.tahap === 'TUNGGU').length, urgent: kartu.filter(k => urgent(k, d.hariIni)).length }
@@ -330,10 +361,10 @@ export default function Workspace({ studioId, mode = 'papan' }) {
         {kolomTampil.map(([t, c]) => {
           const isi = kartu.filter(k => tempat(k) === t), nama = bebas ? t : NAMA_TAHAP[t]
           return (
-            <section key={t} className={'ws-kolom ' + (c ?? '') + (atas === t ? ' sasaran' : '')} aria-label={nama}
+            <section key={t} data-kolom={t} className={'ws-kolom ' + (c ?? '') + (atas === t ? ' sasaran' : '')} aria-label={nama}
               onDragOver={bisaSeret ? e => { e.preventDefault(); setAtas(t) } : undefined} onDragLeave={bisaSeret ? () => setAtas(null) : undefined} onDrop={bisaSeret ? e => jatuh(e, t) : undefined}>
               <h4><span>{nama}</span><span>{isi.length}</span></h4>
-              {isi.map(k => <Kartu key={k.id} k={k} hari={d.hariIni} orang={orangAktif} bisaSeret={bolehSeret(k)} buka={setBuka} bebas={bebas} kata={kata} />)}
+              {isi.map(k => <Kartu key={k.id} k={k} hari={d.hariIni} orang={orangAktif} bisaSeret={bolehSeret(k)} buka={bukaKartu} bebas={bebas} kata={kata} sentuh={mulaiSentuh} diseret={diseret === k.id} />)}
             </section>
           )
         })}
