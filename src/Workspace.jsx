@@ -431,6 +431,10 @@ export function AturPapan({ studioId, papan, tutup, selesai }) {
   const set = (i, k, v) => setKol(kol.map((c, j) => j === i ? { ...c, [k]: v } : c))
   const jumlah = (nama) => papan.kartu.filter(k => !k.freelance?.length || !papan.kolomFl).filter(k => (bawaan ? NAMA_TAHAP[kolomDari(k.tahap)] : k.kolom) === nama).length
   const simpanKolom = async () => {
+    const awal = papan.kolomWs?.length ? papan.kolomWs : KOLOM_BAWAAN
+    const sama = kol.length === awal.length && kol.every((c, i) => c.nama.trim() === awal[i].nama && c.tahap === awal[i].tahap)
+    if (sama) { setKet('Tidak ada perubahan kolom.'); return }
+    if (bawaan && !window.confirm('Yakin? Papan studio ini akan berganti cara kerja seperti Trello: tombol Mulai, Kirim, Approve, dan Minta revisi tidak dipakai lagi. Card yang sudah Final di-approve langsung jadi Done.')) return
     setSibuk(true); setGalat(''); setKet('')
     try { await api('/api/circle/ws/kolom', { method: 'PUT', body: { studioId, kolom: kol } }); setKet('Kolom tersimpan.'); selesai?.(); tutup() } catch (e) { setGalat(e.message) } finally { setSibuk(false) }
   }
