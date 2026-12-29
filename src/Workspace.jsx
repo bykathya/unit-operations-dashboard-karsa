@@ -345,6 +345,40 @@ export default function Workspace({ studioId, mode = 'papan' }) {
   const kolomTampil = mode === 'tugas' ? semuaKolom.filter(([t]) => kartu.some(k => tempat(k) === t)) : semuaKolom
   const jml = { aktif: kartu.filter(k => !selesai(k)).length, revisi: kartu.filter(k => k.tahap === 'REVISI').length, tunggu: kartu.filter(k => k.tahap === 'TUNGGU').length, urgent: kartu.filter(k => urgent(k, d.hariIni)).length }
   const terdekat = kartu.filter(k => k.deadline && !selesai(k)).map(k => k.deadline).sort()[0]
+  // 29 Des 2026 (masukan Kepala Circle, seperti Trello): admin mengubah kolom langsung di papan
+  const editKolom = mode === 'papan' && d.kelola
+  const TETAP = ['TODO', 'TUNGGU', 'REVISI', 'APPROVED', 'DONE']
+  const alurSkr = () => ({ nama: Object.fromEntries(TETAP.map(t => [t, NAMA_TAHAP[t]])), kerja: TAHAP_KERJA.map(t => ({ kunci: t, nama: NAMA_TAHAP[t] })) })
+  const daftarBebas = () => d.kolomWs.map(c => ({ nama: c.nama, tahap: c.tahap, lama: c.nama }))
+  const simpanKol = async (body) => {
+    try { await api(bebas ? '/api/circle/ws/kolom' : '/api/circle/ws/tahap', { method: 'PUT', body: { studioId, ...body } }); setGalat(''); await muat(); return true } catch (er) { setGalat(er.message); return false }
+  }
+  const isiKolom = (t) => bebas ? d.kartu.filter(k => k.kolom === t).length : d.kartu.filter(k => k.tahap === t || (['TUNGGU', 'REVISI'].includes(k.tahap) && k.tahapKerja === t)).length
+  const kol = {
+    ganti: (t, v) => {
+      if (bebas) return simpanKol({ kolom: daftarBebas().map(c => c.lama === t ? { ...c, nama: v } : c) })
+      const a = alurSkr(); if (TETAP.includes(t)) a.nama[t] = v; else a.kerja = a.kerja.map(c => c.kunci === t ? { ...c, nama: v } : c)
+      return simpanKol(a)
+    },
+    geser: (t, arah) => {
+      const b = bebas ? daftarBebas() : alurSkr().kerja, i = b.findIndex(c => (bebas ? c.lama : c.kunci) === t), j = i + arah
+      if (i < 0 || j < 0 || j >= b.length) return
+      ;[b[i], b[j]] = [b[j], b[i]]
+      return simpanKol(bebas ? { kolom: b } : { ...alurSkr(), kerja: b })
+    },
+    hapus: (t) => {
+      if (!window.confirm(`Hapus kolom "${bebas ? t : NAMA_TAHAP[t]}"?`)) return
+      return simpanKol(bebas ? { kolom: daftarBebas().filter(c => c.lama !== t) } : { ...alurSkr(), kerja: alurSkr().kerja.filter(c => c.kunci !== t) })
+    },
+    tambah: (v) => {
+      if (bebas) { const b = daftarBebas(), i = b.findIndex(c => c.tahap === 'DONE'); b.splice(i < 0 ? b.length : i, 0, { nama: v, tahap: 'RENDER', lama: null }); return simpanKol({ kolom: b }) }
+      const a = alurSkr(); a.kerja.push({ kunci: null, nama: v }); return simpanKol(a)
+    },
+    // studio otomatis: hanya tahap kerja yang bisa digeser dan dihapus; kolom lain cukup ganti nama
+    bisaAtur: (t) => bebas || TAHAP_KERJA.includes(t),
+    ujung: (t) => { const b = bebas ? d.kolomWs.map(c => c.nama) : TAHAP_KERJA; const i = b.indexOf(t); return [i <= 0, i >= b.length - 1] },
+    sisa: () => (bebas ? d.kolomWs.length > 2 : TAHAP_KERJA.length > 1),
+  }
   return (
     <div className="ws">
       {galat && <div className="galat" style={{ marginBottom: 10 }}>{galat}</div>}
@@ -386,11 +420,12 @@ export default function Workspace({ studioId, mode = 'papan' }) {
           return (
             <section key={t} data-kolom={t} className={'ws-kolom ' + (c ?? '') + (atas === t ? ' sasaran' : '')} aria-label={nama}
               onDragOver={bisaSeret ? e => { e.preventDefault(); setAtas(t) } : undefined} onDragLeave={bisaSeret ? () => setAtas(null) : undefined} onDrop={bisaSeret ? e => jatuh(e, t) : undefined}>
-              <h4><span>{nama}</span><span>{isi.length}</span></h4>
+              {editKolom ? <KepalaKolom t={t} nama={nama} jumlah={isi.length} kol={kol} kosong={!isiKolom(t)} /> : <h4><span>{nama}</span><span>{isi.length}</span></h4>}
               {isi.map(k => <Kartu key={k.id} k={k} hari={d.hariIni} orang={orangAktif} bisaSeret={bolehSeret(k)} buka={bukaKartu} bebas={bebas} kata={kata} sentuh={mulaiSentuh} diseret={diseret === k.id} tampil={d.tampilWs} />)}
             </section>
           )
         })}
+        {editKolom && <TambahKolom tambah={kol.tambah} bebas={bebas} />}
         {mode === 'tugas' && orangAktif && (
           <section className="ws-kolom done" aria-label={bebas ? 'Selesai hari ini' : 'Timeline Done'}>
             <h4><span>{bebas ? 'Selesai hari ini' : 'Timeline Done'}</span><span>{kartuDone.length}</span></h4>
@@ -427,6 +462,41 @@ export default function Workspace({ studioId, mode = 'papan' }) {
       {impor && <ImporTrello studioId={studioId} papan={d} tutup={() => { setImpor(false); muat() }} />}
       {aturPapan && <AturPapan studioId={studioId} papan={d} tutup={() => setAturPapan(false)} selesai={muat} />}
     </div>
+  )
+}
+
+// Kepala kolom yang bisa diedit langsung (klik nama → ketik → Enter), menu ⋯ untuk geser dan hapus
+function KepalaKolom({ t, nama, jumlah, kol, kosong }) {
+  const [ubah, setUbah] = useState(null), [menu, setMenu] = useState(false), [sibuk, setSibuk] = useState(false)
+  const jalan = async (fn) => { setSibuk(true); setMenu(false); await fn(); setSibuk(false) }
+  const simpan = async () => { const v = (ubah ?? '').trim(); setUbah(null); if (v && v !== nama) await jalan(() => kol.ganti(t, v)) }
+  const [kiri, kanan] = kol.ujung(t), atur = kol.bisaAtur(t)
+  return (
+    <h4 className="ws-kepala">
+      {ubah !== null
+        ? <input autoFocus value={ubah} maxLength={40} aria-label="Nama kolom" onChange={e => setUbah(e.target.value)} onBlur={simpan} onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur(); if (e.key === 'Escape') setUbah(null) }} />
+        : <button type="button" className="ws-nama-kol" title="Klik untuk ganti nama" disabled={sibuk} onClick={() => setUbah(nama)}>{nama}</button>}
+      <span className="redup">{jumlah}</span>
+      {atur && <span className="ws-menu-kol">
+        <button type="button" className="ws-ikon-btn" aria-label={`Menu kolom ${nama}`} aria-expanded={menu} disabled={sibuk} onClick={() => setMenu(!menu)}>⋯</button>
+        {menu && <span className="ws-menu-isi" role="menu">
+          <button type="button" role="menuitem" disabled={kiri} onClick={() => jalan(() => kol.geser(t, -1))}>← Geser ke kiri</button>
+          <button type="button" role="menuitem" disabled={kanan} onClick={() => jalan(() => kol.geser(t, 1))}>Geser ke kanan →</button>
+          <button type="button" role="menuitem" disabled={!kosong || !kol.sisa()} title={!kosong ? 'Pindahkan dulu card di kolom ini' : ''} onClick={() => jalan(() => kol.hapus(t))}>Hapus kolom{!kosong ? ' (masih ada card)' : ''}</button>
+        </span>}
+      </span>}
+    </h4>
+  )
+}
+function TambahKolom({ tambah, bebas }) {
+  const [v, setV] = useState(null)
+  if (v === null) return <button type="button" className="ws-kolom ws-tambah-kol" onClick={() => setV('')}>+ Tambah {bebas ? 'kolom' : 'tahap'}</button>
+  return (
+    <form className="ws-kolom ws-tambah-kol buka" onSubmit={async e => { e.preventDefault(); const x = v.trim(); if (!x) return; if (await tambah(x)) setV(null) }}>
+      <input autoFocus value={v} maxLength={40} onChange={e => setV(e.target.value)} onKeyDown={e => { if (e.key === 'Escape') setV(null) }} placeholder={bebas ? 'Nama kolom baru' : 'Tahap kerja baru, mis. Shading'} aria-label="Nama kolom baru" />
+      <div className="ws-aksi"><button type="submit" className="btn kecil utama">Tambah</button><button type="button" className="btn kecil" onClick={() => setV(null)}>Batal</button></div>
+      {!bebas && <p className="redup kecil" style={{ margin: 0 }}>Masuk sebagai tahap kerja terakhir, sebelum Waiting for Approval.</p>}
+    </form>
   )
 }
 
