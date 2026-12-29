@@ -213,17 +213,18 @@ function LihatBesar({ id, tutup }) {
   return <div className="modal-latar ws-besar" onMouseDown={e => { if (e.target === e.currentTarget) tutup() }}><button type="button" className="ws-tutup" onClick={tutup} aria-label="Tutup">×</button>{src && (adalahVideo(id) ? <video src={src} controls autoPlay playsInline style={{ maxWidth: '92vw', maxHeight: '88vh', borderRadius: 12 }} /> : <img src={src} alt="Gambar card" />)}</div>
 }
 
-function Kartu({ k, hari, orang, bisaSeret, buka, bebas = false, kata = 'illustrator', sentuh = null, diseret = false }) {
+function Kartu({ k, hari, orang, bisaSeret, buka, bebas = false, kata = 'illustrator', sentuh = null, diseret = false, tampil = null }) {
+  const tp = tampil ?? { cover: true, akun: true, orang: true, deadline: true }
   const hariIni = k.jadwal.find(j => j.tanggal === hari && (!orang || j.userId === orang))
   const mulaiNanti = orang && !semuaIlus(k).includes(orang) ? k.jadwal.filter(j => j.userId === orang && j.tanggal > hari).map(j => j.tanggal).sort()[0] : null
   const urg = urgent(k, hari)
   const label = k.pelemparNama ?? k.akunNama
   return (
     <button type="button" className={'ws-kartu' + (urg ? ' urgent' : '') + (diseret ? ' diseret' : '')} onTouchStart={sentuh && bisaSeret ? e => sentuh(e, k) : undefined} onContextMenu={sentuh && bisaSeret ? e => e.preventDefault() : undefined} draggable={bisaSeret} onDragStart={e => { e.dataTransfer.setData('text/kartu', k.id); e.dataTransfer.effectAllowed = 'move' }} onClick={() => buka(k.id)}>
-      {k.cover && <Gambar id={k.cover} className="ws-cover" />}
-      {label && <span className="ws-label" style={{ background: warnaLabel(label) }}>{label}</span>}
+      {tp.cover && k.cover && <Gambar id={k.cover} className="ws-cover" />}
+      {tp.akun && label && <span className="ws-label" style={{ background: warnaLabel(label) }}>{label}</span>}
       <b>{k.judul}</b>
-      <span className="redup kecil">{orang ? '' : `${k.illustrator ?? `Belum ada ${kata}`} · `}deadline {tglPendek(k.deadline)}{k.lampiran ? ` · 📎 ${k.lampiran}` : ''}</span>
+      <span className="redup kecil">{[orang || !tp.orang ? null : (k.illustrator ?? `Belum ada ${kata}`), tp.deadline ? `deadline ${tglPendek(k.deadline)}` : null, k.lampiran ? `📎 ${k.lampiran}` : null].filter(Boolean).join(' · ')}</span>
       <span className="ws-pil">
         {urg && <span className="ws-p merah">URGENT</span>}
         {k.perluDicek && <span className="ws-p kuning">Perlu dicek</span>}
@@ -251,7 +252,7 @@ let bukaTertunda = null
 export const mintaBuka = (id) => { bukaTertunda = id }
 export default function Workspace({ studioId, mode = 'papan' }) {
   const [d, setD] = useState(null), [galat, setGalat] = useState(''), [buka, setBuka] = useState(() => { const x = bukaTertunda; bukaTertunda = null; return x }), [awalRevisi, setAwalRevisi] = useState(null), [baru, setBaru] = useState(false), [impor, setImpor] = useState(false)
-  const [filter, setFilter] = useState(''), [flPilih, setFlPilih] = useState(''), [jenisOrder, setJenisOrder] = useState(''), [orang, setOrang] = useState(null), [atas, setAtas] = useState(null), [diseret, setDiseret] = useState(null)
+  const [filter, setFilter] = useState(''), [akunPilih, setAkunPilih] = useState(() => { try { return localStorage.getItem(`ws-akun-${studioId}`) ?? '' } catch { return '' } }), [aturPapan, setAturPapan] = useState(false), [flPilih, setFlPilih] = useState(''), [jenisOrder, setJenisOrder] = useState(''), [orang, setOrang] = useState(null), [atas, setAtas] = useState(null), [diseret, setDiseret] = useState(null)
   const abaikanKlik = useRef(0)
   // 27 Des 2026 (kolom sendiri/Karsa): tidak ada approve; card "selesai hari ini" = dipindah ke kolom tunggu (NEED QC dst.) atau selesai
   const muat = useCallback(() => api(`/api/circle/ws?studioId=${studioId}`).then(x => {
@@ -300,7 +301,11 @@ export default function Workspace({ studioId, mode = 'papan' }) {
   else {
     if (filter) kartu = kartu.filter(k => filter === '-' ? !semuaIlus(k).length : milikOrang(k, filter, d.hariIni))
     if (jenisOrder === 'ph') kartu = kartu.filter(k => k.pelemparNama); else if (jenisOrder === 'langsung') kartu = kartu.filter(k => !k.pelemparNama)
+    if (akunPilih) kartu = kartu.filter(k => akunPilih === '-' ? !k.akunNama : k.akunNama === akunPilih)
   }
+  // 29 Des 2026 (masukan tim): saring per akun market; pilihan diingat di browser
+  const daftarAkun = [...new Set([...(d.akun ?? []), ...d.kartu.map(k => k.akunNama).filter(Boolean)])].sort((x, y) => x.localeCompare(y, 'id'))
+  const pilihAkun = (v) => { setAkunPilih(v); try { localStorage.setItem(`ws-akun-${studioId}`, v) } catch { /* abaikan */ } }
   // 27 Des 2026: studio dengan kolom sendiri (Karsa) → kolom persis Trello; pengelola dan pemegang card boleh menggeser
   const bebas = !!d.kolomWs?.length, kata = d.musik ? 'producer' : 'illustrator'
   const tempat = (k) => (bebas ? k.kolom : kolomDari(k.tahap))
@@ -343,7 +348,9 @@ export default function Workspace({ studioId, mode = 'papan' }) {
             <span className="redup kecil">Urgent otomatis: deadline ≤ 2 hari, atau card diam 3 hari.</span>
             <span className="ws-saring">
               <label className="ws-baris redup kecil">Filter: <select value={filter} onChange={e => setFilter(e.target.value)} aria-label={`Saring ${kata}`}><option value="">Semua {kata}</option>{d.tim.map(t => <option key={t.id} value={t.id}>{t.nama}</option>)}<option value="-">Belum ditentukan</option></select></label>
+              {daftarAkun.length > 0 && <select value={akunPilih} onChange={e => pilihAkun(e.target.value)} aria-label="Saring akun"><option value="">Semua akun</option>{daftarAkun.map(a => <option key={a} value={a}>{a}</option>)}<option value="-">Tanpa akun</option></select>}
               <select value={jenisOrder} onChange={e => setJenisOrder(e.target.value)} aria-label="Saring order"><option value="">Semua order</option><option value="langsung">Order langsung</option><option value="ph">PH LTK</option></select>
+              {d.kelola && <button type="button" className="btn kecil" onClick={() => setAturPapan(true)}>⚙ Atur papan</button>}
               {d.kelola && <button type="button" className="btn kecil" onClick={() => setImpor(true)}>Impor dari Trello</button>}
               {d.kelola && <select className="kecil" value={d.musik ? 'MUSIK' : ''} aria-label="Jenis studio" title="Mengubah istilah di menu Produksi" onChange={e => api('/api/circle/ws/jenis', { method: 'PUT', body: { studioId, jenis: e.target.value || null } }).then(() => window.location.reload()).catch(er => setGalat(er.message))}><option value="">Studio ilustrasi</option><option value="MUSIK">Studio musik</option></select>}
             </span>
@@ -362,14 +369,14 @@ export default function Workspace({ studioId, mode = 'papan' }) {
           {!kartu.length && !kartuDone.length && <div className="panel redup">Belum ada card di Timeline hari ini. Admin membagi pekerjaan tiap pagi lewat menu Timeline hari ini. Semua card tetap bisa dilihat di Workspace.</div>}
         </>
       )}
-      <div className="ws-papan">
+      <div className={'ws-papan' + (d.tampilWs?.latar && !papanFl ? ` latar-${d.tampilWs.latar}` : '')}>
         {kolomTampil.map(([t, c]) => {
           const isi = kartu.filter(k => tempat(k) === t), nama = bebas ? t : NAMA_TAHAP[t]
           return (
             <section key={t} data-kolom={t} className={'ws-kolom ' + (c ?? '') + (atas === t ? ' sasaran' : '')} aria-label={nama}
               onDragOver={bisaSeret ? e => { e.preventDefault(); setAtas(t) } : undefined} onDragLeave={bisaSeret ? () => setAtas(null) : undefined} onDrop={bisaSeret ? e => jatuh(e, t) : undefined}>
               <h4><span>{nama}</span><span>{isi.length}</span></h4>
-              {isi.map(k => <Kartu key={k.id} k={k} hari={d.hariIni} orang={orangAktif} bisaSeret={bolehSeret(k)} buka={bukaKartu} bebas={bebas} kata={kata} sentuh={mulaiSentuh} diseret={diseret === k.id} />)}
+              {isi.map(k => <Kartu key={k.id} k={k} hari={d.hariIni} orang={orangAktif} bisaSeret={bolehSeret(k)} buka={bukaKartu} bebas={bebas} kata={kata} sentuh={mulaiSentuh} diseret={diseret === k.id} tampil={d.tampilWs} />)}
             </section>
           )
         })}
@@ -407,7 +414,56 @@ export default function Workspace({ studioId, mode = 'papan' }) {
       {buka && <DetailIlus id={buka} papan={d} tutup={() => setBuka(null)} segarkan={muat} />}
       {baru && <CardBaru studioId={studioId} papan={d} tutup={() => setBaru(false)} selesai={() => { setBaru(false); muat() }} />}
       {impor && <ImporTrello studioId={studioId} papan={d} tutup={() => { setImpor(false); muat() }} />}
+      {aturPapan && <AturPapan studioId={studioId} papan={d} tutup={() => setAturPapan(false)} selesai={muat} />}
     </div>
+  )
+}
+
+// ── Atur papan (29 Des 2026, masukan tim): kolom sendiri per studio + tampilan papan (sama untuk satu studio) ──────────
+const ARTI_KOLOM = [['TODO', 'Antrean (To Do)'], ['SKETCH', 'Dikerjakan: Sketch'], ['LINEART', 'Dikerjakan: Line Art'], ['BASE', 'Dikerjakan: Base Color'], ['RENDER', 'Dikerjakan: Rendering / lainnya'], ['TUNGGU', 'Menunggu approval'], ['REVISI', 'Revisi'], ['DONE', 'Selesai (masuk Archive)']]
+const KOLOM_BAWAAN = KOLOM.map(([t]) => ({ nama: NAMA_TAHAP[t], tahap: t }))
+const LATAR = [['', 'Bawaan', 'var(--hover-strong)'], ['pink', 'Pink', 'var(--pink-subtle)'], ['biru', 'Biru', 'var(--cyan-subtle)'], ['hijau', 'Hijau', 'var(--green-subtle)'], ['oranye', 'Oranye', 'var(--amber-subtle)'], ['ungu', 'Warna studio', 'var(--accent-subtle)']]
+export function AturPapan({ studioId, papan, tutup, selesai }) {
+  const bawaan = !papan.kolomWs?.length
+  const [kol, setKol] = useState(() => (papan.kolomWs?.length ? papan.kolomWs : KOLOM_BAWAAN).map(c => ({ nama: c.nama, tahap: c.tahap, lama: c.nama })))
+  const [tp, setTp] = useState(() => ({ latar: null, cover: true, akun: true, orang: true, deadline: true, ...(papan.tampilWs ?? {}) }))
+  const [baru, setBaru] = useState(''), [sibuk, setSibuk] = useState(false), [galat, setGalat] = useState(''), [ket, setKet] = useState('')
+  const set = (i, k, v) => setKol(kol.map((c, j) => j === i ? { ...c, [k]: v } : c))
+  const jumlah = (nama) => papan.kartu.filter(k => !k.freelance?.length || !papan.kolomFl).filter(k => (bawaan ? NAMA_TAHAP[kolomDari(k.tahap)] : k.kolom) === nama).length
+  const simpanKolom = async () => {
+    setSibuk(true); setGalat(''); setKet('')
+    try { await api('/api/circle/ws/kolom', { method: 'PUT', body: { studioId, kolom: kol } }); setKet('Kolom tersimpan.'); selesai?.(); tutup() } catch (e) { setGalat(e.message) } finally { setSibuk(false) }
+  }
+  const simpanTampil = async (x) => {
+    setTp(x); setGalat('')
+    try { await api('/api/circle/ws/tampil', { method: 'PUT', body: { studioId, tampilWs: x } }); selesai?.() } catch (e) { setGalat(e.message) }
+  }
+  return (
+    <Modal judul="Atur papan" tutup={tutup}>
+      <h3 style={{ marginTop: 0 }}>⚙ Atur papan</h3>
+      {galat && <div className="galat" style={{ marginBottom: 8 }}>{galat}</div>}
+      <h4 className="ws-h">Kolom</h4>
+      <p className="redup kecil" style={{ marginTop: 0 }}>Tambah, ganti nama, hapus, dan geser urutan kolom. Tiap kolom punya arti supaya Daily Sheet, KPI, dan Archive tetap menghitung dengan benar.</p>
+      {bawaan && <p className="ws-kotak kuning kecil">Studio ini masih memakai tahap bawaan (tombol Mulai, Kirim, Approve, Minta revisi). Setelah kolom disimpan, papan berganti cara kerja seperti Trello: card digeser antar kolom, dan admin memindah ke kolom Revisi dengan catatan revisi.</p>}
+      {kol.map((c, i) => { const n = c.lama ? jumlah(c.lama) : 0; return (
+        <div key={i} className="ws-tpl" style={{ alignItems: 'center' }}>
+          <input value={c.nama} onChange={e => set(i, 'nama', e.target.value)} maxLength={40} aria-label={`Nama kolom ${i + 1}`} style={{ flex: 1, minWidth: 0 }} />
+          <select value={c.tahap} onChange={e => set(i, 'tahap', e.target.value)} disabled={n > 0} title={n > 0 ? 'Kolom berisi card: artinya tidak bisa diganti' : 'Arti kolom'} aria-label={`Arti kolom ${c.nama}`}>{ARTI_KOLOM.map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select>
+          <span className="redup kecil" style={{ minWidth: 48 }}>{n} card</span>
+          <button type="button" className="btn kecil" disabled={i === 0} onClick={() => { const b = [...kol]; [b[i - 1], b[i]] = [b[i], b[i - 1]]; setKol(b) }} aria-label={`Naikkan ${c.nama}`}>↑</button>
+          <button type="button" className="btn kecil" disabled={n > 0} title={n > 0 ? 'Pindahkan dulu card di kolom ini' : 'Hapus kolom'} onClick={() => setKol(kol.filter((_, j) => j !== i))} aria-label={`Hapus kolom ${c.nama}`}>✕</button>
+        </div>) })}
+      <form className="baris" style={{ gap: 6, margin: '8px 0' }} onSubmit={e => { e.preventDefault(); const v = baru.trim(); if (!v) return; const iDone = kol.findIndex(c => c.tahap === 'DONE'); const b = [...kol]; b.splice(iDone < 0 ? b.length : iDone, 0, { nama: v, tahap: 'RENDER', lama: null }); setKol(b); setBaru('') }}>
+        <input value={baru} onChange={e => setBaru(e.target.value)} maxLength={40} placeholder="Nama kolom baru, mis. Lineart" aria-label="Nama kolom baru" style={{ flex: 1 }} />
+        <button type="submit" className="btn kecil">+ Tambah kolom</button>
+      </form>
+      <p className="redup kecil">Kolom yang masih berisi card tidak bisa dihapus atau diganti artinya. Ganti nama boleh kapan saja, card ikut pindah nama.</p>
+      <div className="ws-aksi"><button type="button" className="btn utama" disabled={sibuk} onClick={simpanKolom}>{sibuk ? 'Menyimpan…' : 'Simpan kolom'}</button>{ket && <span className="redup kecil">{ket}</span>}</div>
+      <h4 className="ws-h">Tampilan papan</h4>
+      <p className="redup kecil" style={{ marginTop: 0 }}>Berlaku untuk semua orang di studio ini. Tersimpan langsung.</p>
+      <div className="ws-latar" role="group" aria-label="Warna latar kolom">{LATAR.map(([v, n, w]) => <button key={v || 'bawaan'} type="button" className={(tp.latar ?? '') === v ? 'on' : ''} aria-pressed={(tp.latar ?? '') === v} title={n} aria-label={`Latar ${n}`} style={{ background: w }} onClick={() => simpanTampil({ ...tp, latar: v || null })}></button>)}</div>
+      {[['cover', 'Gambar cover'], ['akun', 'Label akun'], ['orang', `Nama ${papan.musik ? 'producer' : 'illustrator'}`], ['deadline', 'Deadline']].map(([k, n]) => <label key={k} className="ws-baris kecil" style={{ marginBottom: 4 }}><input type="checkbox" checked={tp[k] !== false} onChange={e => simpanTampil({ ...tp, [k]: e.target.checked })} /> {n}</label>)}
+    </Modal>
   )
 }
 
@@ -708,7 +764,8 @@ function NotesTambahan({ k, kelola, sibuk, jalan }) {
 
 // ── Halaman Detail card (admin) ───────────────────────────────────────────────────────────────────────────────────────
 export function DetailAdmin({ id, papan, studioId, kembali, segarkan, awalRevisi = null }) {
-  const { k, galat, setGalat, sibuk, jalan, aksi, unggah } = useKartu(id, segarkan)
+  const { k, galat, setGalat, sibuk, jalan, aksi, unggah, muat } = useKartu(id, segarkan)
+  const [atur, setAtur] = useState(false), [pulih, setPulih] = useState({ ke: '', notes: '' })
   const [edit, setEdit] = useState(null), [rev, setRev] = useState(null), [cekBaru, setCekBaru] = useState(''), [jadwal, setJadwal] = useState(null), [besar, setBesar] = useState(null), [semuaLampir, setSemuaLampir] = useState(false)
   if (!k) return <div className="ws"><button type="button" className="btn kecil" onClick={kembali}>← Kembali ke Workspace</button><div className={galat ? 'galat' : 'redup'} style={{ marginTop: 10 }}>{galat || 'Memuat…'}</div></div>
   const info = infoCard(k)
@@ -836,9 +893,10 @@ export function DetailAdmin({ id, papan, studioId, kembali, segarkan, awalRevisi
           </div>
 
           <div className="panel">
-            <h3 className="ws-h0">Aksi admin</h3>
-            {k.kolomWs && <PindahKolom k={k} bisa kelola sibuk={sibuk} aksi={aksi} awal={awalRevisi} />}
-            {!k.kolomWs && <><div className="ws-aksi" style={{ marginTop: 0 }}>
+            <h3 className="ws-h0" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>Aksi admin{!k.papanFreelance && <button type="button" className="btn kecil" style={{ marginLeft: 'auto' }} onClick={() => setAtur(true)}>⚙ Atur kolom</button>}</h3>
+            {k.arsip && <KembalikanArsip k={k} pulih={pulih} setPulih={setPulih} sibuk={sibuk} kirim={async (body) => { if (await aksi('kembalikan', body)) kembali() }} />}
+            {!k.arsip && k.kolomWs && <PindahKolom k={k} bisa kelola sibuk={sibuk} aksi={aksi} awal={awalRevisi} />}
+            {!k.arsip && !k.kolomWs && <><div className="ws-aksi" style={{ marginTop: 0 }}>
               {k.tahap === 'TUNGGU' && <button type="button" className="btn utama" disabled={sibuk} onClick={() => aksi('approve')}>✓ Approve{k.tahapKerja === 'RENDER' ? ' final' : `, lanjut ${NAMA_TAHAP[TAHAP_KERJA[TAHAP_KERJA.indexOf(k.tahapKerja) + 1]] ?? ''}`}</button>}
               {tahapSkr && !rev && <button type="button" className="btn" disabled={sibuk || sisaRev(tahapSkr) <= 0} onClick={() => setRev({ notes: '', cek: '', tahap: tahapSkr, files: [] })}>↺ Minta revisi{sisaRev(tahapSkr) <= 0 ? ' (batas habis)' : ''}</button>}
               {k.tahap === 'APPROVED' && <button type="button" className="btn utama" disabled={sibuk} onClick={() => aksi('done')}>✓ Mark as Done</button>}
@@ -863,7 +921,23 @@ export function DetailAdmin({ id, papan, studioId, kembali, segarkan, awalRevisi
         </div>
       </div>
       {besar && <LihatBesar id={besar} tutup={() => setBesar(null)} />}
+      {atur && <AturPapan studioId={studioId} papan={papan} tutup={() => setAtur(false)} selesai={() => { segarkan?.(); muat() }} />}
     </div>
+  )
+}
+// 29 Des 2026 (masukan tim): card Archive dikembalikan ke papan, ke kolom yang belum selesai
+function KembalikanArsip({ k, pulih, setPulih, sibuk, kirim }) {
+  const pilihan = k.kolomWs ? k.kolomWs.filter(c => c.tahap !== 'DONE').map(c => [c.nama, c.nama, c.tahap]) : KOLOM.map(([t]) => t).filter(t => t !== 'DONE').map(t => [t, NAMA_TAHAP[t], t])
+  const ke = pulih.ke || pilihan.find(p => p[2] === 'REVISI')?.[0] || pilihan[0]?.[0] || ''
+  const revisi = k.kolomWs && pilihan.find(p => p[0] === ke)?.[2] === 'REVISI'
+  return (
+    <form className="ws-kotak kuning" onSubmit={e => { e.preventDefault(); kirim(k.kolomWs ? { kolom: ke, ...(revisi ? { notes: pulih.notes } : {}) } : { tahap: ke }) }} style={{ marginTop: 0 }}>
+      <b className="kecil">Card ini ada di Archive.</b>
+      <label className="ws-baris kecil" style={{ marginTop: 6 }}>Kembalikan ke {k.kolomWs ? 'kolom' : 'tahap'} <select value={ke} disabled={sibuk} onChange={e => setPulih({ ...pulih, ke: e.target.value })}>{pilihan.map(([v, n]) => <option key={v} value={v}>{n}</option>)}</select></label>
+      {revisi && <label className="kecil">Catatan revisi (wajib)<textarea required rows={3} value={pulih.notes} onChange={e => setPulih({ ...pulih, notes: e.target.value })} placeholder="Contoh: klien minta warna rambut diganti" /></label>}
+      <div className="ws-aksi"><button type="submit" className="btn utama" disabled={sibuk || (revisi && !pulih.notes.trim())}>↩ Kembalikan ke papan</button></div>
+      <p className="redup kecil" style={{ margin: 0 }}>Card muncul lagi di Workspace. Setelah selesai lagi, masuk Archive 24 jam kemudian.</p>
+    </form>
   )
 }
 
