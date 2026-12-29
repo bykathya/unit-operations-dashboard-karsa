@@ -173,6 +173,32 @@ function PilihCard({ kartu, tim, lajur, untuk, tutup, simpan, kata = 'illustrato
 }
 
 // ── Order PH: link form untuk studio luar + daftar order PH dengan link pantau ─────────────────────────────────────
+// 29 Des 2026: di Tugas producer (studio musik), producer menyalin sendiri pesan WA timeline-nya hari ini (pagi = daftar, sore = laporan [✓])
+export function PesanWaSaya({ studioId, userId }) {
+  const [d, setD] = useState(null), [sesi, setSesi] = useState(() => (new Date(Date.now() + 7 * 3600000).getUTCHours() < 12 ? 'pagi' : 'sore')), [ket, setKet] = useState('')
+  useEffect(() => { api('/api/circle/ws/timeline?studioId=' + studioId).then(setD).catch(() => setD(null)) }, [studioId])
+  if (!d?.musik) return null
+  const saya = d.tim.find(o => o.id === userId)
+  const isi = d.kartu.flatMap(k => k.jadwal.filter(j => j.userId === userId).map(j => ({ k, j }))).sort((a, b) => (a.j.urutan ?? 0) - (b.j.urutan ?? 0))
+  const sore = sesi === 'sore', ok = isi.filter(x => x.j.selesai).length
+  const nama = saya?.nama ?? 'aku'
+  let t = sore ? `Selamat sore, aku izin share update timeline hari ini, ${tglWa(d.tanggal)}\n` : `Selamat pagi, aku izin share target timeline hari ini, ${tglWa(d.tanggal)}\n`
+  t += `\nTIMELINE ${nama.split(' ')[0].toUpperCase()} @${nama}${sore ? ` (${ok}/${isi.length} terlaksana)` : ''}\n`
+  if (!isi.length) t += '(belum ada timeline dari admin hari ini)\n'
+  isi.forEach(({ k, j }, i) => { const tg = [j.step, j.target].filter(Boolean).join(' '); t += `${i + 1}. ${sore && j.selesai ? '[✓] ' : '[ ] '}${k.judul}${tg ? ` - ${tg}` : ''} (${asalWeb()}/?kartu=${k.id})\n` })
+  t += sore ? (ok < isi.length ? '\nYang belum tercentang masih aku kerjakan / ada kendala, nanti aku kabari ya 🙏' : '\nSemua timeline hari ini sudah terlaksana 🙏💗') : '\nAku usahakan selesai semua hari ini, kalau ada kendala aku kabari ya 🙏💗'
+  return <div className="panel" style={{ marginTop: 14 }}>
+    <div className="baris" style={{ justifyContent: 'space-between' }}><h3 style={{ margin: 0 }}>Pesan WA timeline-ku</h3>
+      <span className="baris" style={{ gap: 4 }}>{[['pagi', 'Pagi · daftar'], ['sore', 'Sore · laporan']].map(([v, n]) => <button key={v} type="button" className={'btn kecil' + (sesi === v ? ' utama' : '')} onClick={() => setSesi(v)}>{n}</button>)}</span></div>
+    <p className="redup kecil" style={{ margin: '6px 0' }}>Isinya dari Timeline hari ini yang disusun admin. Di pesan sore, [✓] otomatis kalau step-nya sudah kamu centang di Tahapan produksi atau card sudah dipindah ke kolom cek.</p>
+    <div className="ws-wa">{t}</div>
+    <div className="baris" style={{ marginTop: 10 }}>
+      <button type="button" className="btn utama kecil" onClick={async () => setKet((await salin(t)) ? 'Pesan tersalin. Tempel di grup WA.' : 'Tidak bisa menyalin otomatis. Blok teksnya lalu salin manual.')}>Salin pesan</button>
+      <button type="button" className="btn kecil" onClick={() => window.open('https://wa.me/?text=' + encodeURIComponent(t), '_blank', 'noopener')}>Buka WhatsApp</button>
+      {ket && <span className="redup kecil">{ket}</span>}
+    </div>
+  </div>
+}
 export function OrderPh({ studioId }) {
   const [d, setD] = useState(null), [galat, setGalat] = useState(''), [ket, setKet] = useState('')
   const muat = useCallback(() => api(`/api/circle/ws/order-ph?studioId=${studioId}`).then(setD).catch(e => setGalat(e.message)), [studioId])

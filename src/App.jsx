@@ -29,7 +29,7 @@ import Manifest from './Manifest'
 import Sop from './Sop'
 import JenjangKarier from './JenjangKarier'
 import Workspace, { mintaBuka } from './Workspace'
-import { Timeline, OrderPh, Arsip, Gaya, KabarCard, PanduanTab } from './WorkspaceLain'
+import { Timeline, OrderPh, Arsip, Gaya, KabarCard, PanduanTab, PesanWaSaya } from './WorkspaceLain'
 import Kpi from './Kpi' // KPI Admin (9 Des 2026)
 import DailySheet from './DailySheet'
 import InvoicePh from './InvoicePh' // Invoice PH bulanan (27 Des 2026) // menggantikan Pemasukan (27 Nov 2026); Pemasukan.jsx disimpan
@@ -243,7 +243,7 @@ export default function App() {
         {studioId && tabAktif === 'sop' && <Sop key={studioId} studioId={studioId} />}
         {tabAktif === 'karier' && <JenjangKarier key={studioId ?? '-'} studioId={studioId} />}
         {studioId && tabAktif === 'ws' && <><PanduanTab studioId={studioId} bagian="Workspace" /><Workspace key={studioId + 'ws'} studioId={studioId} mode="papan" /></>}
-        {studioId && tabAktif === 'wstugas' && <><PanduanTab studioId={studioId} bagian={studio?.jenisWs === 'MUSIK' ? 'Tugas producer' : 'Tugas illustrator'} /><Workspace key={studioId + 'wt'} studioId={studioId} mode="tugas" /></>}
+        {studioId && tabAktif === 'wstugas' && <><PanduanTab studioId={studioId} bagian={studio?.jenisWs === 'MUSIK' ? 'Tugas producer' : 'Tugas illustrator'} /><Workspace key={studioId + 'wt'} studioId={studioId} mode="tugas" />{musik && user && <PesanWaSaya key={studioId + 'wa'} studioId={studioId} userId={user.id} />}</>}
         {studioId && tabAktif === 'wstimeline' && <><PanduanTab studioId={studioId} bagian="Timeline hari ini" /><Timeline key={studioId + 'tl'} studioId={studioId} /></>}
         {studioId && tabAktif === 'wsfreelance' && <><PanduanTab studioId={studioId} bagian="Freelance" /><Workspace key={studioId + 'wf'} studioId={studioId} mode="freelance" /></>}
         {studioId && tabAktif === 'wsorder' && <><PanduanTab studioId={studioId} bagian="Order PH" /><OrderPh key={studioId + 'op'} studioId={studioId} /></>}
