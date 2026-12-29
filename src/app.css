@@ -775,3 +775,16 @@ span.ws-gambar { cursor: default; }
 /* Papan freelance studio musik (29 Des 2026) */
 .ws-p.musik { background: #f6a8e8; color: #111; }
 .ws-p.ilus { background: #d9c8ff; color: #111; }
+
+/* Guidelines per niche (29 Des 2026) */
+.ws-tab-niche { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+.ws-tab-niche button { border: 1.5px solid var(--border); border-radius: 999px; padding: 6px 14px; background: var(--bg-card); font: inherit; font-weight: 600; cursor: pointer; color: inherit; }
+.ws-tab-niche button.on { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.ws-gaya-item { display: inline-flex; flex-direction: column; gap: 4px; }
+.ws-gaya-item.ok .ws-gaya-gambar { outline: 3px solid var(--green, currentColor); outline-offset: -3px; }
+.ws-gaya-item.no .ws-gaya-gambar { outline: 3px solid var(--red, currentColor); outline-offset: -3px; }
+.ws-gaya-cap { display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; max-width: 220px; }
+.ws-gaya-cap select, .ws-gaya-cap input { font: inherit; font-size: 12px; padding: 3px 6px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg-card); color: inherit; }
+.ws-tanda.ok { color: var(--green, inherit); } .ws-tanda.no { color: var(--red, inherit); }
+.ws-gaya-audio, .ws-gaya-vid { display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px; max-width: 640px; }
+.ws-gaya-video { width: 100%; max-height: 420px; border-radius: 12px; background: #000; }
