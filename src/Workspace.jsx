@@ -851,8 +851,8 @@ function RiwayatRevisi({ k, besar }) {
     const sebelum = coret.length ? coret : k.lampiranDaftar.filter(l => l.jenis === 'HASIL' && l.tahap === r.tahap && !l.revisiId && l.adaBerkas && new Date(l.createdAt) < new Date(r.createdAt)).slice(0, 1)
     return (
       <div key={r.id} className="ws-rev">
-        <div className="baris" style={{ gap: 6 }}><b>Revisi ke-{r.ke}{k.kolomWs ? ` · ${r.olehNama ?? ''}` : ` · ${NAMA_TAHAP[r.tahap]}`}</b><span className={'ws-p ' + (r.status === 'SELESAI' ? 'hijau' : r.status === 'DIKIRIM' ? 'kuning' : 'merah')} style={{ marginLeft: 'auto' }}>{r.status === 'SELESAI' ? `Selesai · di-approve ${tglPendek(r.selesaiPada)}` : r.status === 'DIKIRIM' ? 'Dikirim, menunggu cek' : 'Harus dikerjakan'}</span></div>
-        <div className="redup kecil">Notes {r.olehNama ?? 'admin'} · {tglPendek(r.createdAt)}</div><div style={{ whiteSpace: 'pre-wrap' }}>{r.notes}</div>
+        <div className="baris ws-rev-kepala" style={{ gap: 6 }}><b>Revisi ke-{r.ke}{k.kolomWs ? ` · ${r.olehNama ?? ''}` : ` · ${NAMA_TAHAP[r.tahap]}`}</b><span className={'ws-p ' + (r.status === 'SELESAI' ? 'hijau' : r.status === 'DIKIRIM' ? 'kuning' : 'merah')} style={{ marginLeft: 'auto' }}>{r.status === 'SELESAI' ? `Selesai · di-approve ${tglPendek(r.selesaiPada)}` : r.status === 'DIKIRIM' ? 'Dikirim, menunggu cek' : 'Harus dikerjakan'}</span></div>
+        <div className="redup kecil">Notes {r.olehNama ?? 'admin'} · {tglPendek(r.createdAt)}</div><div className="ws-rev-notes">{r.notes}</div>
         {(sebelum.length > 0 || hasil.length > 0) && (
           <div className="ws-revgb">
             {sebelum.slice(0, 2).map(l => <figure key={l.id}><Gambar id={l.id} onClick={() => besar(l.id)} alt="Sebelum" /><figcaption className="redup kecil">{l.jenis === 'REVISI' ? 'Coretan admin' : 'Sebelum'}</figcaption></figure>)}
