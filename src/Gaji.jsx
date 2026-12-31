@@ -98,6 +98,7 @@ export default function Gaji({ studioId }) {
       {p?.tanpaThp.length > 0 && <div className="nada-warn kecil">THP belum diisi di Financial Forecasting: {p.tanpaThp.join(', ')}. <a href={webPusat('financial-forecasting')} target="_blank" rel="noreferrer">Isi di web pusat ↗</a></div>}
       {p?.rincianMelebihi.length > 0 && <div className="nada-warn kecil">Rincian melebihi THP: {p.rincianMelebihi.join(', ')} — perbaiki rincian.</div>}
       {p?.perluSegarkan.length > 0 && <div className="nada-warn kecil">Slip draft berbeda dari angka terbaru ({p.perluSegarkan.join(', ')}) — klik "Siapkan slip" untuk menyegarkan.</div>}
+      {p?.ffBerubah?.length > 0 && <div className="nada-warn kecil">Angka di Financial Forecasting sudah berubah untuk slip yang sudah Final/Dibayar ({p.ffBerubah.join(', ')}). Klik "Buka kembali" pada slipnya kalau mau disesuaikan.</div>}
       {p?.lemburMenunggu > 0 && <div className="nada-warn kecil">{p.lemburMenunggu} lembur sampai bulan ini masih menunggu persetujuan (Daily Sheet › Performa, Bonus & Lembur). Setujui sebelum Final supaya ikut slip ini — yang disetujui sesudah Final masuk slip bulan berikutnya sebagai susulan.</div>}
       {p?.lemburSusulan > 0 && <div className="redup kecil">{p.lemburSusulan} lembur bulan sebelumnya yang belum terbayar akan ikut slip ini sebagai <b>lembur susulan</b> saat "Siapkan slip".</div>}
       {r && <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', margin: '8px 0' }}>
