@@ -775,6 +775,19 @@ function TombolBriefPdf({ k, jalan, sibuk }) {
     {ket && <span className="redup kecil" style={{ flexBasis: '100%' }}>{ket}</span>}
   </>
 }
+// 2 Jan 2027 (Kepala Circle): gambar di dalam brief (gambar moodboard bertanda diBrief) + keterangan di bawahnya
+function GambarBrief({ k }) {
+  const [besar, setBesar] = useState(null)
+  const gb = k.lampiranDaftar.filter(l => l.jenis === 'MOODBOARD' && l.diBrief && l.adaBerkas)
+  if (!gb.length) return null
+  return (
+    <>
+      <span className="ws-kecil-judul" style={{ marginTop: 10 }}>Gambar di brief</span>
+      <div className="ws-brief-gambar">{gb.map(l => <figure key={l.id}><Gambar id={l.id} alt={l.catatan || 'Gambar brief'} onClick={() => setBesar(l.id)} />{l.catatan && <figcaption><Tautkan teks={l.catatan} /></figcaption>}</figure>)}</div>
+      {besar && <LihatBesar id={besar} tutup={() => setBesar(null)} />}
+    </>
+  )
+}
 function BriefDl({ k, papan, jalan }) {
   const flNama = k.freelanceId ? (k.freelance?.find(f => f.id === k.freelanceId)?.nama ?? 'freelance') : null
   const talent = k.briefTalent ? bersihMd(k.briefTalent) : [k.illustrator, flNama && `${flNama} (freelance)`, ...new Set(k.jadwal.filter(j => !semuaIlus(k).includes(j.userId)).map(j => j.nama))].filter(Boolean).join(', ') || 'Belum ditentukan'
@@ -792,6 +805,7 @@ function BriefDl({ k, papan, jalan }) {
       </div>
       <span className="ws-kecil-judul">Detail brief</span>
       {k.briefDetail ? <TeksPanjang teks={k.briefDetail} /> : <p className="redup kecil" style={{ margin: 0 }}>—</p>}
+      <GambarBrief k={k} />
       {(papan.kelola || k.trelloUrl) && <p className="redup kecil" style={{ margin: '8px 0 0' }}>{papan.kelola && (k.orderId ? 'Terhubung ke Daily Sheet.' : 'Belum terhubung ke Daily Sheet.')}{k.trelloUrl && <> <a href={k.trelloUrl} target="_blank" rel="noopener noreferrer">Card lama di Trello</a></>}</p>}
     </div>
   )
@@ -832,7 +846,7 @@ function Moodboard({ k, kelola, kecil, sibuk, jalan, besar }) {
             <figure key={l.id} className={i === 0 ? 'b' : i === 1 ? 't' : i === mood.length - 1 && mood.length > 3 ? 'l' : ''}>
               <Gambar id={l.id} alt={l.catatan ?? 'Referensi'} onClick={() => besar(l.id)} />
               {l.catatan && <figcaption>{l.catatan}</figcaption>}
-              {kelola && !kecil && <span className="ws-mood-alat"><button type="button" onClick={() => geser(l, -1)} aria-label="Geser ke kiri" disabled={sibuk}>◀</button><button type="button" onClick={() => setCatat({ id: l.id, teks: l.catatan ?? '' })} aria-label="Beri catatan">✎</button><button type="button" onClick={() => geser(l, 1)} aria-label="Geser ke kanan" disabled={sibuk}>▶</button><button type="button" onClick={() => { if (window.confirm('Hapus gambar ini dari moodboard?')) jalan(() => api(`/api/circle/ws/lampiran/${l.id}`, { method: 'DELETE' })) }} aria-label="Hapus">×</button></span>}
+              {kelola && !kecil && <span className="ws-mood-alat"><button type="button" onClick={() => geser(l, -1)} aria-label="Geser ke kiri" disabled={sibuk}>◀</button><button type="button" onClick={() => setCatat({ id: l.id, teks: l.catatan ?? '' })} aria-label="Beri catatan">✎</button><button type="button" onClick={() => geser(l, 1)} aria-label="Geser ke kanan" disabled={sibuk}>▶</button><button type="button" onClick={() => { if (window.confirm('Hapus gambar ini dari moodboard?')) jalan(() => api(`/api/circle/ws/lampiran/${l.id}`, { method: 'DELETE' })) }} aria-label="Hapus">×</button><button type="button" onClick={() => jalan(() => api(`/api/circle/ws/lampiran/${l.id}`, { method: 'PUT', body: { diBrief: !l.diBrief } }))} aria-label={l.diBrief ? 'Keluarkan dari brief' : 'Tampilkan di brief'} title={l.diBrief ? 'Tampil di brief (klik untuk keluarkan)' : 'Tampilkan di brief'} disabled={sibuk} className={l.diBrief ? 'on' : ''}>📄</button></span>}
             </figure>
           ))}
         </div>
@@ -954,6 +968,7 @@ export function DetailAdmin({ id, papan, studioId, kembali, segarkan, awalRevisi
                 </div>
                 <label>Detail brief<textarea rows={5} value={edit.briefDetail} onChange={e => setEdit({ ...edit, briefDetail: e.target.value })} maxLength={6000} /></label>
                 <label>Talent<textarea rows={2} value={edit.briefTalent} onChange={e => setEdit({ ...edit, briefTalent: e.target.value })} maxLength={300} placeholder={'Sketch: Olla\nInking & finishing: Olla'} /></label>
+                <GambarBriefEdit k={k} unggah={unggah} jalan={jalan} sibuk={sibuk} />
                 <label>Link folder Drive (source files)<input value={edit.driveUrl} onChange={e => setEdit({ ...edit, driveUrl: e.target.value })} placeholder="https://drive.google.com/…" /></label>
                 <label>Order Daily Sheet<select value={edit.orderId} onChange={e => setEdit({ ...edit, orderId: e.target.value })}><option value="">Tidak terhubung</option>{k.orderId && <option value={k.orderId}>Order yang terhubung sekarang</option>}{papan.orderBebas.map(o => <option key={o.id} value={o.id}>{o.label}</option>)}</select></label>
                 <div className="modal-aksi"><button type="button" className="btn" onClick={() => setEdit(null)}>Batal</button><button className="btn utama" disabled={sibuk}>✓ Simpan brief</button></div>
@@ -1049,6 +1064,31 @@ export function DetailAdmin({ id, papan, studioId, kembali, segarkan, awalRevisi
       </div>
       {besar && <LihatBesar id={besar} tutup={() => setBesar(null)} />}
       {atur && <AturPapan studioId={studioId} papan={papan} tutup={() => setAtur(false)} selesai={() => { segarkan?.(); muat() }} />}
+    </div>
+  )
+}
+// Isi saat Edit brief: gambar langsung ke brief (ikut moodboard, dengan keterangan) dan file attachment
+function GambarBriefEdit({ k, unggah, jalan, sibuk }) {
+  const gb = k.lampiranDaftar.filter(l => l.jenis === 'MOODBOARD' && l.diBrief && l.adaBerkas)
+  const lampir = k.lampiranDaftar.filter(l => l.jenis === 'LAMPIRAN')
+  const [cat, setCat] = useState({})
+  return (
+    <div className="ws-kotak" style={{ margin: '8px 0' }}>
+      <b className="kecil">Gambar di brief</b>
+      <p className="redup kecil" style={{ margin: '2px 0 6px' }}>Gambar tampil di dalam brief dan otomatis ada di moodboard. Tulis keterangan di bawah tiap gambar.</p>
+      {gb.length > 0 && <div className="ws-brief-edit">{gb.map(l => (
+        <div key={l.id} className="ws-brief-edit-item">
+          <Gambar id={l.id} className="ws-thumb" alt={l.catatan || l.nama} />
+          <textarea rows={2} value={cat[l.id] ?? l.catatan ?? ''} onChange={e => setCat({ ...cat, [l.id]: e.target.value })} onBlur={() => { const v = cat[l.id]; if (v !== undefined && v !== (l.catatan ?? '')) jalan(() => api(`/api/circle/ws/lampiran/${l.id}`, { method: 'PUT', body: { catatan: v } })) }} maxLength={300} placeholder="Keterangan gambar, mis. Referensi pose (hanya perspektif, jangan ditiru)" aria-label={`Keterangan ${l.nama}`} />
+          <button type="button" className="ws-ikon-btn" disabled={sibuk} title="Keluarkan dari brief (tetap di moodboard)" aria-label={`Keluarkan ${l.nama} dari brief`} onClick={() => jalan(() => api(`/api/circle/ws/lampiran/${l.id}`, { method: 'PUT', body: { diBrief: false } }))}>×</button>
+        </div>))}</div>}
+      <TombolUnggah label="＋ Tambah gambar ke brief" sibuk={sibuk} onPilih={f => unggah(f, { jenis: 'MOODBOARD', diBrief: '1' })} />
+      <b className="kecil" style={{ display: 'block', marginTop: 10 }}>File attachment ({lampir.length})</b>
+      <div className="baris" style={{ gap: 6, marginTop: 4 }}>
+        <TombolUnggah label="＋ Tambah attachment" sibuk={sibuk} onPilih={f => unggah(f, { jenis: 'LAMPIRAN' })} />
+        {k.musik && <TombolAudio sibuk={sibuk} onPilih={f => unggah(f, { jenis: 'LAMPIRAN' })} />}
+      </div>
+      <p className="redup kecil" style={{ margin: '4px 0 0' }}>Attachment muncul di bagian 📎 Attachments. Gambar dan teks brief tersimpan langsung, tidak perlu menunggu Simpan brief.</p>
     </div>
   )
 }
