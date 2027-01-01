@@ -779,10 +779,16 @@ function TombolBriefPdf({ k, jalan, sibuk }) {
 function GambarBrief({ k }) {
   const [besar, setBesar] = useState(null)
   const gb = k.lampiranDaftar.filter(l => l.jenis === 'MOODBOARD' && l.diBrief && l.adaBerkas)
-  if (!gb.length) return null
+  // 2 Jan 2027: audio attachment dari admin bisa langsung diputar di brief (hasil producer tidak ikut)
+  const audio = k.lampiranDaftar.filter(l => l.jenis === 'LAMPIRAN' && l.adaBerkas && adalahAudio(l))
+  if (!gb.length && !audio.length) return null
   return (
     <>
-      <span className="ws-kecil-judul" style={{ marginTop: 10 }}>Gambar di brief</span>
+      {audio.length > 0 && <>
+        <span className="ws-kecil-judul ws-blok">Audio referensi</span>
+        <div className="ws-audio">{audio.map(l => <div key={l.id} className="ws-audio-baris"><b className="kecil" style={{ overflowWrap: 'anywhere' }}>🎵 {l.catatan || l.nama}</b><PutarAudio id={l.id} nama={l.nama} /></div>)}</div>
+      </>}
+      {gb.length > 0 && <span className="ws-kecil-judul ws-blok">Gambar di brief</span>}
       <div className="ws-brief-gambar">{gb.map(l => <figure key={l.id}><Gambar id={l.id} alt={l.catatan || 'Gambar brief'} onClick={() => setBesar(l.id)} />{l.catatan && <figcaption><Tautkan teks={l.catatan} /></figcaption>}</figure>)}</div>
       {besar && <LihatBesar id={besar} tutup={() => setBesar(null)} />}
     </>

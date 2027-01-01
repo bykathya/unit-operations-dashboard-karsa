@@ -807,3 +807,6 @@ span.ws-gambar { cursor: default; }
 .ws-brief-edit-item { display: grid; grid-template-columns: 56px 1fr auto; gap: 8px; align-items: start; }
 .ws-brief-edit-item textarea { font: inherit; font-size: 13px; min-width: 0; }
 .ws-mood-alat button.on { background: var(--accent); }
+
+.ws-kecil-judul.ws-blok { display: block; margin-top: 12px; }
+.ws-brief-gambar figure > .ws-gambar { display: block; width: 100%; padding: 0; border: 0; background: none; }
