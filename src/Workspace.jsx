@@ -788,7 +788,7 @@ function GambarBrief({ k }) {
   const [besar, setBesar] = useState(null)
   const gb = k.lampiranDaftar.filter(l => l.jenis === 'MOODBOARD' && l.diBrief && l.adaBerkas)
   // 2 Jan 2027: audio attachment dari admin bisa langsung diputar di brief (hasil producer tidak ikut)
-  const audio = k.lampiranDaftar.filter(l => l.jenis === 'LAMPIRAN' && l.adaBerkas && adalahAudio(l))
+  const audio = k.lampiranDaftar.filter(l => l.jenis === 'LAMPIRAN' && l.diBrief && l.adaBerkas && adalahAudio(l))
   if (!gb.length && !audio.length) return null
   return (
     <>
@@ -1085,6 +1085,7 @@ export function DetailAdmin({ id, papan, studioId, kembali, segarkan, awalRevisi
 function GambarBriefEdit({ k, unggah, jalan, sibuk }) {
   const gb = k.lampiranDaftar.filter(l => l.jenis === 'MOODBOARD' && l.diBrief && l.adaBerkas)
   const lampir = k.lampiranDaftar.filter(l => l.jenis === 'LAMPIRAN')
+  const audioBrief = k.lampiranDaftar.filter(l => l.jenis === 'LAMPIRAN' && l.diBrief && l.adaBerkas && adalahAudio(l))
   const [cat, setCat] = useState({})
   return (
     <div className="ws-kotak" style={{ margin: '8px 0' }}>
@@ -1097,10 +1098,20 @@ function GambarBriefEdit({ k, unggah, jalan, sibuk }) {
           <button type="button" className="ws-ikon-btn" disabled={sibuk} title="Keluarkan dari brief (tetap di moodboard)" aria-label={`Keluarkan ${l.nama} dari brief`} onClick={() => jalan(() => api(`/api/circle/ws/lampiran/${l.id}`, { method: 'PUT', body: { diBrief: false } }))}>×</button>
         </div>))}</div>}
       <TombolUnggah label="＋ Tambah gambar ke brief" sibuk={sibuk} onPilih={f => unggah(f, { jenis: 'MOODBOARD', diBrief: '1' })} />
+      {k.musik && <>
+        <b className="kecil" style={{ display: 'block', marginTop: 10 }}>Audio referensi di brief</b>
+        <p className="redup kecil" style={{ margin: '2px 0 6px' }}>Audio yang ditambahkan di sini bisa langsung diputar producer dari brief. Audio lewat Attachments tidak ikut masuk ke brief.</p>
+        {audioBrief.length > 0 && <div className="ws-brief-edit">{audioBrief.map(l => (
+          <div key={l.id} className="ws-brief-edit-item">
+            <span className="ws-thumb ws-link" aria-hidden="true">🎵</span>
+            <textarea rows={1} value={cat[l.id] ?? l.catatan ?? ''} onChange={e => setCat({ ...cat, [l.id]: e.target.value })} onBlur={() => { const v = cat[l.id]; if (v !== undefined && v !== (l.catatan ?? '')) jalan(() => api(`/api/circle/ws/lampiran/${l.id}`, { method: 'PUT', body: { catatan: v } })) }} maxLength={300} placeholder={l.nama} aria-label={`Keterangan ${l.nama}`} />
+            <button type="button" className="ws-ikon-btn" disabled={sibuk} title="Keluarkan dari brief (tetap di Attachments)" aria-label={`Keluarkan ${l.nama} dari brief`} onClick={() => jalan(() => api(`/api/circle/ws/lampiran/${l.id}`, { method: 'PUT', body: { diBrief: false } }))}>×</button>
+          </div>))}</div>}
+        <TombolAudio sibuk={sibuk} onPilih={f => unggah(f, { jenis: 'LAMPIRAN', diBrief: '1' })} />
+      </>}
       <b className="kecil" style={{ display: 'block', marginTop: 10 }}>File attachment ({lampir.length})</b>
       <div className="baris" style={{ gap: 6, marginTop: 4 }}>
         <TombolUnggah label="＋ Tambah attachment" sibuk={sibuk} onPilih={f => unggah(f, { jenis: 'LAMPIRAN' })} />
-        {k.musik && <TombolAudio sibuk={sibuk} onPilih={f => unggah(f, { jenis: 'LAMPIRAN' })} />}
       </div>
       <p className="redup kecil" style={{ margin: '4px 0 0' }}>Attachment muncul di bagian 📎 Attachments. Gambar dan teks brief tersimpan langsung, tidak perlu menunggu Simpan brief.</p>
     </div>
