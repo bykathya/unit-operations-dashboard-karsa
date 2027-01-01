@@ -112,10 +112,10 @@ function Isian({ studioId, p, setP, lihat, setLihat, setBoleh }) {
       </div>
 
       <div className="kartu ds-kotak">
-        <div className="toolbar" style={{ justifyContent: 'space-between' }}><div><h2>Daily check-in</h2><span className="redup kecil">{bisa ? 'Centang yang sudah dikerjakan hari itu.' : 'Isian harian.'} Kotak bergaris putus terisi otomatis dari Daily Sheet.</span></div></div>
+        <div className="toolbar" style={{ justifyContent: 'space-between' }}><div><h2>Daily check-in</h2><span className="redup kecil">{bisa ? 'Centang yang sudah dikerjakan hari itu.' : 'Isian harian.'} Kotak bergaris putus terisi otomatis dari Daily Sheet. Tanggal merah (libur) dikosongkan dan tidak dihitung.</span></div></div>
         <div className="ds-gulir">
           <table className="ds-tabel kp-tabel">
-            <thead><tr><th>Tugas harian</th>{d.hari.map(h => <th key={h} className={h === d.kini ? 'kp-kini' : ''}>{hariDari(h)}<small>{tglDari(h)}</small></th>)}</tr></thead>
+            <thead><tr><th>Tugas harian</th>{d.hari.map(h => <th key={h} className={(h === d.kini ? 'kp-kini' : '') + (d.libur?.[h] ? ' kp-libur' : '')} title={d.libur?.[h] ?? undefined}>{hariDari(h)}<small>{tglDari(h)}</small>{d.libur?.[h] && <small className="kp-libur-nama">Libur</small>}</th>)}</tr></thead>
             <tbody>
               {grup.map(g => (
                 <Fragment key={g.g + g.isi[0].id}>
@@ -125,13 +125,14 @@ function Isian({ studioId, p, setP, lihat, setLihat, setBoleh }) {
                       <td className="kp-ind">{b.teks}{b.otomatis && <span className="kp-tag">otomatis</span>}</td>
                       {d.hari.map(h => {
                         const v = b.hari[h]
+                        if (d.libur?.[h]) return <td key={h} className="kp-libur" aria-label={`Libur: ${d.libur[h]}`} />
                         return <td key={h} className={h === d.kini ? 'kp-kini' : ''}><button type="button" className={`kp-cek${v ? ' on' : ''}${b.otomatis ? ' auto' : ''}`} disabled={!bisa || v === null || !!b.otomatis} onClick={() => centang(b, h, !v)} aria-label={`${b.teks}, ${hariDari(h)} ${tglDari(h)}`}>{v ? '✓' : ''}</button></td>
                       })}
                     </tr>
                   ))}
                 </Fragment>
               ))}
-              <tr className="kp-skor"><td>Skor</td>{d.hari.map(h => <td key={h} className={h === d.kini ? 'kp-kini' : ''}>{d.perHari[h] ? d.perHari[h].n : '–'}</td>)}</tr>
+              <tr className="kp-skor"><td>Skor</td>{d.hari.map(h => <td key={h} className={(h === d.kini ? 'kp-kini' : '') + (d.libur?.[h] ? ' kp-libur' : '')}>{d.libur?.[h] ? '' : d.perHari[h] ? d.perHari[h].n : '–'}</td>)}</tr>
             </tbody>
           </table>
         </div>

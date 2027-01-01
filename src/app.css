@@ -813,3 +813,8 @@ span.ws-gambar { cursor: default; }
 
 .ws-putar { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
 .ws-putar audio { flex: 1; min-width: 200px; }
+
+/* KPI: tanggal merah (2 Jan 2027) */
+.kp-tabel th.kp-libur, .kp-tabel td.kp-libur { background: var(--red-subtle); }
+.kp-tabel th.kp-libur { color: var(--red, inherit); }
+.kp-libur-nama { display: block; font-weight: 800; }
