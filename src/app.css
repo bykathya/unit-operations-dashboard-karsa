@@ -810,3 +810,6 @@ span.ws-gambar { cursor: default; }
 
 .ws-kecil-judul.ws-blok { display: block; margin-top: 12px; }
 .ws-brief-gambar figure > .ws-gambar { display: block; width: 100%; padding: 0; border: 0; background: none; }
+
+.ws-putar { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.ws-putar audio { flex: 1; min-width: 200px; }
