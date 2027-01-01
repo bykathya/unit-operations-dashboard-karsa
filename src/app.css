@@ -797,3 +797,13 @@ span.ws-gambar { cursor: default; }
 .ds-tabel tr.ds-bagian.bulan td { font-size: 14px; font-weight: 800; padding: 12px; background: var(--text, #151515); color: var(--bg-card); border-top: 0; }
 
 .ws-tautan { color: inherit; text-decoration: underline; overflow-wrap: anywhere; word-break: break-word; }
+
+/* Gambar di brief (2 Jan 2027) */
+.ws-brief-gambar { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 10px; margin-top: 6px; }
+.ws-brief-gambar figure { margin: 0; border: 1px solid var(--border); border-radius: var(--radius-sm); overflow: hidden; background: var(--bg-card); }
+.ws-brief-gambar img { width: 100%; height: 150px; object-fit: cover; display: block; cursor: zoom-in; }
+.ws-brief-gambar figcaption { padding: 6px 8px; font-size: 12.5px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.ws-brief-edit { display: grid; gap: 6px; margin-bottom: 6px; }
+.ws-brief-edit-item { display: grid; grid-template-columns: 56px 1fr auto; gap: 8px; align-items: start; }
+.ws-brief-edit-item textarea { font: inherit; font-size: 13px; min-width: 0; }
+.ws-mood-alat button.on { background: var(--accent); }
