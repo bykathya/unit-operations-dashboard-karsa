@@ -179,10 +179,18 @@ function SumberFile({ k, kelola, bolehUnggah, jalan, sibuk }) {
 const saringFile = (list, audio = false) => { const ok = [...list].filter(f => f.size > 0 && ((/^image\/(png|jpe?g|webp|gif)$/i.test(f.type) && f.size <= MAKS_MB * 1024 * 1024) || (audio && /^audio\/(mpeg|mp3|wav|x-wav|wave|vnd\.wave)$/i.test(f.type) && f.size <= 50 * 1024 * 1024))); return { ok, ditolak: list.length - ok.length } }
 // 27 Des 2026 (studio musik): hasil producer berupa audio MP3/WAV, diputar langsung di card. Audio diambil saat tombol putar diklik.
 export const adalahAudio = (l) => /^audio\//i.test(l?.mime ?? '')
+// 2 Jan 2027 (Kepala Circle): unduh audio dengan nama file aslinya (tombol unduh bawaan pemutar memberi nama acak, jadi dimatikan)
+export function UnduhBerkas({ id, nama, label = '⬇ Unduh' }) {
+  const [sibuk, setSibuk] = useState(false)
+  return <button type="button" className="btn kecil" disabled={sibuk} onClick={async () => {
+    setSibuk(true)
+    try { const u = await urlGambar(id); const a = document.createElement('a'); a.href = u; a.download = nama || 'audio'; document.body.appendChild(a); a.click(); a.remove() } catch { /* abaikan */ } finally { setSibuk(false) }
+  }}>{sibuk ? 'Menyiapkan…' : label}</button>
+}
 export function PutarAudio({ id, nama }) {
   const [src, setSrc] = useState(null), [muat, setMuat] = useState(false), [galat, setGalat] = useState('')
-  if (src) return <audio src={src} controls autoPlay preload="auto" style={{ width: '100%' }} aria-label={nama} />
-  return <button type="button" className="btn kecil" disabled={muat} onClick={() => { setMuat(true); urlGambar(id).then(setSrc).catch(() => setGalat('Audio tidak bisa dibuka')).finally(() => setMuat(false)) }}>{muat ? 'Memuat…' : galat || `▶ Putar ${nama}`}</button>
+  if (src) return <div className="ws-putar"><audio src={src} controls controlsList="nodownload" autoPlay preload="auto" style={{ width: '100%' }} aria-label={nama} /><UnduhBerkas id={id} nama={nama} /></div>
+  return <div className="ws-putar"><button type="button" className="btn kecil" disabled={muat} onClick={() => { setMuat(true); urlGambar(id).then(setSrc).catch(() => setGalat('Audio tidak bisa dibuka')).finally(() => setMuat(false)) }}>{muat ? 'Memuat…' : galat || `▶ Putar ${nama}`}</button><UnduhBerkas id={id} nama={nama} /></div>
 }
 function ZonaAudio({ label, onPilih, sibuk }) {
   const ref = useRef(null)
