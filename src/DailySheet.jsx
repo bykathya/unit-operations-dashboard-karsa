@@ -30,7 +30,18 @@ function bagianAkun(list, platformDari) {
   const market = list.filter(x => !PLATFORM_PH.includes(platformDari(x)))
   return [{ __judul: `Market (${market.length})` }, ...market, { __judul: `PH / Komunitas (${ph.length})` }, ...ph]
 }
-const JudulBagian = ({ t, n }) => <tr className="ds-bagian"><td colSpan={n}>{t}</td></tr>
+// Pemisah bulan (2 Jan 2027, Kepala Circle): order bulan ini di atas, order bulan lalu yang belum selesai di bawah, per bulan.
+// Order bulan lalu yang sudah Done hilang dari sheet bulan ini (tetap ada di sheet bulan asalnya).
+function bagianBulan(list, bulanKunci, platformDari) {
+  const kelompok = new Map()
+  for (const o of list) { const b = String(o.tanggal ?? '').slice(0, 7); if (!kelompok.has(b)) kelompok.set(b, []); kelompok.get(b).push(o) }
+  const urut = [...kelompok.keys()].sort((a, b) => (a === bulanKunci ? -1 : b === bulanKunci ? 1 : b.localeCompare(a)))
+  if (urut.length <= 1) return bagianAkun(list, platformDari)
+  const nama = (b) => { const [t, m] = b.split('-').map(Number); return m ? `${NAMA_BULAN[m - 1]} ${t}` : 'Tanpa tanggal' }
+  return urut.flatMap(b => [{ __judul: `📅 ${nama(b)}${b === bulanKunci ? '' : ' · dari bulan lalu, belum selesai'} (${kelompok.get(b).length} order)`, __bulan: true },
+    ...bagianAkun(kelompok.get(b), platformDari).map(x => (x.__judul ? { __judul: `${nama(b)} · ${x.__judul}`, __sub: true } : x))])
+}
+const JudulBagian = ({ t, n, bulan }) => <tr className={'ds-bagian' + (bulan ? ' bulan' : '')}><td colSpan={n}>{t}</td></tr>
 
 function Tabel({ kolom, children, kosong, jumlah, lebar }) {
   return (
@@ -237,7 +248,7 @@ function TabInbox({ d, studioId, akunPilih, aksi }) {
 
       {/* ORDER */}
       <div className="kartu ds-kotak">
-        <div className="baris" style={{ justifyContent: 'space-between', alignItems: 'flex-start' }}><div><h2>Order Progress</h2><small className="kosong">Order bulan ini dan order bulan lalu yang belum selesai</small></div>
+        <div className="baris" style={{ justifyContent: 'space-between', alignItems: 'flex-start' }}><div><h2>Order Progress</h2><small className="kosong">Order bulan ini di atas. Order bulan lalu yang belum selesai ada di bawahnya, dan hilang dari sini setelah Done.</small></div>
           {d.bolehUbah && form !== 'order' && <button className="tombol hitam" onClick={() => buka('order')}>+ Tambah Order</button>}</div>
         <datalist id="ds-pelempar">{[...new Set([...(d.pilihan.studioLain ?? []).map(x => x.nama), ...d.order.map(o => o.pelempar).filter(Boolean)])].map(n => <option key={n} value={n} />)}</datalist>
         {form === 'order' && (
@@ -332,7 +343,7 @@ function TabInbox({ d, studioId, akunPilih, aksi }) {
           </form>
         )}
         <Tabel kolom={[['Klien & produk'], ['Akun'], ['Executor'], ['Talent'], ['Deadline'], ['Nilai', 1], ['Status'], ['DP ($)', 1], ['Tip ($)', 1], ['Bayar']]} lebar={1040} jumlah={order.length} kosong='Belum ada order. Klik "+ Tambah order".'>
-          {bagianAkun(order, o => o.platform).map(o => o.__judul ? <JudulBagian key={o.__judul} t={o.__judul} n={10} /> : (<Fragment key={o.id}>
+          {bagianBulan(order, d.bulanKunci, o => o.platform).map(o => o.__judul ? <JudulBagian key={o.__judul} t={o.__sub ? o.__judul.split(' · ').slice(1).join(' · ') : o.__judul} n={10} bulan={o.__bulan} /> : (<Fragment key={o.id}>
             <tr className={bolehO(o) ? `ds-baris-pilih${pilihOrder === o.id ? ' dipilih' : ''}` : undefined}
               onClick={bolehO(o) ? (e => { if (!e.target.closest('button, select, input, a, label')) setPilihOrder(p => (p === o.id ? null : o.id)) }) : undefined}>
               <Sel l="Klien & produk"><b>{o.klien}</b><div className="redup kecil">{o.produk} · {tgl(o.tanggal)}</div></Sel>
