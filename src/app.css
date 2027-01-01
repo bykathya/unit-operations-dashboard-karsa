@@ -795,3 +795,5 @@ span.ws-gambar { cursor: default; }
 
 /* Pemisah bulan di Order Progress (2 Jan 2027) */
 .ds-tabel tr.ds-bagian.bulan td { font-size: 14px; font-weight: 800; padding: 12px; background: var(--text, #151515); color: var(--bg-card); border-top: 0; }
+
+.ws-tautan { color: inherit; text-decoration: underline; overflow-wrap: anywhere; word-break: break-word; }

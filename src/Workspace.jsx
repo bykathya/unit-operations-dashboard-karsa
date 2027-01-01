@@ -299,7 +299,7 @@ export default function Workspace({ studioId, mode = 'papan' }) {
   })
   if (!d) return <div className={galat ? 'galat' : 'redup'}>{galat || 'Memuat…'}</div>
   // Admin membuka card dari Workspace → halaman Detail card (konsep)
-  if (buka && d.kelola && (mode === 'papan' || mode === 'freelance')) return <DetailAdmin id={buka} papan={d} studioId={studioId} kembali={() => { setBuka(null); setAwalRevisi(null); muat() }} segarkan={muat} awalRevisi={awalRevisi} />
+  if (buka && ((d.kelola && (mode === 'papan' || mode === 'freelance')) || (d.musik && !d.kelola))) return <DetailAdmin id={buka} papan={d} studioId={studioId} kembali={() => { setBuka(null); setAwalRevisi(null); muat() }} segarkan={muat} awalRevisi={awalRevisi} terbatas={!d.kelola} />
   const orangAktif = mode === 'tugas' ? (orang && tabOrang.some(t => t.id === orang) ? orang : tabOrang[0]?.id) : null
   let kartu = d.kartu
   // 24 Des 2026: Tugas illustrator hanya berisi card dari Timeline hari ini untuk orang itu; semua card ada di Workspace
@@ -457,7 +457,7 @@ export default function Workspace({ studioId, mode = 'papan' }) {
           </div>
         </div>
       )}
-      {buka && <DetailIlus id={buka} papan={d} tutup={() => setBuka(null)} segarkan={muat} />}
+      {buka && !(d.musik && !d.kelola) && <DetailIlus id={buka} papan={d} tutup={() => setBuka(null)} segarkan={muat} />}
       {baru && <CardBaru studioId={studioId} papan={d} tutup={() => setBaru(false)} selesai={() => { setBaru(false); muat() }} />}
       {impor && <ImporTrello studioId={studioId} papan={d} tutup={() => { setImpor(false); muat() }} />}
       {aturPapan && <AturPapan studioId={studioId} papan={d} tutup={() => setAturPapan(false)} selesai={muat} />}
@@ -723,12 +723,18 @@ function DaftarCek({ daftar, bisa, kelola, sibuk, jalan }) {
     </label>
   ))
 }
+// 2 Jan 2027: link di brief, notes, dan revisi bisa langsung diklik
+const POLA_LINK = /(https?:\/\/[^\s<>"')\]]+)/g
+export function Tautkan({ teks }) {
+  const t = String(teks ?? '')
+  return t.split(POLA_LINK).map((b, i) => (i % 2 ? <a key={i} href={b} target="_blank" rel="noopener noreferrer" className="ws-tautan">{b}</a> : b))
+}
 function TeksPanjang({ teks, baris = 6 }) {
   const [buka, setBuka] = useState(false)
   const t = bersihMd(teks), panjang = t.split('\n').length > baris || t.length > 420
   return (
     <>
-      <div className={'ws-teks' + (panjang && !buka ? ' tutup' : '')} style={{ '--baris': baris }}>{t}</div>
+      <div className={'ws-teks' + (panjang && !buka ? ' tutup' : '')} style={{ '--baris': baris }}><Tautkan teks={t} /></div>
       {panjang && <button type="button" className="ws-lagi" onClick={() => setBuka(!buka)} aria-expanded={buka}>{buka ? 'Tutup ▴' : 'Lihat selengkapnya ▾'}</button>}
     </>
   )
@@ -852,7 +858,7 @@ function RiwayatRevisi({ k, besar }) {
     return (
       <div key={r.id} className="ws-rev">
         <div className="baris ws-rev-kepala" style={{ gap: 6 }}><b>Revisi ke-{r.ke}{k.kolomWs ? ` · ${r.olehNama ?? ''}` : ` · ${NAMA_TAHAP[r.tahap]}`}</b><span className={'ws-p ' + (r.status === 'SELESAI' ? 'hijau' : r.status === 'DIKIRIM' ? 'kuning' : 'merah')} style={{ marginLeft: 'auto' }}>{r.status === 'SELESAI' ? `Selesai · di-approve ${tglPendek(r.selesaiPada)}` : r.status === 'DIKIRIM' ? 'Dikirim, menunggu cek' : 'Harus dikerjakan'}</span></div>
-        <div className="redup kecil">Notes {r.olehNama ?? 'admin'} · {tglPendek(r.createdAt)}</div><div className="ws-rev-notes">{r.notes}</div>
+        <div className="redup kecil">Notes {r.olehNama ?? 'admin'} · {tglPendek(r.createdAt)}</div><div className="ws-rev-notes"><Tautkan teks={r.notes} /></div>
         {(sebelum.length > 0 || hasil.length > 0) && (
           <div className="ws-revgb">
             {sebelum.slice(0, 2).map(l => <figure key={l.id}><Gambar id={l.id} onClick={() => besar(l.id)} alt="Sebelum" /><figcaption className="redup kecil">{l.jenis === 'REVISI' ? 'Coretan admin' : 'Sebelum'}</figcaption></figure>)}
@@ -868,7 +874,7 @@ function NotesTambahan({ k, kelola, sibuk, jalan }) {
   const [notes, setNotes] = useState(''), [kabari, setKabari] = useState(true)
   return (
     <>
-      {k.notes.length === 0 ? <p className="redup kecil">Belum ada notes.</p> : <ul className="ws-list">{k.notes.map(n => <li key={n.id}><b>{tglPendek(n.createdAt)} · {n.olehNama ?? 'admin'}:</b> <span style={{ whiteSpace: 'pre-wrap' }}>{n.teks}</span></li>)}</ul>}
+      {k.notes.length === 0 ? <p className="redup kecil">Belum ada notes.</p> : <ul className="ws-list">{k.notes.map(n => <li key={n.id}><b>{tglPendek(n.createdAt)} · {n.olehNama ?? 'admin'}:</b> <span style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}><Tautkan teks={n.teks} /></span></li>)}</ul>}
       {kelola && (
         <form onSubmit={e => { e.preventDefault(); const t = notes.trim(); if (t) jalan(async () => { await api(`/api/circle/ws/kartu/${k.id}/notes`, { method: 'POST', body: { teks: t, kabari } }); setNotes('') }) }}>
           <label>Tulis notes baru<textarea rows={2} value={notes} onChange={e => setNotes(e.target.value)} maxLength={3000} placeholder="Contoh: Klien minta warna mata lebih terang" /></label>
@@ -881,8 +887,11 @@ function NotesTambahan({ k, kelola, sibuk, jalan }) {
 }
 
 // ── Halaman Detail card (admin) ───────────────────────────────────────────────────────────────────────────────────────
-export function DetailAdmin({ id, papan, studioId, kembali, segarkan, awalRevisi = null }) {
+// terbatas (2 Jan 2027, Kepala Circle): producer studio musik melihat tampilan yang sama persis dengan Art Director/admin,
+// tanpa tombol khusus pengelola (edit brief, jadwal, moodboard, hapus card). Izin tetap dicek server.
+export function DetailAdmin({ id, papan, studioId, kembali, segarkan, awalRevisi = null, terbatas = false }) {
   const { k, galat, setGalat, sibuk, jalan, aksi, unggah, muat } = useKartu(id, segarkan)
+  const kl = !terbatas, milik = !!k?.milikSaya
   const [atur, setAtur] = useState(false), [pulih, setPulih] = useState({ ke: '', notes: '' })
   const [edit, setEdit] = useState(null), [rev, setRev] = useState(null), [cekBaru, setCekBaru] = useState(''), [jadwal, setJadwal] = useState(null), [besar, setBesar] = useState(null), [semuaLampir, setSemuaLampir] = useState(false)
   if (!k) return <div className="ws"><button type="button" className="btn kecil" onClick={kembali}>← Kembali ke Workspace</button><div className={galat ? 'galat' : 'redup'} style={{ marginTop: 10 }}>{galat || 'Memuat…'}</div></div>
@@ -905,8 +914,8 @@ export function DetailAdmin({ id, papan, studioId, kembali, segarkan, awalRevisi
       <p className="sub" style={{ marginTop: 0 }}>{asal}</p>
       {k.kolomWs ? <ChipKolom k={k} /> : <Tahapan k={k} info={info} />}
       {galat && <div className="galat" style={{ marginBottom: 10 }} role="alert">{galat} <button type="button" className="btn kecil" onClick={() => setGalat('')}>Tutup</button></div>}
-      {k.perluDicek && <div className="ws-kotak kuning">Order ini masuk dari form dan belum dicek. Cek isinya, pilih illustrator di <b>Dikerjakan oleh</b>, lalu klik <b>Sudah dicek</b>. Order otomatis masuk Daily Sheet. Kalau isian iseng, hapus card ini. <button type="button" className="btn kecil utama" disabled={sibuk} onClick={() => jalan(() => api(`/api/circle/ws/kartu/${id}/daily-sheet`, { method: 'POST' }))}>Sudah dicek</button> <button type="button" className="btn kecil" disabled={sibuk} onClick={() => jalan(() => api(`/api/circle/ws/kartu/${id}`, { method: 'PUT', body: { perluDicek: false } }))}>Dicek, tanpa Daily Sheet</button></div>}
-      {!k.perluDicek && k.pelemparNama && !k.orderId && <div className="ws-kotak">Order PH ini belum ada di Daily Sheet. <button type="button" className="btn kecil utama" disabled={sibuk} onClick={() => jalan(() => api(`/api/circle/ws/kartu/${id}/daily-sheet`, { method: 'POST' }))}>Masukkan ke Daily Sheet</button></div>}
+      {kl && k.perluDicek && <div className="ws-kotak kuning">Order ini masuk dari form dan belum dicek. Cek isinya, pilih illustrator di <b>Dikerjakan oleh</b>, lalu klik <b>Sudah dicek</b>. Order otomatis masuk Daily Sheet. Kalau isian iseng, hapus card ini. <button type="button" className="btn kecil utama" disabled={sibuk} onClick={() => jalan(() => api(`/api/circle/ws/kartu/${id}/daily-sheet`, { method: 'POST' }))}>Sudah dicek</button> <button type="button" className="btn kecil" disabled={sibuk} onClick={() => jalan(() => api(`/api/circle/ws/kartu/${id}`, { method: 'PUT', body: { perluDicek: false } }))}>Dicek, tanpa Daily Sheet</button></div>}
+      {kl && !k.perluDicek && k.pelemparNama && !k.orderId && <div className="ws-kotak">Order PH ini belum ada di Daily Sheet. <button type="button" className="btn kecil utama" disabled={sibuk} onClick={() => jalan(() => api(`/api/circle/ws/kartu/${id}/daily-sheet`, { method: 'POST' }))}>Masukkan ke Daily Sheet</button></div>}
       <div className="ws-dua">
         <div>
           <div className="panel">
@@ -915,21 +924,21 @@ export function DetailAdmin({ id, papan, studioId, kembali, segarkan, awalRevisi
               <div className="baris" style={{ gap: 6 }}>{[['', '🎵 Musik'], ['ILUSTRASI', '🎨 Ilustrasi']].map(([v, n]) => <button key={n} type="button" className={'btn kecil' + ((k.jenisKerja === 'ILUSTRASI' ? 'ILUSTRASI' : '') === v ? ' utama' : '')} disabled={sibuk} onClick={() => jalan(() => api(`/api/circle/ws/kartu/${k.id}`, { method: 'PUT', body: { jenisKerja: v } }))}>{n}</button>)}</div>
               <p className="redup kecil" style={{ margin: '6px 0 0' }}>Tahapan produksi ikut pilihan ini. Mengganti pilihan memulai tahapan dari awal.</p>
             </div>}
-            <TahapanMusik daftar={info.langkah} bisa sibuk={sibuk} jalan={jalan} h="ws-h0" />
+            <TahapanMusik daftar={info.langkah} bisa={kl || milik} sibuk={sibuk} jalan={jalan} h="ws-h0" />
             <h3 className="ws-h0">{info.kunciCek ? 'Checklist revisi' : 'Checklist'}</h3>
-            {info.cekAktif.length ? <DaftarCek daftar={info.cekAktif} bisa kelola sibuk={sibuk} jalan={jalan} /> : <p className="redup kecil">Belum ada poin checklist.</p>}
-            {(TAHAP_KERJA.includes(k.tahap) || k.tahap === 'TODO' || info.kunciCek) && (
+            {info.cekAktif.length ? <DaftarCek daftar={info.cekAktif} bisa={kl || milik} kelola={kl} sibuk={sibuk} jalan={jalan} /> : <p className="redup kecil">Belum ada poin checklist.</p>}
+            {kl && (TAHAP_KERJA.includes(k.tahap) || k.tahap === 'TODO' || info.kunciCek) && (
               <form className="baris" style={{ gap: 6, marginTop: 6 }} onSubmit={e => { e.preventDefault(); const t = cekBaru.trim(); if (t) jalan(async () => { await api(`/api/circle/ws/kartu/${id}/cek`, { method: 'POST', body: { teks: t, tahap: info.kunciCek } }); setCekBaru('') }) }}>
                 <input value={cekBaru} onChange={e => setCekBaru(e.target.value)} placeholder="Tambah poin checklist" maxLength={200} style={{ flex: 1 }} aria-label="Poin checklist baru" /><button className="btn kecil" disabled={sibuk}>+ Tambah</button>
               </form>
             )}
-            {info.cekLain.length > 0 && <details className="ws-lain"><summary className="redup kecil">Checklist card ({info.cekLain.filter(c => c.selesai).length}/{info.cekLain.length})</summary><DaftarCek daftar={info.cekLain} bisa kelola sibuk={sibuk} jalan={jalan} /></details>}
+            {info.cekLain.length > 0 && <details className="ws-lain"><summary className="redup kecil">Checklist card ({info.cekLain.filter(c => c.selesai).length}/{info.cekLain.length})</summary><DaftarCek daftar={info.cekLain} bisa={kl || milik} kelola={kl} sibuk={sibuk} jalan={jalan} /></details>}
             {info.cekAktif.length > 0 && <p className="redup kecil" style={{ marginBottom: 0 }}>{info.cekAktif.length - info.kurang}/{info.cekAktif.length} tercentang.</p>}
           </div>
 
           <div className="panel">
             <div className="baris" style={{ gap: 6 }}><h3 className="ws-h0" style={{ margin: 0 }}>Brief</h3>{baruSaja(k.briefDiubahPada) && <span className="ws-p merah">Diubah {tglPendek(k.briefDiubahPada)}</span>}
-              {!edit && <button type="button" className="btn kecil" style={{ marginLeft: 'auto' }} onClick={() => setEdit({ judul: k.judul, jenis: k.jenis ?? '', akunNama: k.akunNama ?? '', illustratorId: k.illustratorId ?? '', illustratorLain: k.illustratorLain ?? [], freelanceId: k.freelanceId ?? '', jenisKerja: k.jenisKerja === 'ILUSTRASI' ? 'ILUSTRASI' : '', freelanceFee: k.freelanceFee ? Number(k.freelanceFee).toLocaleString('id-ID') : '', deadline: k.deadline ? String(k.deadline).slice(0, 10) : '', briefDetail: bersihMd(k.briefDetail ?? ''), briefSize: bersihMd(k.briefSize ?? ''), briefSource: bersihMd(k.briefSource ?? ''), briefTalent: bersihMd(k.briefTalent ?? ''), driveUrl: k.driveUrl ?? '', orderId: k.orderId ?? '', hargaPh: k.hargaPh ? k.hargaPh.toLocaleString('id-ID') : '', ...(k.pelemparNama ? {} : { pelemparNama: '' }) })}>✎ Edit brief</button>}{!edit && <TombolBriefPdf k={k} jalan={jalan} sibuk={sibuk} />}</div>
+              {kl && !edit && <button type="button" className="btn kecil" style={{ marginLeft: 'auto' }} onClick={() => setEdit({ judul: k.judul, jenis: k.jenis ?? '', akunNama: k.akunNama ?? '', illustratorId: k.illustratorId ?? '', illustratorLain: k.illustratorLain ?? [], freelanceId: k.freelanceId ?? '', jenisKerja: k.jenisKerja === 'ILUSTRASI' ? 'ILUSTRASI' : '', freelanceFee: k.freelanceFee ? Number(k.freelanceFee).toLocaleString('id-ID') : '', deadline: k.deadline ? String(k.deadline).slice(0, 10) : '', briefDetail: bersihMd(k.briefDetail ?? ''), briefSize: bersihMd(k.briefSize ?? ''), briefSource: bersihMd(k.briefSource ?? ''), briefTalent: bersihMd(k.briefTalent ?? ''), driveUrl: k.driveUrl ?? '', orderId: k.orderId ?? '', hargaPh: k.hargaPh ? k.hargaPh.toLocaleString('id-ID') : '', ...(k.pelemparNama ? {} : { pelemparNama: '' }) })}>✎ Edit brief</button>}{kl && !edit && <TombolBriefPdf k={k} jalan={jalan} sibuk={sibuk} />}</div>
             {edit ? (
               <form onSubmit={e => { e.preventDefault(); jalan(async () => { const body = { ...edit }; if (!k.pelemparNama && !String(body.pelemparNama ?? '').trim()) { delete body.pelemparNama; delete body.hargaPh } const { freelanceId: flId, freelanceFee: flFee } = body; delete body.freelanceId; delete body.freelanceFee; await api(`/api/circle/ws/kartu/${id}`, { method: 'PUT', body }); if ((flId || null) !== (k.freelanceId || null) || (flId && String(Number(String(flFee).replace(/\D/g, '')) || '') !== String(k.freelanceFee ?? ''))) await api(`/api/circle/ws/kartu/${id}/freelance`, { method: 'PUT', body: { talentId: flId || null, fee: flId ? flFee : null } }); setEdit(null) }) }} style={{ marginTop: 8 }}>
                 <label>Judul<input value={edit.judul} onChange={e => setEdit({ ...edit, judul: e.target.value })} required maxLength={200} /></label>
@@ -950,11 +959,11 @@ export function DetailAdmin({ id, papan, studioId, kembali, segarkan, awalRevisi
                 <div className="modal-aksi"><button type="button" className="btn" onClick={() => setEdit(null)}>Batal</button><button className="btn utama" disabled={sibuk}>✓ Simpan brief</button></div>
               </form>
             ) : <BriefDl k={k} papan={papan} jalan={jalan} />}
-            <div className="ws-garis"><b>Notes tambahan</b><NotesTambahan k={k} kelola sibuk={sibuk} jalan={jalan} /></div>
+            <div className="ws-garis"><b>Notes tambahan</b><NotesTambahan k={k} kelola={kl} sibuk={sibuk} jalan={jalan} /></div>
           </div>
 
           <div className="panel">
-            <div className="baris" style={{ gap: 6 }}><h3 className="ws-h0" style={{ margin: 0 }}>Dikerjakan oleh (per hari)</h3>{!jadwal && <button type="button" className="btn kecil" style={{ marginLeft: 'auto' }} onClick={() => setJadwal([...k.jadwal.map(j => ({ tanggal: j.tanggal, userId: j.userId, target: j.target ?? '' })), { tanggal: papan.hariIni, userId: k.illustratorId ?? '', target: '' }])}>+ Tambah hari</button>}</div>
+            <div className="baris" style={{ gap: 6 }}><h3 className="ws-h0" style={{ margin: 0 }}>Dikerjakan oleh (per hari)</h3>{kl && !jadwal && <button type="button" className="btn kecil" style={{ marginLeft: 'auto' }} onClick={() => setJadwal([...k.jadwal.map(j => ({ tanggal: j.tanggal, userId: j.userId, target: j.target ?? '' })), { tanggal: papan.hariIni, userId: k.illustratorId ?? '', target: '' }])}>+ Tambah hari</button>}</div>
             <p className="redup kecil">Admin pilih siapa yang mengerjakan card ini tiap hari. Card otomatis muncul di Tugas orang itu pada hari tersebut.</p>
             {jadwal ? (
               <form onSubmit={e => { e.preventDefault(); jalan(async () => { await api(`/api/circle/ws/kartu/${id}/jadwal`, { method: 'PUT', body: { jadwal: jadwal.filter(j => j.tanggal && j.userId) } }); setJadwal(null) }) }}>
@@ -969,7 +978,7 @@ export function DetailAdmin({ id, papan, studioId, kembali, segarkan, awalRevisi
                 <div className="baris" style={{ gap: 6, marginTop: 6 }}><button type="button" className="btn kecil" onClick={() => setJadwal([...jadwal, { tanggal: papan.hariIni, userId: k.illustratorId ?? '', target: '' }])}>+ Tambah hari</button><button type="button" className="btn kecil" onClick={() => setJadwal(null)}>Batal</button><button className="btn kecil utama" disabled={sibuk}>Simpan jadwal</button></div>
               </form>
             ) : k.jadwal.length === 0 ? <p className="redup kecil" style={{ margin: 0 }}>Belum dijadwalkan per hari. Card tampil di tugas {k.illustrator ?? 'illustrator pemegangnya'}.</p>
-              : <div className="ws-hari">{k.jadwal.map((j, i) => <div key={i} className={j.tanggal === papan.hariIni ? 'kini' : ''}><b>{tglLabel(j.tanggal)}</b><span>{j.nama ?? '—'}</span><span className="redup">{j.target || '—'}</span></div>)}<button type="button" className="btn kecil" onClick={() => setJadwal(k.jadwal.map(j => ({ tanggal: j.tanggal, userId: j.userId, target: j.target ?? '' })))}>✎ Ubah jadwal</button></div>}
+              : <div className="ws-hari">{k.jadwal.map((j, i) => <div key={i} className={j.tanggal === papan.hariIni ? 'kini' : ''}><b>{tglLabel(j.tanggal)}</b><span>{j.nama ?? '—'}</span><span className="redup">{j.target || '—'}</span></div>)}{kl && <button type="button" className="btn kecil" onClick={() => setJadwal(k.jadwal.map(j => ({ tanggal: j.tanggal, userId: j.userId, target: j.target ?? '' })))}>✎ Ubah jadwal</button>}</div>}
           </div>
 
           <div className="panel">
@@ -982,39 +991,39 @@ export function DetailAdmin({ id, papan, studioId, kembali, segarkan, awalRevisi
           <div className="panel">
             <h3 className="ws-h0">Moodboard</h3>
             <p className="redup kecil">Disusun dari referensi klien (Form PH atau chat). Atur urutan dengan ◀ ▶, beri catatan dengan ✎, lalu ambil warna utama.</p>
-            <TombolUnggah label="＋ Tambah gambar" sibuk={sibuk} onPilih={f => unggah(f, { jenis: 'MOODBOARD' })} />
-            <Moodboard k={k} kelola sibuk={sibuk} jalan={jalan} besar={setBesar} />
+            {kl && <TombolUnggah label="＋ Tambah gambar" sibuk={sibuk} onPilih={f => unggah(f, { jenis: 'MOODBOARD' })} />}
+            <Moodboard k={k} kelola={kl} sibuk={sibuk} jalan={jalan} besar={setBesar} />
           </div>
 
           <div className="panel">
             <div className="baris" style={{ justifyContent: 'space-between' }}><h3 className="ws-h0" style={{ margin: 0 }}>📎 Attachments ({lampir.length})</h3></div>
-            <TombolUnggah sibuk={sibuk} onPilih={f => unggah(f, { jenis: 'LAMPIRAN' })} />
+            {(kl || milik) && <TombolUnggah sibuk={sibuk} onPilih={f => unggah(f, { jenis: kl ? 'LAMPIRAN' : 'HASIL' })} />}
             <div className="ws-lampir">
               {lampirTampil.map(l => (
                 <div key={l.id} className="ws-lampir-baris">
                   {l.adaBerkas && adalahAudio(l) ? <span className="ws-thumb ws-link" aria-hidden="true">🎵</span> : l.adaBerkas ? <Gambar id={l.id} className="ws-thumb" onClick={() => setBesar(l.id)} alt={l.nama} /> : <span className="ws-thumb ws-link" aria-hidden="true">🔗</span>}
                   <div className="ws-lampir-isi"><span className="ws-lampir-nama" title={l.nama}>{l.url ? <a href={l.url} target="_blank" rel="noopener noreferrer">{l.nama}</a> : l.nama}</span><span className="redup kecil">{tglPendek(l.createdAt)} · {l.olehNama ?? ''}{l.jenis === 'HASIL' ? (k.musik ? ' · hasil' : ` · hasil ${NAMA_TAHAP[l.tahap] ?? ''}`) : l.jenis === 'REVISI' ? ' · coretan revisi' : ''}{l.cover ? ' · Cover' : ''}</span>{l.adaBerkas && adalahAudio(l) && <PutarAudio id={l.id} nama={l.nama} />}</div>
-                  {l.adaBerkas && !l.cover && !adalahAudio(l) && <button type="button" className="ws-ikon-btn" disabled={sibuk} title="Jadikan cover" aria-label={`Jadikan ${l.nama} cover`} onClick={() => jalan(() => api(`/api/circle/ws/lampiran/${l.id}`, { method: 'PUT', body: { cover: true } }))}>🖼</button>}
-                  <button type="button" className="ws-ikon-btn" disabled={sibuk} title="Hapus" aria-label={`Hapus ${l.nama}`} onClick={() => { if (window.confirm(`Hapus ${l.nama}?`)) jalan(() => api(`/api/circle/ws/lampiran/${l.id}`, { method: 'DELETE' })) }}>×</button>
+                  {kl && l.adaBerkas && !l.cover && !adalahAudio(l) && <button type="button" className="ws-ikon-btn" disabled={sibuk} title="Jadikan cover" aria-label={`Jadikan ${l.nama} cover`} onClick={() => jalan(() => api(`/api/circle/ws/lampiran/${l.id}`, { method: 'PUT', body: { cover: true } }))}>🖼</button>}
+                  {(kl || (milik && l.jenis === 'HASIL')) && <button type="button" className="ws-ikon-btn" disabled={sibuk} title="Hapus" aria-label={`Hapus ${l.nama}`} onClick={() => { if (window.confirm(`Hapus ${l.nama}?`)) jalan(() => api(`/api/circle/ws/lampiran/${l.id}`, { method: 'DELETE' })) }}>×</button>}
                 </div>
               ))}
             </div>
             {lampir.length > RINGKAS && <button type="button" className="btn kecil" onClick={() => setSemuaLampir(!semuaLampir)} aria-expanded={semuaLampir}>{semuaLampir ? 'Ringkas lagi ▴' : `Lihat semua attachment (${lampir.length - 4} lainnya) ▾`}</button>}
-            {k.musik && <TombolAudio sibuk={sibuk} onPilih={f => unggah(f, { jenis: 'LAMPIRAN' })} />}
+            {k.musik && (kl || milik) && <TombolAudio sibuk={sibuk} onPilih={f => unggah(f, { jenis: kl ? 'LAMPIRAN' : 'HASIL' })} />}
             <p className="redup kecil" style={{ marginBottom: 0 }}>{k.musik ? 'Audio (MP3/WAV) bisa diputar langsung di sini. ' : ''}Gambar terbaru dari {k.musik ? 'producer' : 'illustrator'} otomatis jadi cover. Admin bisa pilih cover lain.{k.lampiranDaftar.some(l => l.olehNama === 'Trello') ? ' Lampiran dari Trello dibuka di Trello (perlu login Trello).' : ''}</p>
           </div>
 
           <div className="panel">
             <h3 className="ws-h0">File &amp; archive</h3>
-            <p style={{ margin: '0 0 4px' }}>{k.driveUrl ? <a href={k.driveUrl} target="_blank" rel="noopener noreferrer">📁 Buka folder Drive card ini</a> : <span className="redup">📁 Link folder Drive belum diisi (isi lewat Edit brief).</span>}</p>
-            <SumberFile k={k} kelola bolehUnggah jalan={jalan} sibuk={sibuk} />
+            <p style={{ margin: '0 0 4px' }}>{k.driveUrl ? <a href={k.driveUrl} target="_blank" rel="noopener noreferrer">📁 Buka folder Drive card ini</a> : <span className="redup">📁 Link folder Drive belum diisi{kl ? ' (isi lewat Edit brief)' : ''}.</span>}</p>
+            <SumberFile k={k} kelola={kl} bolehUnggah={kl || milik} jalan={jalan} sibuk={sibuk} />
           </div>
 
           <div className="panel">
-            <h3 className="ws-h0" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>Aksi admin{!k.papanFreelance && <button type="button" className="btn kecil" style={{ marginLeft: 'auto' }} onClick={() => setAtur(true)}>⚙ {k.kolomWs ? 'Atur kolom' : 'Atur tahap'}</button>}</h3>
-            {k.arsip && <KembalikanArsip k={k} pulih={pulih} setPulih={setPulih} sibuk={sibuk} kirim={async (body) => { if (await aksi('kembalikan', body)) kembali() }} />}
-            {!k.arsip && k.kolomWs && <PindahKolom k={k} bisa kelola sibuk={sibuk} aksi={aksi} awal={awalRevisi} />}
-            {!k.arsip && !k.kolomWs && <><div className="ws-aksi" style={{ marginTop: 0 }}>
+            <h3 className="ws-h0" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>{kl ? 'Aksi admin' : 'Pindah card'}{kl && !k.papanFreelance && <button type="button" className="btn kecil" style={{ marginLeft: 'auto' }} onClick={() => setAtur(true)}>⚙ {k.kolomWs ? 'Atur kolom' : 'Atur tahap'}</button>}</h3>
+            {kl && k.arsip && <KembalikanArsip k={k} pulih={pulih} setPulih={setPulih} sibuk={sibuk} kirim={async (body) => { if (await aksi('kembalikan', body)) kembali() }} />}
+            {!k.arsip && k.kolomWs && <PindahKolom k={k} bisa={kl || milik} kelola={kl} sibuk={sibuk} aksi={aksi} awal={awalRevisi} />}
+            {kl && !k.arsip && !k.kolomWs && <><div className="ws-aksi" style={{ marginTop: 0 }}>
               {k.tahap === 'TUNGGU' && <button type="button" className="btn utama" disabled={sibuk} onClick={() => aksi('approve')}>✓ Approve{k.tahapKerja === tahapAkhir() ? ' final' : `, lanjut ${NAMA_TAHAP[TAHAP_KERJA[TAHAP_KERJA.indexOf(k.tahapKerja) + 1]] ?? ''}`}</button>}
               {tahapSkr && !rev && <button type="button" className="btn" disabled={sibuk || sisaRev(tahapSkr) <= 0} onClick={() => setRev({ notes: '', cek: '', tahap: tahapSkr, files: [] })}>↺ Minta revisi{sisaRev(tahapSkr) <= 0 ? ' (batas habis)' : ''}</button>}
               {k.tahap === 'APPROVED' && <button type="button" className="btn utama" disabled={sibuk} onClick={() => aksi('done')}>✓ Mark as Done</button>}
@@ -1034,7 +1043,7 @@ export function DetailAdmin({ id, papan, studioId, kembali, segarkan, awalRevisi
             <label className="redup kecil ws-baris" style={{ marginTop: 10 }}>Pindah tahap manual <select value={k.tahap} disabled={sibuk} onChange={e => aksi('pindah', { tahap: e.target.value })}>{Object.keys(NAMA_TAHAP).map(t => <option key={t} value={t}>{NAMA_TAHAP[t]}</option>)}</select></label></>}
             <h4 className="ws-h">Riwayat</h4>
             <ul className="ws-list redup">{k.riwayat.map(r => <li key={r.id}>{tglLokal(r.createdAt)} · {r.olehNama ? `${r.olehNama} · ` : ''}{r.teks}</li>)}</ul>
-            {<button type="button" className="btn kecil bahaya" disabled={sibuk} onClick={() => { if (window.confirm(`Hapus card "${k.judul}"? Tidak bisa dibatalkan.${k.orderId ? ' Order di Daily Sheet tetap ada.' : ''}`)) jalan(async () => { await api(`/api/circle/ws/kartu/${id}`, { method: 'DELETE' }); kembali() }) }}>Hapus card</button>}
+            {kl && <button type="button" className="btn kecil bahaya" disabled={sibuk} onClick={() => { if (window.confirm(`Hapus card "${k.judul}"? Tidak bisa dibatalkan.${k.orderId ? ' Order di Daily Sheet tetap ada.' : ''}`)) jalan(async () => { await api(`/api/circle/ws/kartu/${id}`, { method: 'DELETE' }); kembali() }) }}>Hapus card</button>}
           </div>
         </div>
       </div>
@@ -1087,7 +1096,7 @@ export function DetailIlus({ id, papan, tutup, segarkan, studioId }) {
               <div className="ws-kotak merah">
                 <b>Revisi yang harus dikerjakan · ke-{info.revAktif.ke} dari {papan.maksRevisi} (tahap {NAMA_TAHAP[info.revAktif.tahap]})</b>
                 <div className="redup kecil">Notes dari {info.revAktif.olehNama ?? 'admin'} · {tglPendek(info.revAktif.createdAt)}</div>
-                <div style={{ whiteSpace: 'pre-wrap' }}>{info.revAktif.notes}</div>
+                <div style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}><Tautkan teks={info.revAktif.notes} /></div>
                 {coret.length > 0 && <div className="baris" style={{ gap: 8 }}>{coret.map(l => <Gambar key={l.id} id={l.id} className="ws-thumb" onClick={() => setBesar(l.id)} alt="Coretan dari admin" />)}<span className="redup kecil">Coretan dari admin</span></div>}
               </div>
             )
